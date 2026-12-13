@@ -7,6 +7,8 @@
     "rollback": "python scripts/universal_chot.py --rollback",
     "lint:rules": "node scripts/lint_rules_conflict.mjs",
     "audit": "python scripts/audit_web_integrity.py",
-    "regression": "python scripts/run_regression.py"
+    "regression": "python scripts/run_regression.py",
+    "verify:l2": "node scripts/verify_l2_jev.mjs",
+    "test:l2": "node scripts/verify_l2_jev.mjs --self-test-2x2"
   }
 }
