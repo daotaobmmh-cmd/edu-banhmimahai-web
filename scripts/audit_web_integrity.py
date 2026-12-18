@@ -84,6 +84,17 @@ def run_web_integrity_audit(repo_dir=None, verbose=True):
     else:
         record_pass("EXAM_SANITY", "validate_kynangsale.py not present, skipping")
 
+    # 2b. FRANCHISE (/nhuongquyen/) V2.1 LINTER & PARITY GATE (RULE-NQ-V21-001 / RULE-NQ-PARITY-001)
+    nq_linter = os.path.join(repo_dir, "scripts", "lint_nhuongquyen_questions.py")
+    if os.path.exists(nq_linter):
+        code, out, err = run_cmd("python scripts/lint_nhuongquyen_questions.py", cwd=repo_dir)
+        if code == 0 and "PASSED" in out:
+            record_pass("FRANCHISE_V21", "nhuongquyen/ bank & runtime parity pass Sổ tay v2.1 L1 gate")
+        else:
+            record_fail("FRANCHISE_V21", "lint_nhuongquyen_questions.py check failed", out or err)
+    else:
+        record_fail("FRANCHISE_V21", "scripts/lint_nhuongquyen_questions.py missing")
+
     # 3. SECRET LEAKAGE & REPO CLEANLINESS
     if verbose:
         print("\n--- [Audit 3/5] Secret Leakage & Staging Cleanliness Gate ---")
@@ -124,7 +135,7 @@ def run_web_integrity_audit(repo_dir=None, verbose=True):
     # 4. MOBILE-FIRST VIEWPORT & META TAGS ASSERTION
     if verbose:
         print("\n--- [Audit 4/5] Mobile-First Viewport & Web Standards Gate ---")
-    html_targets = ["index.html", "hoinhap/index.html", "kynangsale/index.html"]
+    html_targets = ["index.html", "hoinhap/index.html", "kynangsale/index.html", "nhuongquyen/index.html"]
     viewport_clean = True
     for ht in html_targets:
         full_ht = os.path.join(repo_dir, ht)
@@ -138,14 +149,35 @@ def run_web_integrity_audit(repo_dir=None, verbose=True):
     if viewport_clean:
         record_pass("MOBILE_FIRST", "All critical web entrypoints enforce mobile-first responsive viewport")
 
-    # 5. BRAND SSOT & NOMENCLATURE PARITY
+    # 5. BRAND SSOT & NOMENCLATURE PARITY (RULE-AOS-003)
     if verbose:
-        print("\n--- [Audit 5/5] Brand SSOT & Enterprise Nomenclature Gate ---")
+        print("\n--- [Audit 5/6] Brand SSOT & Enterprise Nomenclature Gate (RULE-AOS-003) ---")
     index_content = load_file(os.path.join(repo_dir, "index.html"))
     if index_content and ("Bánh Mì Má Hải" in index_content or "Má Hải" in index_content):
         record_pass("BRAND_SSOT", "Root portal prominently reflects official brand 'Bánh Mì Má Hải'")
     else:
         record_fail("BRAND_SSOT", "index.html missing official Má Hải brand identity")
+
+    # 6. RESILIENT SERVERLESS SYNC PATTERN (RULE-EDU-DATA-001)
+    if verbose:
+        print("\n--- [Audit 6/6] Resilient Serverless Sync Pattern Gate (RULE-EDU-DATA-001) ---")
+    api_dir = os.path.join(repo_dir, "api")
+    if os.path.isdir(api_dir):
+        api_violations = []
+        for fname in sorted(os.listdir(api_dir)):
+            if not fname.endswith(".js"):
+                continue
+            fpath = os.path.join(api_dir, fname)
+            api_src = load_file(fpath) or ""
+            # Detect fire-and-forget un-awaited background IIFE: statement starting with (async () =>
+            if re.search(r"(?:^|[;\n])\s*\(async\s*\(\)\s*=>", api_src):
+                api_violations.append(f"{fname}: fire-and-forget background async IIFE")
+            if "fetch(" in api_src and "AbortController" not in api_src:
+                api_violations.append(f"{fname}: fetch() without AbortController timeout")
+        if api_violations:
+            record_fail("SERVERLESS_SYNC", "RULE-EDU-DATA-001 violations detected", "; ".join(api_violations))
+        else:
+            record_pass("SERVERLESS_SYNC", "All api/*.js endpoints enforce AbortController & awaited sync (RULE-EDU-DATA-001)")
 
     total_checks = len(passed_checks) + len(findings)
     status = "PASSED" if len(findings) == 0 else "FAILED"

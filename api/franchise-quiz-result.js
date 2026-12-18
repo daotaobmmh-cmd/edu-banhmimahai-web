@@ -1,4 +1,5 @@
 const NOTION_VERSION = '2022-06-28';
+const MIN_CANONICAL_QUESTIONS = 130;
 const fs = require('fs');
 const path = require('path');
 
@@ -17,8 +18,8 @@ function getCanonicalAnswerKey() {
     fn(win);
     const map = new Map();
     const questions = win.HOINHAP_QUESTIONS || [];
-    if (!Array.isArray(questions) || questions.length !== 130) {
-      console.error('Canonical dataset length mismatch. Expected 130, got:', questions.length);
+    if (!Array.isArray(questions) || questions.length < MIN_CANONICAL_QUESTIONS) {
+      console.error(`Canonical dataset length mismatch. Expected >= ${MIN_CANONICAL_QUESTIONS}, got:`, questions.length);
       return null;
     }
     for (const q of questions) {
@@ -32,8 +33,8 @@ function getCanonicalAnswerKey() {
       }
       map.set(qId, ans);
     }
-    if (map.size !== 130) {
-      console.error('Canonical map size mismatch. Expected 130 unique IDs, got:', map.size);
+    if (map.size !== questions.length) {
+      console.error(`Canonical map size mismatch. Expected ${questions.length} unique IDs, got:`, map.size);
       return null;
     }
     canonicalAnswerKey = map;
@@ -130,7 +131,7 @@ module.exports = async function handler(req, res) {
 
   // Validate canonical answer key
   const answerKeyMap = getCanonicalAnswerKey();
-  if (!answerKeyMap || answerKeyMap.size !== 130) {
+  if (!answerKeyMap || answerKeyMap.size < MIN_CANONICAL_QUESTIONS) {
     return res.status(500).json({ ok: false, error: 'Không thể tải bộ đáp án chuẩn.' });
   }
 

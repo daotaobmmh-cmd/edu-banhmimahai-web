@@ -439,7 +439,7 @@
                                 <template :key="idx" x-for="(opt, idx) in currentTestQuestion?.options">
                                     <button :class="testAnswers[currentTestQuestion.id] === opt.key ? 'border-secondary bg-secondary/5 border-2 font-semibold' : 'border-slate-100 hover:border-slate-200 border-2'" @click="selectTestAnswer(opt.key)" class="flex items-center justify-between min-h-[40px] py-2 px-3 sm:min-h-[48px] sm:py-3 sm:px-4 rounded-xl border-2 transition-all w-full text-left focus-visible:ring-2 focus-visible:ring-secondary focus-visible:outline-none">
                                         <div class="flex items-center flex-1 min-w-0">
-                                            <span :class="testAnswers[currentTestQuestion.id] === opt.key ? 'bg-secondary text-white' : 'bg-slate-50 text-slate-400'" class="w-[28px] h-[28px] sm:w-8 sm:h-8 flex-shrink-0 flex items-center justify-center rounded-lg font-bold mr-2.5 sm:mr-3 text-[13px] sm:text-base" x-text="opt.key"></span>
+                                            <span :class="testAnswers[currentTestQuestion.id] === opt.key ? 'bg-secondary text-white' : 'bg-slate-50 text-slate-400'" class="w-[28px] h-[28px] sm:w-8 sm:h-8 flex-shrink-0 flex items-center justify-center rounded-lg font-bold mr-2.5 sm:mr-3 text-[13px] sm:text-base" x-text="opt.displayKey || opt.key"></span>
                                             <span class="text-slate-700 font-medium text-[14px] sm:text-base leading-snug" x-text="opt.text"></span>
                                         </div>
                                     </button>
@@ -664,7 +664,7 @@
                                                     opt.key === w.selectedAnswer && opt.key !== w.question.correctAnswer ? 'bg-error text-white' : '',
                                                     opt.key !== w.question.correctAnswer && opt.key !== w.selectedAnswer ? 'bg-slate-100 text-slate-400' : ''
                                                 ].join(' ')"
-                                                class="w-[28px] h-[28px] sm:w-8 sm:h-8 flex-shrink-0 flex items-center justify-center rounded-lg font-bold mr-2.5 sm:mr-3 text-[13px] sm:text-base font-quicksand" x-text="opt.key"></span>
+                                                class="w-[28px] h-[28px] sm:w-8 sm:h-8 flex-shrink-0 flex items-center justify-center rounded-lg font-bold mr-2.5 sm:mr-3 text-[13px] sm:text-base font-quicksand" x-text="opt.displayKey || opt.key"></span>
                                                 <span class="text-[14px] sm:text-base font-medium leading-snug text-left" x-text="opt.text"></span>
                                             </div>
                                             
@@ -729,7 +729,7 @@
             <div class="space-y-6 text-slate-600">
                 <div class="flex gap-4">
                     <span class="w-8 h-8 rounded-full bg-slate-100 flex-shrink-0 flex items-center justify-center font-bold text-xs">1</span>
-                    <p class="text-sm leading-relaxed"><strong class="text-slate-900">Luyện tập:</strong> Học theo 8 phần cốt lõi (từ 10 đến 20 câu mỗi phần). Xem ngay giải thích chi tiết và đáp án đúng sau khi lựa chọn phương án.</p>
+                    <p class="text-sm leading-relaxed"><strong class="text-slate-900">Luyện tập:</strong> Học theo <span x-text="sections.length">8</span> phần cốt lõi (từ 10 đến 20 câu mỗi phần). Xem ngay giải thích chi tiết và đáp án đúng sau khi lựa chọn phương án.</p>
                 </div>
                 <div class="flex gap-4">
                     <span class="w-8 h-8 rounded-full bg-slate-100 flex-shrink-0 flex items-center justify-center font-bold text-xs">2</span>

@@ -1,5 +1,93 @@
 function app() {
     const DATASET_VERSION = 'franchise-v1.0';
+    const FRANCHISE_SECTION_TITLES = [
+        "Nhập môn Má Hải & Chuẩn bị khai trương",
+        "Bí quyết bán hàng & Quản lý tiền nong",
+        "Công thức làm bánh & Kỹ năng phục vụ",
+        "Quản lý nguyên liệu & Quảng bá điểm bán",
+        "Giữ gìn vệ sinh & An toàn xe đẩy",
+        "Quy trình nhập hàng & Kiểm hàng",
+        "Bày trí quầy kệ & Kỹ thuật chiên chả",
+        "Thực hành làm bánh & Xử lý tình huống",
+        "Chính sách & Quy định Hợp tác – Vận hành"
+    ];
+    const TEST_SAMPLING_CONFIG = {
+        total: 30,
+        policyTarget: 8,
+        practiceTarget: 8,
+        fallbackTheoryTarget: 20,
+        fallbackPracticeTarget: 10
+    };
+    function resolveFranchiseSection(q, index) {
+        const id = String(q.id || '');
+        if (id.startsWith('policy-') || (typeof q.sectionNo === 'number' && q.sectionNo >= 9)) {
+            const secNo = (typeof q.sectionNo === 'number' && q.sectionNo >= 9) ? q.sectionNo : 9;
+            return {
+                sectionNo: secNo,
+                sectionName: (q.sectionName && q.sectionNo >= 9) ? q.sectionName : (FRANCHISE_SECTION_TITLES[secNo - 1] || "Chính sách & Quy định Hợp tác – Vận hành")
+            };
+        }
+        const theoryMatch = id.match(/^theory-(\d+)$/);
+        if (theoryMatch) {
+            const num = parseInt(theoryMatch[1], 10);
+            const secNo = Math.min(5, Math.max(1, Math.ceil(num / 20)));
+            return { sectionNo: secNo, sectionName: FRANCHISE_SECTION_TITLES[secNo - 1] };
+        }
+        const practiceMatch = id.match(/^practice-(\d+)$/);
+        if (practiceMatch) {
+            const num = parseInt(practiceMatch[1], 10);
+            const secNo = 5 + Math.min(3, Math.max(1, Math.ceil(num / 10)));
+            return { sectionNo: secNo, sectionName: FRANCHISE_SECTION_TITLES[secNo - 1] };
+        }
+        const fallbackNo = index < 100
+            ? Math.min(5, Math.floor(index / 20) + 1)
+            : Math.min(8, 6 + Math.floor((index - 100) / 10));
+        return { sectionNo: fallbackNo, sectionName: FRANCHISE_SECTION_TITLES[fallbackNo - 1] };
+    }
+    function fisherYatesShuffle(arr) {
+        const copy = [...arr];
+        for (let i = copy.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        return copy;
+    }
+    function shuffleQuestionOptionsForTest(q) {
+        if (!q || !Array.isArray(q.options) || q.options.length !== 4) {
+            return { ...q };
+        }
+        const DISPLAY_KEYS = ['a', 'b', 'c', 'd'];
+        const shuffled = fisherYatesShuffle(q.options.map(opt => ({ ...opt })));
+        const oldToNew = {};
+        shuffled.forEach((opt, idx) => {
+            oldToNew[String(opt.key || '').toLowerCase()] = DISPLAY_KEYS[idx];
+        });
+        const mappedOptions = shuffled.map((opt, idx) => {
+            const displayKey = DISPLAY_KEYS[idx];
+            let text = String(opt.text || '');
+            const isAllAbove = /^(?:tất\s+cả|cả\s+(?:ba|3))\b/i.test(text) && !/đều\s+sai/i.test(text);
+            if (isAllAbove) {
+                if (idx < 3 && !/\bcòn\s+lại\b/i.test(text)) {
+                    text = text.replace(/\btrên\b/i, 'còn lại');
+                }
+            } else {
+                const combMatch = text.match(/^(đáp\s+án|cả(?:\s+hai|\s+2)?(?:\s+ý)?)\s*([a-d])(\)?)\s*(và|&)\s*([a-d])(\)?)(.*)$/i);
+                if (combMatch) {
+                    const r1 = oldToNew[combMatch[2].toLowerCase()] || combMatch[2].toLowerCase();
+                    const r2 = oldToNew[combMatch[5].toLowerCase()] || combMatch[5].toLowerCase();
+                    const [n1, n2] = [r1, r2].sort();
+                    text = `${combMatch[1]} ${n1}${combMatch[3]} ${combMatch[4]} ${n2}${combMatch[6]}${combMatch[7]}`;
+                }
+            }
+            return {
+                ...opt,
+                key: opt.key,
+                displayKey,
+                text
+            };
+        });
+        return { ...q, options: mappedOptions };
+    }
     return {
         // App State
         currentView: 'gate', // 'gate', 'study', 'test', 'result'
@@ -59,41 +147,13 @@ function app() {
             // Load questions from window.HOINHAP_QUESTIONS
             const rawQuestions = window.HOINHAP_QUESTIONS || [];
             
-            // Map questions to 8 chunks
+            // Map questions dynamically by prefix/sectionNo (supports Section 9 policy-*)
             this.allQuestions = rawQuestions.map((q, index) => {
-                let sectionNo = 1;
-                let sectionName = "";
-                
-                if (index < 20) {
-                    sectionNo = 1;
-                    sectionName = "Nhập môn Má Hải & Chuẩn bị khai trương";
-                } else if (index < 40) {
-                    sectionNo = 2;
-                    sectionName = "Bí quyết bán hàng & Quản lý tiền nong";
-                } else if (index < 60) {
-                    sectionNo = 3;
-                    sectionName = "Công thức làm bánh & Kỹ năng phục vụ";
-                } else if (index < 80) {
-                    sectionNo = 4;
-                    sectionName = "Quản lý nguyên liệu & Quảng bá điểm bán";
-                } else if (index < 100) {
-                    sectionNo = 5;
-                    sectionName = "Giữ gìn vệ sinh & An toàn xe đẩy";
-                } else if (index < 110) {
-                    sectionNo = 6;
-                    sectionName = "Quy trình nhập hàng & Kiểm hàng";
-                } else if (index < 120) {
-                    sectionNo = 7;
-                    sectionName = "Bày trí quầy kệ & Kỹ thuật chiên chả";
-                } else {
-                    sectionNo = 8;
-                    sectionName = "Thực hành làm bánh & Xử lý tình huống";
-                }
-                
+                const resolved = resolveFranchiseSection(q, index);
                 return {
                     ...q,
-                    sectionNo,
-                    sectionName
+                    sectionNo: resolved.sectionNo,
+                    sectionName: resolved.sectionName
                 };
             });
 
@@ -173,30 +233,19 @@ function app() {
             }
         },
 
-        // Helper: Shuffle array
+        // Helper: Shuffle array (unbiased Fisher-Yates)
         shuffle(arr) {
-            return [...arr].sort(() => Math.random() - 0.5);
+            return fisherYatesShuffle(arr);
         },
 
         // Update Sections list progress
         updateSections() {
-            const canonicalTitles = [
-                "Nhập môn Má Hải & Chuẩn bị khai trương",
-                "Bí quyết bán hàng & Quản lý tiền nong",
-                "Công thức làm bánh & Kỹ năng phục vụ",
-                "Quản lý nguyên liệu & Quảng bá điểm bán",
-                "Giữ gìn vệ sinh & An toàn xe đẩy",
-                "Quy trình nhập hàng & Kiểm hàng",
-                "Bày trí quầy kệ & Kỹ thuật chiên chả",
-                "Thực hành làm bánh & Xử lý tình huống"
-            ];
-            
             const map = new Map();
             this.allQuestions.forEach(q => {
                 if (!map.has(q.sectionNo)) {
                     map.set(q.sectionNo, {
                         no: q.sectionNo,
-                        title: canonicalTitles[q.sectionNo - 1] || q.sectionName,
+                        title: FRANCHISE_SECTION_TITLES[q.sectionNo - 1] || q.sectionName,
                         questions: []
                     });
                 }
@@ -468,17 +517,30 @@ function app() {
             return base;
         },
 
-        // Test Mode: Pick 30 random questions (20 from theory, 10 from practice)
+        // Test Mode: Pick 30 random questions (pins Section 9 policy questions when present)
         pickTest() {
-            const theoryQs = this.allQuestions.filter(q => q.id.startsWith('theory'));
-            const practiceQs = this.allQuestions.filter(q => q.id.startsWith('practice'));
-            
-            const selectedTheory = this.shuffle(theoryQs).slice(0, 20);
-            const selectedPractice = this.shuffle(practiceQs).slice(0, 10);
-            
-            let finalSet = [...selectedTheory, ...selectedPractice];
-            
-            return this.shuffle(finalSet);
+            const policyQs = this.allQuestions.filter(q => String(q.id || '').startsWith('policy-') || q.sectionNo >= 9);
+            const theoryQs = this.allQuestions.filter(q => String(q.id || '').startsWith('theory-'));
+            const practiceQs = this.allQuestions.filter(q => String(q.id || '').startsWith('practice-'));
+
+            let finalSet = [];
+            if (policyQs.length > 0) {
+                const policyCount = Math.min(TEST_SAMPLING_CONFIG.policyTarget, policyQs.length);
+                const practiceCount = Math.min(TEST_SAMPLING_CONFIG.practiceTarget, practiceQs.length);
+                const theoryCount = Math.max(0, TEST_SAMPLING_CONFIG.total - policyCount - practiceCount);
+                finalSet = [
+                    ...this.shuffle(policyQs).slice(0, policyCount),
+                    ...this.shuffle(theoryQs).slice(0, theoryCount),
+                    ...this.shuffle(practiceQs).slice(0, practiceCount)
+                ];
+            } else {
+                finalSet = [
+                    ...this.shuffle(theoryQs).slice(0, TEST_SAMPLING_CONFIG.fallbackTheoryTarget),
+                    ...this.shuffle(practiceQs).slice(0, TEST_SAMPLING_CONFIG.fallbackPracticeTarget)
+                ];
+            }
+
+            return this.shuffle(finalSet).map(q => shuffleQuestionOptionsForTest(q));
         },
 
         // Test Mode: Start test

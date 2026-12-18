@@ -1,0 +1,63 @@
+{
+  "$comment": "Hợp đồng harness của edu-banhmimahai-web (Nhà Má Hải). Khóa cổng kiểm định web đào tạo và ratchet baseline.",
+  "contract_version": "1.0",
+  "level": "workspace",
+  "id": "edu-banhmimahai-web",
+  "extends": "global",
+  "brand": "Nhà Má Hải",
+  "lenses": [],
+  "code_roots": ["scripts"],
+  "canary": "chot.config.json",
+  "debt_baseline": "reports/harness_debt_baseline.json",
+  "deliverables": [
+    {
+      "type": "edu_web_assets",
+      "ext": [".png", ".html", ".js", ".json"],
+      "sinks": ["."],
+      "exporter": "scripts/audit_web_integrity.py",
+      "gate": "scripts/audit_web_integrity.py",
+      "rule_ids": ["RULE-AOS-003", "RULE-AOS-005", "RULE-EDU-DATA-001", "RULE-RCP-002", "RULE-NQ-V21-001", "RULE-NQ-PARITY-001"]
+    }
+  ],
+  "gates": [
+    {
+      "id": "web_integrity",
+      "script": "scripts/audit_web_integrity.py",
+      "cmd": "python scripts/audit_web_integrity.py",
+      "layers": ["L1"]
+    },
+    {
+      "id": "l2_jev_semantic",
+      "script": "scripts/verify_l2_jev.mjs",
+      "cmd": "node scripts/verify_l2_jev.mjs",
+      "self_test_cmd": "node scripts/verify_l2_jev.mjs --self-test-2x2",
+      "layers": ["L2"]
+    },
+    {
+      "id": "deliverable_sink",
+      "script": "~/.gemini/config/skills/ra-soat/scripts/verify_deliverable_sink.py",
+      "cmd": "python ~/.gemini/config/skills/ra-soat/scripts/verify_deliverable_sink.py --workspace . --static",
+      "self_test_cmd": "python ~/.gemini/config/skills/ra-soat/scripts/verify_deliverable_sink.py --self-test",
+      "layers": ["L1"]
+    },
+    {
+      "id": "human_approval_manifest",
+      "script": "scripts/verify_approval.py",
+      "layers": ["L1", "HITL"]
+    },
+    {
+      "id": "rules_conflict",
+      "script": "scripts/lint_rules_conflict.mjs",
+      "cmd": "node scripts/lint_rules_conflict.mjs",
+      "layers": ["L1"]
+    },
+    {
+      "id": "nhuongquyen_v21_lint",
+      "script": "scripts/lint_nhuongquyen_questions.py",
+      "cmd": "python scripts/lint_nhuongquyen_questions.py",
+      "self_test_cmd": "python scripts/lint_nhuongquyen_questions.py --self-test",
+      "layers": ["L1"]
+    }
+  ],
+  "exemptions": []
+}
