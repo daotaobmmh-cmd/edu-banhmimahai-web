@@ -1,113 +1,314 @@
 <!DOCTYPE html>
-<html lang="vi">
+<html class="light" lang="vi">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Góp Ý Nội Dung Phần 9 — Web Nhượng Quyền Má Hải</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,300..900;1,300..900&display=swap" rel="stylesheet">
-    <link rel="icon" type="image/png" href="../nhuongquyen/favicon.png">
-    <link rel="stylesheet" href="./styles.css?v=20261221">
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Góp Ý Nội Dung Phần 9 · Bánh Mì Má Hải</title>
+    <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex, noai, noimageai" />
+    <meta name="googlebot" content="noindex, nofollow" />
+    <meta name="description" content="Trang góp ý nội bộ Phần 9 Chính sách và Quy định cho web đào tạo đối tác Bánh Mì Má Hải." />
+    <link rel="shortcut icon" href="/nhuongquyen/favicon.png?v=20260819_final" type="image/png" />
+    <link rel="icon" href="/nhuongquyen/favicon.png?v=20260819_final" type="image/png" />
+
+    <!-- Tailwind CSS CDN & Cấu hình màu Má Hải (đồng bộ 1:1 với /nhuongquyen/) -->
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <script id="tailwind-config">
+        window.tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: "#E8821E",
+                        error: "#EC1C24",
+                        secondary: "#00ADEF",
+                        warning: "#F4CC34",
+                        background: "#FAF7F2",
+                        "surface-variant": "#e4e2e2",
+                        "on-surface-variant": "#3e4a3c"
+                    },
+                    borderRadius: {
+                        xl: "0.75rem",
+                        "2xl": "1.25rem"
+                    }
+                }
+            }
+        }
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;600;700&family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" />
+    <link rel="stylesheet" href="./styles.css?v=20261221_v2" />
 </head>
-<body>
+<body class="bg-background text-slate-800 antialiased overflow-x-hidden min-h-screen">
 
-    <div class="container">
-        <header>
-            <h1>Góp Ý Nội Dung Phần 9 — Chính Sách &amp; Quy Định</h1>
-            <p class="description">Checklist góp ý nội bộ trước buổi họp chốt ngày 22/12/2026. Anh chị có thể rà toàn bộ hoặc chọn lẻ nhóm để góp ý nhanh trên điện thoại, dữ liệu tự lưu nháp trên máy và gửi thẳng về bảng tổng hợp.</p>
-            <div class="meta-pills">
-                <span class="meta-pill">12 nhóm · 44 đầu mục</span>
-                <span class="meta-pill">3 câu cũ cần chỉnh</span>
-                <span class="meta-pill">4 điểm cần xác nhận thực tế</span>
-                <a class="live-quiz-link" href="https://daotao.banhmimahai.vn/nhuongquyen/" target="_blank" rel="noopener">Mở web hiện hành (130 câu) ↗</a>
-            </div>
-        </header>
-
-        <!-- VIEW 1: SETUP -->
-        <div id="setup-view" class="view active">
-            <div class="guardrail-box">
-                <div class="guardrail-row"><strong>✅ Đưa vào đề cố định:</strong> Cơ chế, nguyên tắc vận hành, điều kiện bắt buộc và trách nhiệm dài hạn giữa hai bên.</div>
-                <div class="guardrail-row"><strong>🚫 Loại trừ có chủ đích:</strong> Không đưa bảng giá lẻ biến động (in đổi giá decal, thùng xốp), địa giới hoặc lịch giao cục bộ (14 phường/xã, lịch đại lý Thủ Đức &amp; Quận 7), CTKM hết hạn 31/12/2026 và SLA nội bộ (2h / 10h).</div>
-            </div>
-
-            <div class="form-group">
-                <label for="reviewer-name-input">Họ tên của bạn</label>
-                <input type="text" id="reviewer-name-input" placeholder="Nhập họ và tên...">
-            </div>
-
-            <div class="form-group">
-                <label for="scope-select">Phạm vi góp ý (mặc định mở tất cả)</label>
-                <select id="scope-select"></select>
-            </div>
-
-            <button class="btn" onclick="startPhan9Review()">Bắt đầu góp ý</button>
+    <!-- Fixed White Header (đồng bộ /nhuongquyen/) -->
+    <header class="flex justify-between items-center px-4 sm:px-8 h-16 sm:h-20 w-full fixed top-0 left-0 z-50 bg-white border-b border-slate-100 shadow-sm">
+        <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+            <img src="/nhuongquyen/logo.png?v=20260819_final" class="h-9 sm:h-12 w-auto object-contain cursor-pointer transition-transform hover:scale-105" onclick="goHeaderHome()" alt="Logo Má Hải" />
+            <button type="button" onclick="goHeaderHome()" class="font-bold text-base sm:text-xl tracking-tight text-primary font-quicksand rounded-lg p-1 text-left truncate focus-visible:ring-2 focus-visible:ring-secondary focus-visible:outline-none">BÁNH MÌ MÁ HẢI</button>
         </div>
 
-        <!-- VIEW 2: REVIEW -->
-        <div id="review-view" class="view">
-            <div class="sticky-bar" id="sticky-bar">
-                <div class="sticky-top">
-                    <div class="sticky-meta">
-                        Người góp ý: <strong id="display-reviewer-name">---</strong> · <strong id="display-scope-title">---</strong>
-                    </div>
-                    <span class="draft-status" id="draft-badge">Tự lưu nháp trên máy</span>
-                </div>
-                <div class="sticky-bottom">
-                    <div class="sticky-progress" id="progress-text">Đã rà 0 / 47 mục · 0 ghi chú</div>
-                    <div class="filter-pills">
-                        <button type="button" class="filter-pill active" id="filter-all" onclick="setActiveFilter('all')">Tất cả</button>
-                        <button type="button" class="filter-pill" id="filter-verify" onclick="setActiveFilter('verify')">Cần xác nhận (4)</button>
-                        <button type="button" class="filter-pill" id="filter-touched" onclick="setActiveFilter('touched')">Đã có góp ý</button>
-                    </div>
-                </div>
-            </div>
+        <nav class="hidden sm:flex bg-slate-100/80 p-1 rounded-xl items-center absolute left-1/2 -translate-x-1/2">
+            <button type="button" onclick="goHeaderHome()" class="px-4 py-1.5 rounded-lg bg-white text-primary shadow-sm font-bold text-sm font-quicksand transition-all">
+                Góp ý Phần 9
+            </button>
+            <a href="/nhuongquyen/" target="_blank" rel="noopener" class="px-4 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 font-medium text-sm font-quicksand transition-all inline-flex items-center gap-1">
+                <span>Web hiện hành</span>
+                <span class="material-symbols-outlined text-[15px]">open_in_new</span>
+            </a>
+        </nav>
 
-            <nav class="group-jump" id="group-jump" aria-label="Nhảy nhanh tới nhóm"></nav>
-
-            <div id="checklist-container"></div>
-
-            <section class="general-card" id="general-feedback-section">
-                <h2>Góp ý chung cho buổi họp 22/12/2026</h2>
-                <p class="general-desc">Chốt tỷ lệ câu Phần 9 ghim bắt buộc trong đề thi 30 câu, bổ sung ca thực tế còn sót và thông tin Hợp đồng mẫu 2026 (nếu có).</p>
-
-                <label>Tỷ lệ câu Phần 9 ghim trong đề thi 30 câu</label>
-                <div class="pin-choice-row">
-                    <button type="button" class="pin-btn" id="pin-8" onclick="selectPinChoice('8 câu')">8 câu</button>
-                    <button type="button" class="pin-btn" id="pin-10" onclick="selectPinChoice('10 câu')">10 câu</button>
-                    <button type="button" class="pin-btn" id="pin-other" onclick="selectPinChoice('Ý kiến khác')">Ý kiến khác</button>
-                </div>
-
-                <div class="form-group" style="margin-bottom: 0;">
-                    <label for="general-notes-input">Ca thực tế còn sót ngoài 44 mục &amp; lưu ý Hợp đồng mẫu 2026</label>
-                    <textarea id="general-notes-input" placeholder="Ghi tình huống đối tác hay hiểu nhầm, khiếu nại ngược hoặc thông tin bản Hợp đồng mẫu 2026 nếu đã cập nhật..."></textarea>
-                </div>
-            </section>
-
-            <button class="btn" onclick="submitPhan9Review()">Gửi góp ý</button>
-            <button class="btn btn-secondary" onclick="handleChangeScope()">Đổi phạm vi góp ý</button>
+        <div class="flex items-center gap-2">
+            <a href="/nhuongquyen/" target="_blank" rel="noopener" class="sm:hidden flex items-center justify-center w-10 h-10 rounded-full bg-slate-50 text-slate-600 hover:bg-slate-100 transition-all" aria-label="Mở web hiện hành">
+                <span class="material-symbols-outlined text-[20px]">open_in_new</span>
+            </a>
+            <button type="button" onclick="toggleGuideModal(true)" class="flex items-center justify-center gap-2 w-10 h-10 md:w-auto md:h-auto md:px-5 md:py-2 rounded-full bg-slate-50 text-slate-600 hover:bg-slate-100 transition-all font-quicksand font-bold text-sm focus-visible:ring-2 focus-visible:ring-secondary focus-visible:outline-none" aria-label="Hướng dẫn">
+                <span class="material-symbols-outlined text-[20px]">help</span>
+                <span class="hidden md:inline">Hướng dẫn</span>
+            </button>
         </div>
+    </header>
 
-        <!-- VIEW 3: SUCCESS -->
-        <div id="success-view" class="view">
-            <div class="success-box">
-                <div class="success-title">Đã ghi nhận góp ý!</div>
-                <p class="success-message" id="success-message-text">
-                    Cảm ơn bạn đã góp ý nội dung Phần 9. Phản hồi đã được gửi về bảng tổng hợp cho buổi họp ngày 22/12/2026.
-                </p>
+    <!-- VIEW 0: LOADING -->
+    <div id="loading-view" class="view active">
+        <main class="pt-28 sm:pt-36 px-4 flex flex-col items-center justify-center min-h-[75vh] text-center">
+            <div class="bento-card p-8 max-w-md w-full border border-slate-100 flex flex-col items-center">
+                <div class="spinner-orange mb-4"></div>
+                <h2 class="text-lg font-bold font-quicksand text-slate-800 mb-1">Đang tải danh mục góp ý</h2>
+                <p class="text-sm text-slate-500">Vui lòng đợi trong giây lát để xác thực phiên làm việc...</p>
+            </div>
+        </main>
+    </div>
 
-                <div id="error-fallback-banner" class="fallback-alert">
-                    Chưa gửi được trực tuyến do lỗi kết nối. Bản góp ý đã được lưu tạm trên trình duyệt, bạn có thể bấm nút bên dưới để sao chép và gửi qua Zalo.
+    <!-- VIEW 0B: LOAD ERROR -->
+    <div id="error-view" class="view">
+        <main class="pt-28 sm:pt-36 px-4 flex flex-col items-center justify-center min-h-[75vh] text-center">
+            <div class="bento-card p-8 max-w-md w-full border border-slate-100 flex flex-col items-center">
+                <div class="w-14 h-14 bg-error/10 rounded-2xl flex items-center justify-center mb-4">
+                    <span class="material-symbols-outlined text-error text-3xl">cloud_off</span>
+                </div>
+                <h2 class="text-lg font-bold font-quicksand text-slate-800 mb-2">Chưa tải được dữ liệu</h2>
+                <p id="load-error-text" class="text-sm text-slate-500 mb-6 leading-relaxed">Kết nối bị gián đoạn hoặc phiên truy cập không hợp lệ. Vui lòng thử lại.</p>
+                <button type="button" onclick="bootstrapPhan9()" class="w-full py-3 rounded-xl bg-primary hover:bg-orange-600 text-white font-bold font-quicksand text-sm transition-all shadow-sm">
+                    Tải lại trang
+                </button>
+            </div>
+        </main>
+    </div>
+
+    <!-- VIEW 1: GATE SCREEN (đồng bộ /nhuongquyen/) -->
+    <div id="setup-view" class="view">
+        <main class="pt-24 sm:pt-32 flex flex-col items-center justify-center min-h-[82vh] px-4 sm:px-6 text-center pb-12">
+            <div class="w-14 h-14 sm:w-20 sm:h-20 bg-primary/10 rounded-2xl sm:rounded-3xl flex items-center justify-center mb-4 sm:mb-6">
+                <span class="material-symbols-outlined text-primary text-3xl sm:text-4xl">fact_check</span>
+            </div>
+
+            <h1 class="text-2xl sm:text-4xl font-bold font-quicksand text-slate-900 mb-2 sm:mb-3 max-w-2xl leading-tight">
+                Góp Ý Nội Dung Phần 9
+            </h1>
+            <p class="text-slate-500 max-w-xl mb-6 sm:mb-8 text-sm sm:text-base leading-relaxed">
+                Checklist Chính sách &amp; Quy định trước buổi họp ngày <strong class="text-slate-700">22/12/2026</strong>. Chọn phạm vi để rà nhanh trên điện thoại, dữ liệu tự lưu nháp trên máy và bảo vệ chống spam tự động.
+            </p>
+
+            <!-- Reviewer Info Card -->
+            <div class="bento-card p-5 sm:p-6 w-full max-w-2xl mb-6 text-left border border-slate-100">
+                <div class="flex items-center justify-between gap-2 mb-3">
+                    <h2 class="text-base sm:text-lg font-bold font-quicksand text-slate-800 flex items-center gap-2">
+                        <span class="material-symbols-outlined text-primary text-[22px]">person</span>
+                        Thông tin người góp ý
+                    </h2>
+                    <span class="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full">
+                        <span class="material-symbols-outlined text-[14px]">verified_user</span>
+                        Bảo mật nội bộ
+                    </span>
+                </div>
+                <label for="reviewer-name-input" class="block text-slate-500 font-bold text-xs mb-1.5 uppercase tracking-wider font-quicksand">Họ và tên của bạn <span class="text-error">*</span></label>
+                <input type="text" id="reviewer-name-input" maxlength="80" placeholder="Nhập họ tên để bắt đầu góp ý..." class="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:border-primary focus:ring-1 focus:ring-primary focus:bg-white transition-all font-medium text-slate-800 text-sm" />
+            </div>
+
+            <!-- Guardrail Strip -->
+            <div class="w-full max-w-2xl mb-6 rounded-2xl bg-amber-50/70 border border-amber-200/70 px-4 py-3 text-left text-xs sm:text-sm text-slate-700 leading-relaxed space-y-1.5">
+                <div class="flex items-start gap-2">
+                    <span class="material-symbols-outlined text-emerald-600 text-[18px] mt-0.5 flex-shrink-0">check_circle</span>
+                    <span><strong>Đưa vào đề cố định:</strong> Cơ chế, nguyên tắc vận hành, điều kiện bắt buộc và trách nhiệm dài hạn.</span>
+                </div>
+                <div class="flex items-start gap-2">
+                    <span class="material-symbols-outlined text-amber-600 text-[18px] mt-0.5 flex-shrink-0">block</span>
+                    <span><strong>Loại trừ có chủ đích:</strong> Bảng giá lẻ biến động, địa giới hoặc lịch giao cục bộ, CTKM hết hạn 31/12/2026 và SLA nội bộ (2h / 10h).</span>
+                </div>
+            </div>
+
+            <!-- Scope Bento Grid -->
+            <div class="w-full max-w-4xl text-left mb-7">
+                <h2 class="text-sm font-bold uppercase tracking-wider text-slate-500 font-quicksand mb-3 text-center">Chọn phạm vi góp ý</h2>
+                <div id="scope-grid" class="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4"></div>
+            </div>
+
+            <button type="button" onclick="startPhan9Review()" class="w-full max-w-sm py-3.5 px-6 rounded-xl bg-primary hover:bg-orange-600 active:scale-[0.99] text-white font-bold font-quicksand text-base shadow-lg shadow-orange-500/20 transition-all inline-flex items-center justify-center gap-2">
+                <span>Bắt đầu góp ý</span>
+                <span class="material-symbols-outlined text-[20px]">arrow_forward</span>
+            </button>
+
+            <div class="mt-8 text-slate-400 text-xs flex items-center gap-1.5">
+                <span class="material-symbols-outlined text-sm">shield</span>
+                Cổng góp ý nội bộ Bánh Mì Má Hải · Tự động chặn bot AI &amp; spam
+            </div>
+        </main>
+    </div>
+
+    <!-- VIEW 2: WORKSPACE REVIEW (Sidebar trái desktop + snap cards mobile) -->
+    <div id="review-view" class="view">
+        <div class="flex flex-col md:flex-row">
+            <!-- Sidebar -->
+            <aside class="w-full bg-white border-b border-slate-100 p-4 pt-20 md:fixed md:left-0 md:top-20 md:h-[calc(100vh-80px)] md:w-[300px] md:border-r md:border-b-0 md:p-5 md:pt-5 overflow-y-auto custom-scrollbar z-40">
+                <div class="flex items-center justify-between mb-3 md:mb-4">
+                    <h2 class="font-bold font-quicksand text-primary text-[17px] leading-tight">Danh mục rà soát</h2>
+                    <button type="button" onclick="handleChangeScope()" class="text-xs font-bold text-slate-500 hover:text-primary font-quicksand inline-flex items-center gap-0.5">
+                        <span class="material-symbols-outlined text-[15px]">swap_horiz</span>
+                        Đổi phạm vi
+                    </button>
                 </div>
 
-                <button class="btn" onclick="copySummaryToClipboard()">Sao chép tóm tắt góp ý</button>
-                <div class="copy-feedback" id="copy-feedback-text"></div>
-                <button class="btn btn-secondary" onclick="goBackToSetup()">Góp ý thêm phạm vi khác</button>
-            </div>
+                <!-- Summary Mini Box (Desktop) -->
+                <div class="hidden md:block bg-background rounded-2xl p-3.5 mb-4 border border-slate-100">
+                    <div class="text-xs text-slate-500 mb-1 truncate">Người góp ý: <strong id="sidebar-reviewer-name" class="text-slate-800">---</strong></div>
+                    <div class="text-xs font-bold text-primary font-quicksand" id="sidebar-progress-text">Đã rà 0 / 47 mục</div>
+                    <div class="mt-2 flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700" id="sidebar-draft-badge">
+                        <span class="material-symbols-outlined text-[14px]">cloud_done</span>
+                        <span>Tự lưu nháp trên máy</span>
+                    </div>
+                </div>
+
+                <!-- Group Navigation Cards -->
+                <div id="sidebar-groups" class="flex gap-2.5 overflow-x-auto pb-2 md:block md:space-y-2 md:overflow-x-visible md:pb-6 custom-scrollbar snap-x snap-mandatory"></div>
+            </aside>
+
+            <!-- Main Content -->
+            <main class="w-full pt-3 md:ml-[300px] md:pt-20 min-h-screen">
+                <div class="max-w-[860px] mx-auto px-3 sm:px-8 py-3 sm:py-8">
+
+                    <!-- Compact Filter Bar -->
+                    <div class="bento-card p-3.5 sm:p-4 mb-5 border border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <div class="text-xs font-bold uppercase tracking-wider text-slate-400 font-quicksand" id="display-scope-title">Tất cả 12 nhóm &amp; 3 câu cũ</div>
+                            <div class="text-sm sm:text-base font-bold font-quicksand text-slate-800 mt-0.5" id="progress-text">Đã rà 0 / 47 mục · 0 ghi chú</div>
+                        </div>
+                        <div class="flex flex-wrap gap-1.5">
+                            <button type="button" id="filter-all" onclick="setActiveFilter('all')" class="filter-pill active px-3 py-1.5 rounded-full border border-slate-200 bg-white text-slate-600 text-xs font-bold font-quicksand transition-all">Tất cả</button>
+                            <button type="button" id="filter-verify" onclick="setActiveFilter('verify')" class="filter-pill px-3 py-1.5 rounded-full border border-amber-300 bg-amber-50 text-amber-800 text-xs font-bold font-quicksand transition-all">Cần xác nhận (4)</button>
+                            <button type="button" id="filter-touched" onclick="setActiveFilter('touched')" class="filter-pill px-3 py-1.5 rounded-full border border-slate-200 bg-white text-slate-600 text-xs font-bold font-quicksand transition-all">Đã có góp ý</button>
+                        </div>
+                    </div>
+
+                    <!-- Checklist Container -->
+                    <div id="checklist-container" class="space-y-6"></div>
+
+                    <!-- General Feedback Section -->
+                    <section id="general-feedback-section" class="bento-card p-5 sm:p-7 mt-7 border border-orange-100">
+                        <div class="flex items-start gap-3 mb-4">
+                            <div class="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center flex-shrink-0">
+                                <span class="material-symbols-outlined text-primary text-xl">forum</span>
+                            </div>
+                            <div>
+                                <h2 class="text-lg font-bold font-quicksand text-slate-900">Góp ý chung cho buổi họp 22/12/2026</h2>
+                                <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Chốt số câu Phần 9 ghim bắt buộc trong đề thi 30 câu, bổ sung ca thực tế còn sót và thông tin Hợp đồng mẫu 2026.</p>
+                            </div>
+                        </div>
+
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 font-quicksand mb-2">Tỷ lệ câu Phần 9 ghim trong đề 30 câu</label>
+                        <div class="grid grid-cols-3 gap-2 sm:gap-3 mb-5">
+                            <button type="button" id="pin-8" onclick="selectPinChoice('8 câu')" class="pin-btn py-2.5 px-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-orange-50 text-slate-700 font-bold font-quicksand text-xs sm:text-sm transition-all">8 câu</button>
+                            <button type="button" id="pin-10" onclick="selectPinChoice('10 câu')" class="pin-btn py-2.5 px-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-orange-50 text-slate-700 font-bold font-quicksand text-xs sm:text-sm transition-all">10 câu</button>
+                            <button type="button" id="pin-other" onclick="selectPinChoice('Ý kiến khác')" class="pin-btn py-2.5 px-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-orange-50 text-slate-700 font-bold font-quicksand text-xs sm:text-sm transition-all">Ý kiến khác</button>
+                        </div>
+
+                        <label for="general-notes-input" class="block text-xs font-bold uppercase tracking-wider text-slate-500 font-quicksand mb-1.5">Ca thực tế còn sót &amp; lưu ý Hợp đồng mẫu 2026</label>
+                        <textarea id="general-notes-input" maxlength="1000" rows="3" placeholder="Ghi tình huống đối tác hay hiểu nhầm, khiếu nại ngược hoặc thông tin bản Hợp đồng mẫu 2026..." class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 focus:border-primary focus:ring-1 focus:ring-primary focus:bg-white text-sm text-slate-800 transition-all"></textarea>
+
+                        <!-- Honeypot field (chặn bot tự động điền form) -->
+                        <div class="hp-trap" aria-hidden="true">
+                            <label for="company-website-hp">Company Website</label>
+                            <input type="text" id="company-website-hp" name="companyWebsite" tabindex="-1" autocomplete="off" />
+                        </div>
+                    </section>
+
+                    <!-- Inline Submit Error -->
+                    <div id="submit-error-banner" class="hidden mt-4 rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700 font-medium flex items-start gap-2">
+                        <span class="material-symbols-outlined text-[20px] flex-shrink-0 mt-0.5">error</span>
+                        <span id="submit-error-text"></span>
+                    </div>
+
+                    <!-- Submit Controls -->
+                    <div class="mt-6 mb-12 flex flex-col sm:flex-row gap-3">
+                        <button type="button" id="submit-btn" onclick="submitPhan9Review()" class="flex-1 py-3.5 px-6 rounded-xl bg-primary hover:bg-orange-600 text-white font-bold font-quicksand text-base shadow-lg shadow-orange-500/20 transition-all inline-flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed">
+                            <span id="submit-btn-icon" class="material-symbols-outlined text-[20px]">send</span>
+                            <span id="submit-btn-label">Gửi góp ý</span>
+                        </button>
+                        <button type="button" onclick="handleChangeScope()" class="sm:w-auto py-3.5 px-6 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-bold font-quicksand text-sm transition-all">
+                            Đổi phạm vi
+                        </button>
+                    </div>
+                </div>
+            </main>
         </div>
     </div>
 
-    <script src="./data.js?v=20261221"></script>
-    <script src="./app.js?v=20261221"></script>
+    <!-- VIEW 3: SUCCESS SCREEN -->
+    <div id="success-view" class="view">
+        <main class="pt-28 sm:pt-36 px-4 flex flex-col items-center justify-center min-h-[78vh] text-center pb-12">
+            <div class="bento-card p-7 sm:p-10 max-w-lg w-full border border-slate-100">
+                <div class="w-16 h-16 sm:w-20 sm:h-20 bg-emerald-50 rounded-3xl flex items-center justify-center mx-auto mb-5">
+                    <span class="material-symbols-outlined text-emerald-500 text-4xl sm:text-5xl">check_circle</span>
+                </div>
+                <h2 class="text-2xl sm:text-3xl font-bold font-quicksand text-slate-900 mb-2">Đã ghi nhận góp ý!</h2>
+                <p id="success-message-text" class="text-sm sm:text-base text-slate-500 leading-relaxed mb-6">
+                    Cảm ơn bạn đã góp ý nội dung Phần 9. Phản hồi đã được lưu trực tuyến về bảng tổng hợp cho buổi họp ngày <strong class="text-slate-700">22/12/2026</strong>.
+                </p>
+
+                <button type="button" onclick="copySummaryToClipboard()" class="w-full py-3.5 px-5 rounded-xl bg-primary hover:bg-orange-600 text-white font-bold font-quicksand text-sm sm:text-base shadow-md shadow-orange-500/20 transition-all inline-flex items-center justify-center gap-2">
+                    <span class="material-symbols-outlined text-[19px]">content_copy</span>
+                    <span>Sao chép tóm tắt góp ý</span>
+                </button>
+                <div id="copy-feedback-text" class="text-xs font-bold text-emerald-600 mt-2 min-h-[18px]"></div>
+
+                <button type="button" onclick="goBackToSetup()" class="w-full mt-3 py-3 px-5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 font-bold font-quicksand text-sm transition-all">
+                    Góp ý thêm phạm vi khác
+                </button>
+            </div>
+        </main>
+    </div>
+
+    <!-- MODAL HƯỚNG DẪN -->
+    <div id="guide-modal" class="hidden fixed inset-0 z-[60] bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4" onclick="if(event.target===this)toggleGuideModal(false)">
+        <div class="bento-card max-w-lg w-full p-6 border border-slate-100 text-left relative">
+            <button type="button" onclick="toggleGuideModal(false)" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-slate-50 hover:bg-slate-100 flex items-center justify-center text-slate-500" aria-label="Đóng">
+                <span class="material-symbols-outlined text-[20px]">close</span>
+            </button>
+            <div class="flex items-center gap-2.5 mb-4">
+                <div class="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center">
+                    <span class="material-symbols-outlined text-primary">menu_book</span>
+                </div>
+                <h3 class="text-lg font-bold font-quicksand text-slate-900">Hướng dẫn góp ý nhanh</h3>
+            </div>
+            <ul class="space-y-2.5 text-sm text-slate-600 leading-relaxed mb-5">
+                <li class="flex items-start gap-2">
+                    <span class="material-symbols-outlined text-primary text-[18px] mt-0.5 flex-shrink-0">looks_one</span>
+                    <span>Có thể rà hết <strong>12 nhóm (44 mục)</strong> hoặc chọn lẻ nhóm để Khối Kinh doanh tự chia nhau.</span>
+                </li>
+                <li class="flex items-start gap-2">
+                    <span class="material-symbols-outlined text-amber-600 text-[18px] mt-0.5 flex-shrink-0">priority_high</span>
+                    <span>Ưu tiên trả lời <strong>4 mục có nhãn "Cần xác nhận thực tế"</strong> (1.2, 8.1, 12.1, 12.3).</span>
+                </li>
+                <li class="flex items-start gap-2">
+                    <span class="material-symbols-outlined text-emerald-600 text-[18px] mt-0.5 flex-shrink-0">shield</span>
+                    <span>Dữ liệu tự lưu nháp trên trình duyệt. Khi bấm <strong>Gửi góp ý</strong>, hệ thống xác thực phiên nội bộ và lưu thẳng về bảng tổng hợp.</span>
+                </li>
+            </ul>
+            <button type="button" onclick="toggleGuideModal(false)" class="w-full py-2.5 rounded-xl bg-primary hover:bg-orange-600 text-white font-bold font-quicksand text-sm">Đã hiểu</button>
+        </div>
+    </div>
+
+    <script src="./app.js?v=20261221_v2"></script>
 </body>
 </html>
