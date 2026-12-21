@@ -1,6 +1,6 @@
 (function (root) {
     const API_ENDPOINT = "/api/phan9-feedback";
-    const DRAFT_KEY = "mahai-phan9-draft-v5";
+    const DRAFT_KEY = "mahai-phan9-draft-v6";
     const NAME_KEY = "mahai-phan9-reviewer-name";
     const POW_PREFIX = "000";
 
@@ -8,7 +8,7 @@
         all: { icon: "checklist", tone: "primary" },
         g1_3: { icon: "shopping_cart", tone: "slate" },
         g4_6: { icon: "support_agent", tone: "slate" },
-        g7_8: { icon: "gavel", tone: "slate" },
+        g7: { icon: "gavel", tone: "slate" },
         legacy_only: { icon: "edit_note", tone: "slate" }
     };
 
@@ -64,7 +64,7 @@
 
         if (scopeId === "g1_3") return allGroupItems.filter(it => it.groupId >= 1 && it.groupId <= 3);
         if (scopeId === "g4_6") return allGroupItems.filter(it => it.groupId >= 4 && it.groupId <= 6);
-        if (scopeId === "g7_8") return allGroupItems.filter(it => it.groupId >= 7 && it.groupId <= 8);
+        if (scopeId === "g7") return allGroupItems.filter(it => it.groupId === 7);
         if (scopeId === "legacy_only") return legacy.slice();
         return allGroupItems.concat(legacy);
     }
