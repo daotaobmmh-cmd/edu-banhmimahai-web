@@ -1,5 +1,5 @@
 const PHAN9_REVIEW_DATA = {
-  version: "2026-12-21-v8",
+  version: "2026-12-21-v9",
   title: "Góp Ý Nội Dung Phần 9: Chính Sách và Quy Định",
   liveQuizUrl: "https://daotao.banhmimahai.vn/nhuongquyen/",
   meetingDate: "22/12/2026",
@@ -29,8 +29,8 @@ const PHAN9_REVIEW_DATA = {
           id: "1.2",
           groupId: 1,
           title: "Trả tiền trước khi nhận hàng",
-          detail: "Anh chị ở TP.HCM hay ở tỉnh đều chuyển khoản trước khi giao, nhận đủ tiền thì Má Hải mới lên đơn giao ngày hôm sau. Trả tiền mặt lúc nhận hàng chỉ áp dụng ở TP.HCM.",
-          sourceRef: "HĐ 2025 (Điều 2.2a, 2.2b)",
+          detail: "Anh chị ở TP.HCM hay ở tỉnh đều chuyển khoản trước khi giao, chỉ chuyển vào đúng tài khoản ngân hàng mang tên Công ty ghi trên hợp đồng hoặc thông báo chính thức, không chuyển vào tài khoản cá nhân. Nhận đủ tiền thì Má Hải mới lên đơn giao ngày hôm sau, còn trả tiền mặt lúc nhận hàng chỉ áp dụng ở TP.HCM.",
+          sourceRef: "HĐ 2025 (Điều 2.1b, 2.2a, 2.2b), TB xử lý chuyển sai STK",
           needsVerify: false,
           verifyQuestion: ""
         },
@@ -244,8 +244,8 @@ const PHAN9_REVIEW_DATA = {
         {
           id: "7.5",
           groupId: 7,
-          title: "Giữ vệ sinh thực phẩm và cách ứng xử khi đoàn kiểm tra đến",
-          detail: "Má Hải lo chất lượng và giấy tờ nguồn gốc nguyên liệu gửi xuống. Anh chị lo giữ sạch quầy xe, bảo quản nguyên liệu đúng cách và không bán đồ đã quá giờ cho khách. Khi cơ quan chức năng ghé kiểm tra, anh chị hợp tác lịch sự, đưa đủ hóa đơn mua hàng và bộ giấy tờ nguồn gốc, không cự cãi hay đẩy xe bỏ chạy.",
+          title: "Giữ vệ sinh thực phẩm, xử lý khi khách phản ánh và khi đoàn kiểm tra đến",
+          detail: "Má Hải lo chất lượng và giấy tờ nguồn gốc nguyên liệu gửi xuống, còn anh chị lo giữ sạch quầy xe, bảo quản đúng cách và không bán đồ quá giờ. Nếu khách ăn xong quay lại phản ánh về thực phẩm, anh chị hỏi thăm chân thành, ghi lại thông tin khách, ngưng bán mẻ nguyên liệu nghi ngờ, cất mẫu kín trong tủ lạnh và báo ngay cho Má Hải xử lý. Khi cơ quan chức năng ghé kiểm tra, anh chị hợp tác lịch sự, đưa đủ hóa đơn mua hàng và bộ giấy tờ nguồn gốc, không cự cãi hay đẩy xe bỏ chạy.",
           sourceRef: "Cẩm nang ATVSTP (Mục II.4, II.5), HĐ 2025 (Điều 6.5b)",
           needsVerify: false,
           verifyQuestion: ""
@@ -253,9 +253,9 @@ const PHAN9_REVIEW_DATA = {
         {
           id: "7.6",
           groupId: 7,
-          title: "Những lỗi khiến Má Hải dừng hợp tác ngay",
-          detail: "Tự ý nghỉ bán hoặc ngưng đặt hàng từ 30 ngày trở lên mà chưa có giấy đồng ý của Má Hải, bị nhắc nhở 3 lần vẫn không sửa hoặc tái phạm, lấy nguyên liệu ngoài vào bán, làm lộ tài liệu công thức hoặc tự mở thêm điểm bán khác đều khiến hợp đồng bị dừng ngay.",
-          sourceRef: "HĐ 2025 (Điều 7.2.2)",
+          title: "Kiểm tra điểm bán và những lỗi khiến Má Hải dừng hợp tác ngay",
+          detail: "Má Hải có quyền ghé kiểm tra định kỳ hoặc đột xuất tại điểm bán và lập biên bản nếu phát hiện sai quy định. Tự ý nghỉ bán hoặc ngưng đặt hàng từ 30 ngày trở lên mà chưa có giấy đồng ý của Má Hải, bị nhắc nhở 3 lần vẫn không sửa hoặc tái phạm, lấy nguyên liệu ngoài vào bán, làm lộ tài liệu công thức hoặc tự mở thêm điểm bán khác đều khiến hợp đồng bị dừng ngay.",
+          sourceRef: "HĐ 2025 (Điều 5.8, 7.2.2)",
           needsVerify: false,
           verifyQuestion: ""
         }
