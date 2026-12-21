@@ -1,15 +1,15 @@
 (function (root) {
     const API_ENDPOINT = "/api/phan9-feedback";
-    const DRAFT_KEY = "mahai-phan9-draft-v2";
+    const DRAFT_KEY = "mahai-phan9-draft-v3";
     const NAME_KEY = "mahai-phan9-reviewer-name";
     const POW_PREFIX = "000";
 
     const SCOPE_ICONS = {
         all: { icon: "checklist", tone: "primary" },
         verify_only: { icon: "priority_high", tone: "secondary" },
-        g1_4: { icon: "shopping_cart", tone: "slate" },
-        g5_8: { icon: "receipt_long", tone: "slate" },
-        g9_12: { icon: "gavel", tone: "slate" },
+        g1_3: { icon: "shopping_cart", tone: "slate" },
+        g4_6: { icon: "support_agent", tone: "slate" },
+        g7_8: { icon: "gavel", tone: "slate" },
         legacy_only: { icon: "edit_note", tone: "slate" }
     };
 
@@ -64,9 +64,9 @@
         const allGroupItems = groups.reduce((acc, g) => acc.concat(g.items || []), []);
 
         if (scopeId === "verify_only") return allGroupItems.filter(it => it.needsVerify);
-        if (scopeId === "g1_4") return allGroupItems.filter(it => it.groupId >= 1 && it.groupId <= 4);
-        if (scopeId === "g5_8") return allGroupItems.filter(it => it.groupId >= 5 && it.groupId <= 8);
-        if (scopeId === "g9_12") return allGroupItems.filter(it => it.groupId >= 9 && it.groupId <= 12);
+        if (scopeId === "g1_3") return allGroupItems.filter(it => it.groupId >= 1 && it.groupId <= 3);
+        if (scopeId === "g4_6") return allGroupItems.filter(it => it.groupId >= 4 && it.groupId <= 6);
+        if (scopeId === "g7_8") return allGroupItems.filter(it => it.groupId >= 7 && it.groupId <= 8);
         if (scopeId === "legacy_only") return legacy.slice();
         return allGroupItems.concat(legacy);
     }
@@ -148,7 +148,8 @@
                 const parsed = JSON.parse(rawDraft);
                 if (parsed && typeof parsed === "object") {
                     reviewerName = parsed.reviewerName || savedName;
-                    selectedScopeId = parsed.selectedScopeId || "all";
+                    const validIds = (DATA.scopes || []).map(s => s.id);
+                    selectedScopeId = (parsed.selectedScopeId && validIds.includes(parsed.selectedScopeId)) ? parsed.selectedScopeId : "all";
                     decisions = parsed.decisions && typeof parsed.decisions === "object" ? parsed.decisions : {};
                     comments = parsed.comments && typeof parsed.comments === "object" ? parsed.comments : {};
                     generalPinChoice = parsed.generalPinChoice || "";
@@ -311,7 +312,14 @@
                             ${item.needsVerify ? '<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300 text-[11px] font-bold font-quicksand"><span class="material-symbols-outlined text-[13px]">priority_high</span>Cần xác nhận thực tế</span>' : ""}
                         </div>
 
-                        <p class="text-[14px] sm:text-[15px] text-slate-600 leading-relaxed mb-3.5">${escapeHtml(item.detail)}</p>
+                        <p class="text-[14px] sm:text-[15px] text-slate-600 leading-relaxed mb-2.5">${escapeHtml(item.detail)}</p>
+
+                        ${item.sourceRef ? `
+                            <div class="flex items-start gap-1.5 text-xs text-slate-500 mb-3.5">
+                                <span class="material-symbols-outlined text-[15px] text-slate-400 mt-0.5 flex-shrink-0">description</span>
+                                <span><strong>Nguồn văn bản:</strong> ${escapeHtml(item.sourceRef)}</span>
+                            </div>
+                        ` : ""}
 
                         ${item.needsVerify ? `
                             <div class="rounded-xl bg-amber-50 border border-amber-200 px-3.5 py-2.5 mb-3.5 text-xs sm:text-sm text-amber-900 font-medium flex items-start gap-2">

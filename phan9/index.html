@@ -38,7 +38,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;600;700&family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" />
-    <link rel="stylesheet" href="./styles.css?v=20261221_v2" />
+    <link rel="stylesheet" href="./styles.css?v=20261221_v3" />
 </head>
 <body class="bg-background text-slate-800 antialiased overflow-x-hidden min-h-screen">
 
@@ -131,11 +131,11 @@
             <div class="w-full max-w-2xl mb-6 rounded-2xl bg-amber-50/70 border border-amber-200/70 px-4 py-3 text-left text-xs sm:text-sm text-slate-700 leading-relaxed space-y-1.5">
                 <div class="flex items-start gap-2">
                     <span class="material-symbols-outlined text-emerald-600 text-[18px] mt-0.5 flex-shrink-0">check_circle</span>
-                    <span><strong>Đưa vào đề cố định:</strong> Cơ chế, nguyên tắc vận hành, điều kiện bắt buộc và trách nhiệm dài hạn.</span>
+                    <span><strong>Đưa vào đề cố định:</strong> Chỉ lấy quy định, chính sách và quy trình đã ban hành chính thức (Hợp đồng mẫu 2025, 4 PDF Chính sách Q4/2026 &amp; CTKM, Cẩm nang ATVSTP, QT_PTNQ_001) theo góc nhìn khách hàng.</span>
                 </div>
                 <div class="flex items-start gap-2">
                     <span class="material-symbols-outlined text-amber-600 text-[18px] mt-0.5 flex-shrink-0">block</span>
-                    <span><strong>Loại trừ có chủ đích:</strong> Bảng giá lẻ biến động, địa giới hoặc lịch giao cục bộ, CTKM hết hạn 31/12/2026 và SLA nội bộ (2h / 10h).</span>
+                    <span><strong>Loại trừ có chủ đích:</strong> Bảng giá lẻ biến động, địa giới/lịch giao cục bộ, CTKM ngắn hạn, chính sách riêng cho KHHH lâu năm, quy trình hậu trường CMS chưa ban hành và SLA nội bộ (2h / 10h).</span>
                 </div>
             </div>
 
@@ -173,7 +173,7 @@
                 <!-- Summary Mini Box (Desktop) -->
                 <div class="hidden md:block bg-background rounded-2xl p-3.5 mb-4 border border-slate-100">
                     <div class="text-xs text-slate-500 mb-1 truncate">Người góp ý: <strong id="sidebar-reviewer-name" class="text-slate-800">---</strong></div>
-                    <div class="text-xs font-bold text-primary font-quicksand" id="sidebar-progress-text">Đã rà 0 / 47 mục</div>
+                    <div class="text-xs font-bold text-primary font-quicksand" id="sidebar-progress-text">Đã rà 0 / 33 mục</div>
                     <div class="mt-2 flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700" id="sidebar-draft-badge">
                         <span class="material-symbols-outlined text-[14px]">cloud_done</span>
                         <span>Tự lưu nháp trên máy</span>
@@ -191,12 +191,12 @@
                     <!-- Compact Filter Bar -->
                     <div class="bento-card p-3.5 sm:p-4 mb-5 border border-slate-100 flex flex-wrap items-center justify-between gap-3">
                         <div>
-                            <div class="text-xs font-bold uppercase tracking-wider text-slate-400 font-quicksand" id="display-scope-title">Tất cả 12 nhóm &amp; 3 câu cũ</div>
-                            <div class="text-sm sm:text-base font-bold font-quicksand text-slate-800 mt-0.5" id="progress-text">Đã rà 0 / 47 mục · 0 ghi chú</div>
+                            <div class="text-xs font-bold uppercase tracking-wider text-slate-400 font-quicksand" id="display-scope-title">Tất cả 8 nhóm &amp; 3 câu cũ</div>
+                            <div class="text-sm sm:text-base font-bold font-quicksand text-slate-800 mt-0.5" id="progress-text">Đã rà 0 / 33 mục · 0 ghi chú</div>
                         </div>
                         <div class="flex flex-wrap gap-1.5">
                             <button type="button" id="filter-all" onclick="setActiveFilter('all')" class="filter-pill active px-3 py-1.5 rounded-full border border-slate-200 bg-white text-slate-600 text-xs font-bold font-quicksand transition-all">Tất cả</button>
-                            <button type="button" id="filter-verify" onclick="setActiveFilter('verify')" class="filter-pill px-3 py-1.5 rounded-full border border-amber-300 bg-amber-50 text-amber-800 text-xs font-bold font-quicksand transition-all">Cần xác nhận (4)</button>
+                            <button type="button" id="filter-verify" onclick="setActiveFilter('verify')" class="filter-pill px-3 py-1.5 rounded-full border border-amber-300 bg-amber-50 text-amber-800 text-xs font-bold font-quicksand transition-all">Cần xác nhận (5)</button>
                             <button type="button" id="filter-touched" onclick="setActiveFilter('touched')" class="filter-pill px-3 py-1.5 rounded-full border border-slate-200 bg-white text-slate-600 text-xs font-bold font-quicksand transition-all">Đã có góp ý</button>
                         </div>
                     </div>
@@ -224,7 +224,7 @@
                         </div>
 
                         <label for="general-notes-input" class="block text-xs font-bold uppercase tracking-wider text-slate-500 font-quicksand mb-1.5">Ca thực tế còn sót &amp; lưu ý Hợp đồng mẫu 2026</label>
-                        <textarea id="general-notes-input" maxlength="1000" rows="3" placeholder="Ghi tình huống đối tác hay hiểu nhầm, khiếu nại ngược hoặc thông tin bản Hợp đồng mẫu 2026..." class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 focus:border-primary focus:ring-1 focus:ring-primary focus:bg-white text-sm text-slate-800 transition-all"></textarea>
+                        <textarea id="general-notes-input" maxlength="1000" rows="3" placeholder="Đề xuất bổ sung tình huống thực tế (Mini App mới, kịch bản CSKH, đổi giá decal...) nếu cần ban hành quy định chính thức, kèm thông tin Hợp đồng mẫu 2026..." class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 focus:border-primary focus:ring-1 focus:ring-primary focus:bg-white text-sm text-slate-800 transition-all"></textarea>
 
                         <!-- Honeypot field (chặn bot tự động điền form) -->
                         <div class="hp-trap" aria-hidden="true">
@@ -294,11 +294,11 @@
             <ul class="space-y-2.5 text-sm text-slate-600 leading-relaxed mb-5">
                 <li class="flex items-start gap-2">
                     <span class="material-symbols-outlined text-primary text-[18px] mt-0.5 flex-shrink-0">looks_one</span>
-                    <span>Có thể rà hết <strong>12 nhóm (44 mục)</strong> hoặc chọn lẻ nhóm để Khối Kinh doanh tự chia nhau.</span>
+                    <span>Có thể rà hết <strong>8 nhóm (30 mục)</strong> hoặc chọn lẻ nhóm để Khối Kinh doanh tự chia nhau.</span>
                 </li>
                 <li class="flex items-start gap-2">
                     <span class="material-symbols-outlined text-amber-600 text-[18px] mt-0.5 flex-shrink-0">priority_high</span>
-                    <span>Ưu tiên trả lời <strong>4 mục có nhãn "Cần xác nhận thực tế"</strong> (1.2, 8.1, 12.1, 12.3).</span>
+                    <span>Ưu tiên trả lời <strong>5 mục có nhãn "Cần xác nhận thực tế"</strong> (1.1, 5.1, 8.1, 8.3, 8.5).</span>
                 </li>
                 <li class="flex items-start gap-2">
                     <span class="material-symbols-outlined text-emerald-600 text-[18px] mt-0.5 flex-shrink-0">shield</span>
@@ -309,6 +309,6 @@
         </div>
     </div>
 
-    <script src="./app.js?v=20261221_v3"></script>
+    <script src="./app.js?v=20261221_v4"></script>
 </body>
 </html>
