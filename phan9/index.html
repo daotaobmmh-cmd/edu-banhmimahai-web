@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Góp Ý Nội Dung Phần 9 — Web Nhượng Quyền Má Hải</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,300..900;1,300..900&display=swap" rel="stylesheet">
+    <link rel="icon" type="image/png" href="../nhuongquyen/favicon.png">
+    <link rel="stylesheet" href="./styles.css?v=20261221">
+</head>
+<body>
+
+    <div class="container">
+        <header>
+            <h1>Góp Ý Nội Dung Phần 9 — Chính Sách &amp; Quy Định</h1>
+            <p class="description">Checklist góp ý nội bộ trước buổi họp chốt ngày 22/12/2026. Anh chị có thể rà toàn bộ hoặc chọn lẻ nhóm để góp ý nhanh trên điện thoại, dữ liệu tự lưu nháp trên máy và gửi thẳng về bảng tổng hợp.</p>
+            <div class="meta-pills">
+                <span class="meta-pill">12 nhóm · 44 đầu mục</span>
+                <span class="meta-pill">3 câu cũ cần chỉnh</span>
+                <span class="meta-pill">4 điểm cần xác nhận thực tế</span>
+                <a class="live-quiz-link" href="https://daotao.banhmimahai.vn/nhuongquyen/" target="_blank" rel="noopener">Mở web hiện hành (130 câu) ↗</a>
+            </div>
+        </header>
+
+        <!-- VIEW 1: SETUP -->
+        <div id="setup-view" class="view active">
+            <div class="guardrail-box">
+                <div class="guardrail-row"><strong>✅ Đưa vào đề cố định:</strong> Cơ chế, nguyên tắc vận hành, điều kiện bắt buộc và trách nhiệm dài hạn giữa hai bên.</div>
+                <div class="guardrail-row"><strong>🚫 Loại trừ có chủ đích:</strong> Không đưa bảng giá lẻ biến động (in đổi giá decal, thùng xốp), địa giới hoặc lịch giao cục bộ (14 phường/xã, lịch đại lý Thủ Đức &amp; Quận 7), CTKM hết hạn 31/12/2026 và SLA nội bộ (2h / 10h).</div>
+            </div>
+
+            <div class="form-group">
+                <label for="reviewer-name-input">Họ tên của bạn</label>
+                <input type="text" id="reviewer-name-input" placeholder="Nhập họ và tên...">
+            </div>
+
+            <div class="form-group">
+                <label for="scope-select">Phạm vi góp ý (mặc định mở tất cả)</label>
+                <select id="scope-select"></select>
+            </div>
+
+            <button class="btn" onclick="startPhan9Review()">Bắt đầu góp ý</button>
+        </div>
+
+        <!-- VIEW 2: REVIEW -->
+        <div id="review-view" class="view">
+            <div class="sticky-bar" id="sticky-bar">
+                <div class="sticky-top">
+                    <div class="sticky-meta">
+                        Người góp ý: <strong id="display-reviewer-name">---</strong> · <strong id="display-scope-title">---</strong>
+                    </div>
+                    <span class="draft-status" id="draft-badge">Tự lưu nháp trên máy</span>
+                </div>
+                <div class="sticky-bottom">
+                    <div class="sticky-progress" id="progress-text">Đã rà 0 / 47 mục · 0 ghi chú</div>
+                    <div class="filter-pills">
+                        <button type="button" class="filter-pill active" id="filter-all" onclick="setActiveFilter('all')">Tất cả</button>
+                        <button type="button" class="filter-pill" id="filter-verify" onclick="setActiveFilter('verify')">Cần xác nhận (4)</button>
+                        <button type="button" class="filter-pill" id="filter-touched" onclick="setActiveFilter('touched')">Đã có góp ý</button>
+                    </div>
+                </div>
+            </div>
+
+            <nav class="group-jump" id="group-jump" aria-label="Nhảy nhanh tới nhóm"></nav>
+
+            <div id="checklist-container"></div>
+
+            <section class="general-card" id="general-feedback-section">
+                <h2>Góp ý chung cho buổi họp 22/12/2026</h2>
+                <p class="general-desc">Chốt tỷ lệ câu Phần 9 ghim bắt buộc trong đề thi 30 câu, bổ sung ca thực tế còn sót và thông tin Hợp đồng mẫu 2026 (nếu có).</p>
+
+                <label>Tỷ lệ câu Phần 9 ghim trong đề thi 30 câu</label>
+                <div class="pin-choice-row">
+                    <button type="button" class="pin-btn" id="pin-8" onclick="selectPinChoice('8 câu')">8 câu</button>
+                    <button type="button" class="pin-btn" id="pin-10" onclick="selectPinChoice('10 câu')">10 câu</button>
+                    <button type="button" class="pin-btn" id="pin-other" onclick="selectPinChoice('Ý kiến khác')">Ý kiến khác</button>
+                </div>
+
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label for="general-notes-input">Ca thực tế còn sót ngoài 44 mục &amp; lưu ý Hợp đồng mẫu 2026</label>
+                    <textarea id="general-notes-input" placeholder="Ghi tình huống đối tác hay hiểu nhầm, khiếu nại ngược hoặc thông tin bản Hợp đồng mẫu 2026 nếu đã cập nhật..."></textarea>
+                </div>
+            </section>
+
+            <button class="btn" onclick="submitPhan9Review()">Gửi góp ý</button>
+            <button class="btn btn-secondary" onclick="handleChangeScope()">Đổi phạm vi góp ý</button>
+        </div>
+
+        <!-- VIEW 3: SUCCESS -->
+        <div id="success-view" class="view">
+            <div class="success-box">
+                <div class="success-title">Đã ghi nhận góp ý!</div>
+                <p class="success-message" id="success-message-text">
+                    Cảm ơn bạn đã góp ý nội dung Phần 9. Phản hồi đã được gửi về bảng tổng hợp cho buổi họp ngày 22/12/2026.
+                </p>
+
+                <div id="error-fallback-banner" class="fallback-alert">
+                    Chưa gửi được trực tuyến do lỗi kết nối. Bản góp ý đã được lưu tạm trên trình duyệt, bạn có thể bấm nút bên dưới để sao chép và gửi qua Zalo.
+                </div>
+
+                <button class="btn" onclick="copySummaryToClipboard()">Sao chép tóm tắt góp ý</button>
+                <div class="copy-feedback" id="copy-feedback-text"></div>
+                <button class="btn btn-secondary" onclick="goBackToSetup()">Góp ý thêm phạm vi khác</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="./data.js?v=20261221"></script>
+    <script src="./app.js?v=20261221"></script>
+</body>
+</html>
