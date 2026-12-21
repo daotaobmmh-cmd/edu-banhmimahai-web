@@ -1,15 +1,15 @@
 const PHAN9_REVIEW_DATA = {
-  version: "2026-12-21-v9",
+  version: "2026-12-21-v10",
   title: "Góp Ý Nội Dung Phần 9: Chính Sách và Quy Định",
   liveQuizUrl: "https://daotao.banhmimahai.vn/nhuongquyen/",
   meetingDate: "22/12/2026",
   evergreenKeep: "Quy định, chính sách và quy trình đã ban hành chính thức.",
   evergreenExclude: "Bảng giá lẻ biến động, lịch giao cục bộ, khuyến mãi ngắn hạn, quy trình nội bộ chưa ban hành.",
   scopes: [
-    { id: "all", label: "Tất cả 7 nhóm (23 mục)", shortLabel: "Tất cả 7 nhóm (23 mục)", desc: "Rà toàn bộ 23 mục quy định." },
+    { id: "all", label: "Tất cả 6 nhóm (22 mục)", shortLabel: "Tất cả 6 nhóm (22 mục)", desc: "Rà toàn bộ 22 mục quy định." },
     { id: "g1_3", label: "Nhóm 1 đến 3: Đặt hàng, tiền ship, kiểm hàng và hóa đơn", shortLabel: "Nhóm 1 đến 3 (10 mục)", desc: "Đặt hàng, trả tiền, tiền ship, mở thùng kiểm hàng và hóa đơn." },
-    { id: "g4_6", label: "Nhóm 4 đến 6: Hỗ trợ, bảo hành, trả xe và sang nhượng", shortLabel: "Nhóm 4 đến 6 (7 mục)", desc: "Kênh Zalo hỗ trợ, bảo hành xe, trả xe 60 ngày và sang xe." },
-    { id: "g7", label: "Nhóm 7: Khoảng cách, nguyên liệu, giá bán, bảo mật và vệ sinh", shortLabel: "Nhóm 7 (6 mục)", desc: "Khoảng cách điểm bán, nguyên liệu, giá bán, công thức và vệ sinh." }
+    { id: "g4_5", label: "Nhóm 4 và 5: Bảo hành, trả xe 60 ngày và sang nhượng", shortLabel: "Nhóm 4 và 5 (6 mục)", desc: "Bảo hành xe, giữ hình ảnh xe, trả xe 60 ngày và sang xe." },
+    { id: "g6", label: "Nhóm 6: Khoảng cách, nguyên liệu, giá bán, bảo mật và vệ sinh", shortLabel: "Nhóm 6 (6 mục)", desc: "Khoảng cách điểm bán, nguyên liệu, giá bán, công thức và vệ sinh." }
   ],
   groups: [
     {
@@ -95,7 +95,7 @@ const PHAN9_REVIEW_DATA = {
           id: "3.2",
           groupId: 3,
           title: "Cách làm khi thấy nguyên liệu có dấu hiệu lạ",
-          detail: "Thấy chả cá, nước xốt hay nguyên liệu có dấu hiệu lạ thì tuyệt đối không đem bán tạm. Anh chị giữ nguyên bịch để trong tủ lạnh làm mẫu đối chiếu và báo ngay qua nhóm Zalo hỗ trợ, Zalo OA hoặc Hotline Má Hải.",
+          detail: "Thấy chả cá, nước xốt hay nguyên liệu có dấu hiệu lạ thì tuyệt đối không đem bán tạm. Anh chị giữ nguyên bịch để trong tủ lạnh làm mẫu đối chiếu và báo ngay qua Zalo OA hoặc Hotline chính thức của Má Hải.",
           sourceRef: "Cẩm nang ATVSTP (Mục II.1, II.5)",
           needsVerify: false,
           verifyQuestion: ""
@@ -122,26 +122,11 @@ const PHAN9_REVIEW_DATA = {
     },
     {
       id: 4,
-      title: "Kênh hỗ trợ chính thức sau khi ký hợp đồng",
+      title: "Bảo hành xe và giữ nguyên hình ảnh xe",
       items: [
         {
           id: "4.1",
           groupId: 4,
-          title: "Nhóm Zalo hỗ trợ, Zalo OA và Hotline chính thức",
-          detail: "Ký hợp đồng xong, anh chị được mời vào nhóm Zalo hỗ trợ riêng với các bạn chăm sóc khách hàng và quản lý đơn hàng. Khi cần đặt hàng, báo lỗi, bảo hành hay hỏi chính sách, anh chị nhắn trực tiếp trong nhóm Zalo hỗ trợ hoặc Zalo OA Bánh Mì Má Hải. Nếu cần gấp, anh chị bấm gọi trực tiếp qua Zalo OA hoặc số Hotline chính thức của Má Hải.",
-          sourceRef: "QT_PTNQ_001 (Bước B6), CS Bảo hành Q4/2026 (Mục 3), ATVSTP (Mục II.1)",
-          needsVerify: false,
-          verifyQuestion: ""
-        }
-      ]
-    },
-    {
-      id: 5,
-      title: "Bảo hành xe và giữ nguyên hình ảnh xe",
-      items: [
-        {
-          id: "5.1",
-          groupId: 5,
           title: "Điều kiện bắt buộc để được bảo hành xe",
           detail: "Lúc nhận xe phải quay phim liền mạch cảnh khui thùng và lắp xe, không cắt ghép, kèm thông tin hợp đồng mua xe. Nếu không có đoạn phim này hoặc xe hư do dùng sai cách thì không được bảo hành.",
           sourceRef: "CS Bảo hành Q4/2026 (Mục 3)",
@@ -149,8 +134,8 @@ const PHAN9_REVIEW_DATA = {
           verifyQuestion: ""
         },
         {
-          id: "5.2",
-          groupId: 5,
+          id: "4.2",
+          groupId: 4,
           title: "Hạn bảo hành 3 ngày khi nhận xe và 3 tháng khi sử dụng",
           detail: "Xe vừa nhận bị bể kính, cong khung hay lỗi decal thì báo trong vòng 3 ngày. Bánh xe hư cao su hay rớt ốc, thiếu ốc khi dùng được hỗ trợ bảo hành trong vòng 3 tháng.",
           sourceRef: "CS Bảo hành Q4/2026 (Mục 3)",
@@ -158,8 +143,8 @@ const PHAN9_REVIEW_DATA = {
           verifyQuestion: ""
         },
         {
-          id: "5.3",
-          groupId: 5,
+          id: "4.3",
+          groupId: 4,
           title: "Mua thêm đồ bán hàng và giữ nguyên hình ảnh xe",
           detail: "Anh chị có thể tự mua thêm đồ dùng hỗ trợ bán hàng, nhưng không được tự ý sửa lại kiểu dáng, kết cấu hay màu sắc nhận diện của xe bánh mì Má Hải.",
           sourceRef: "HĐ 2025 (Điều 6.9b)",
@@ -169,12 +154,12 @@ const PHAN9_REVIEW_DATA = {
       ]
     },
     {
-      id: 6,
+      id: 5,
       title: "Trả lại xe, sang nhượng và thời hạn hợp đồng",
       items: [
         {
-          id: "6.1",
-          groupId: 6,
+          id: "5.1",
+          groupId: 5,
           title: "Trả lại xe trong 60 ngày và các điều kiện cần giữ",
           detail: "Chỉ người đứng tên hợp đồng mới được làm thủ tục trả xe lắp ráp và bộ dụng cụ trong vòng 60 ngày. Anh chị cần giữ lại thùng giấy lúc đầu, giữ xe không bể kính, đủ bánh xe, không móp trầy nặng, đủ ốc vít và đủ bộ dụng cụ. Khi trả xe, gửi hình và phim kiểm tra báo giá trước, sau đó tự đóng thùng quay phim và tự trả tiền gửi về kho để hoàn tiền trong 7 ngày.",
           sourceRef: "CS Thu hồi xe Q4/2026 (Mục 7)",
@@ -182,8 +167,8 @@ const PHAN9_REVIEW_DATA = {
           verifyQuestion: ""
         },
         {
-          id: "6.2",
-          groupId: 6,
+          id: "5.2",
+          groupId: 5,
           title: "Sang lại xe và hợp đồng cho người khác",
           detail: "Anh chị không được tự ý sang xe hay cho người khác đứng tên bán thương hiệu Má Hải. Muốn sang nhượng phải có giấy đồng ý của Má Hải và đóng phí chuyển nhượng theo quy định hiện hành.",
           sourceRef: "HĐ 2025 (Điều 9.1, 9.2)",
@@ -191,8 +176,8 @@ const PHAN9_REVIEW_DATA = {
           verifyQuestion: ""
         },
         {
-          id: "6.3",
-          groupId: 6,
+          id: "5.3",
+          groupId: 5,
           title: "Hợp đồng 2 năm, ký tiếp miễn phí và trả bộ nhận diện khi nghỉ",
           detail: "Hợp đồng có thời hạn 2 năm, nếu bán đúng quy định và muốn ký tiếp thì Má Hải không thu thêm phí. Khi hết hạn không bán nữa hoặc bị dừng hợp tác, anh chị cần tháo xuống, ngưng dùng và gửi lại bộ nhận diện Má Hải.",
           sourceRef: "HĐ 2025 (Điều 7.1, 8.1, 8.2, 11.2)",
@@ -202,12 +187,12 @@ const PHAN9_REVIEW_DATA = {
       ]
     },
     {
-      id: 7,
+      id: 6,
       title: "Khoảng cách điểm bán, nguyên liệu, giá bán, bảo mật và vệ sinh",
       items: [
         {
-          id: "7.1",
-          groupId: 7,
+          id: "6.1",
+          groupId: 6,
           title: "Khoảng cách giữa các xe và báo trước khi dời chỗ bán",
           detail: "Má Hải giữ khoảng cách tối thiểu giữa 2 xe cùng một con đường và cùng chiều chạy tùy khu vực lớn nhỏ. Khi muốn dời xe sang chỗ mới phải báo trước để Má Hải kiểm tra chỗ và làm giấy bổ sung hợp đồng, chuyện thuê mặt bằng anh chị tự lo.",
           sourceRef: "HĐ 2025 (Điều 6.1, 6.4)",
@@ -215,8 +200,8 @@ const PHAN9_REVIEW_DATA = {
           verifyQuestion: ""
         },
         {
-          id: "7.2",
-          groupId: 7,
+          id: "6.2",
+          groupId: 6,
           title: "Chỉ dùng nguyên liệu Má Hải và không bán thêm món ngoài",
           detail: "Anh chị phải mua và dùng 100% nguyên liệu, túi giấy, khăn, tăm của Má Hải. Không lấy nguyên liệu ngoài về bán dưới tên Má Hải, không bán lại nguyên liệu Má Hải cho người khác, và không bán thêm món khác hay bắt tay thương hiệu bánh mì khác khi Má Hải chưa đồng ý.",
           sourceRef: "HĐ 2025 (Điều 6.3b, 6.5, 6.6, 6.7, 7.2.2d)",
@@ -224,8 +209,8 @@ const PHAN9_REVIEW_DATA = {
           verifyQuestion: ""
         },
         {
-          id: "7.3",
-          groupId: 7,
+          id: "6.3",
+          groupId: 6,
           title: "Giá bán tối thiểu, mặc đồng phục và dùng đúng tên thương hiệu",
           detail: "Giá bán bánh mì khuyến nghị tối thiểu là 15.000đ mỗi ổ và không bán thấp hơn 15.000đ mỗi ổ. Lúc đứng bán cần mặc đúng áo, nón, tạp dề đồng phục. Không tự ý chạy quảng cáo trả tiền, không lập trang mạo danh hay lấy tên Bánh Mì Má Hải đi đăng ký giấy phép kinh doanh riêng.",
           sourceRef: "HĐ 2025 (Điều 4c, 6.2, 6.3a, 6.9a)",
@@ -233,8 +218,8 @@ const PHAN9_REVIEW_DATA = {
           verifyQuestion: ""
         },
         {
-          id: "7.4",
-          groupId: 7,
+          id: "6.4",
+          groupId: 6,
           title: "Giữ kín công thức và làm đúng cách hướng dẫn",
           detail: "Anh chị cần giữ kín tài liệu hướng dẫn, công thức và cách chia nguyên liệu trong suốt thời gian hợp tác lẫn sau khi nghỉ bán. Không tự ý chế lại công thức hay gửi tài liệu của Má Hải ra ngoài.",
           sourceRef: "HĐ 2025 (Điều 5.7, 6.8)",
@@ -242,8 +227,8 @@ const PHAN9_REVIEW_DATA = {
           verifyQuestion: ""
         },
         {
-          id: "7.5",
-          groupId: 7,
+          id: "6.5",
+          groupId: 6,
           title: "Giữ vệ sinh thực phẩm, xử lý khi khách phản ánh và khi đoàn kiểm tra đến",
           detail: "Má Hải lo chất lượng và giấy tờ nguồn gốc nguyên liệu gửi xuống, còn anh chị lo giữ sạch quầy xe, bảo quản đúng cách và không bán đồ quá giờ. Nếu khách ăn xong quay lại phản ánh về thực phẩm, anh chị hỏi thăm chân thành, ghi lại thông tin khách, ngưng bán mẻ nguyên liệu nghi ngờ, cất mẫu kín trong tủ lạnh và báo ngay cho Má Hải xử lý. Khi cơ quan chức năng ghé kiểm tra, anh chị hợp tác lịch sự, đưa đủ hóa đơn mua hàng và bộ giấy tờ nguồn gốc, không cự cãi hay đẩy xe bỏ chạy.",
           sourceRef: "Cẩm nang ATVSTP (Mục II.4, II.5), HĐ 2025 (Điều 6.5b)",
@@ -251,8 +236,8 @@ const PHAN9_REVIEW_DATA = {
           verifyQuestion: ""
         },
         {
-          id: "7.6",
-          groupId: 7,
+          id: "6.6",
+          groupId: 6,
           title: "Kiểm tra điểm bán và những lỗi khiến Má Hải dừng hợp tác ngay",
           detail: "Má Hải có quyền ghé kiểm tra định kỳ hoặc đột xuất tại điểm bán và lập biên bản nếu phát hiện sai quy định. Tự ý nghỉ bán hoặc ngưng đặt hàng từ 30 ngày trở lên mà chưa có giấy đồng ý của Má Hải, bị nhắc nhở 3 lần vẫn không sửa hoặc tái phạm, lấy nguyên liệu ngoài vào bán, làm lộ tài liệu công thức hoặc tự mở thêm điểm bán khác đều khiến hợp đồng bị dừng ngay.",
           sourceRef: "HĐ 2025 (Điều 5.8, 7.2.2)",
