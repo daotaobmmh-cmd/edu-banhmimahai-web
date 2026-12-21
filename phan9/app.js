@@ -317,14 +317,14 @@
                         ${item.sourceRef ? `
                             <div class="flex items-start gap-1.5 text-xs text-slate-500 mb-3.5">
                                 <span class="material-symbols-outlined text-[15px] text-slate-400 mt-0.5 flex-shrink-0">description</span>
-                                <span><strong>Nguồn văn bản:</strong> ${escapeHtml(item.sourceRef)}</span>
+                                <span>${escapeHtml(item.sourceRef)}</span>
                             </div>
                         ` : ""}
 
                         ${item.needsVerify ? `
                             <div class="rounded-xl bg-amber-50 border border-amber-200 px-3.5 py-2.5 mb-3.5 text-xs sm:text-sm text-amber-900 font-medium flex items-start gap-2">
                                 <span class="material-symbols-outlined text-amber-600 text-[18px] mt-0.5 flex-shrink-0">help</span>
-                                <span><strong>Câu hỏi cần chốt:</strong> ${escapeHtml(item.verifyQuestion)}</span>
+                                <span><strong>Cần chốt:</strong> ${escapeHtml(item.verifyQuestion)}</span>
                             </div>
                         ` : ""}
 

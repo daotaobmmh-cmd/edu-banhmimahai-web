@@ -108,7 +108,7 @@
                 Góp Ý Nội Dung Phần 9
             </h1>
             <p class="text-slate-500 max-w-xl mb-6 sm:mb-8 text-sm sm:text-base leading-relaxed">
-                Checklist Chính sách &amp; Quy định trước buổi họp ngày <strong class="text-slate-700">22/12/2026</strong>. Chọn phạm vi để rà nhanh trên điện thoại, dữ liệu tự lưu nháp trên máy và bảo vệ chống spam tự động.
+                Rà soát danh mục Chính sách &amp; Quy định trước buổi họp <strong class="text-slate-700">22/12/2026</strong>.
             </p>
 
             <!-- Reviewer Info Card -->
@@ -118,25 +118,9 @@
                         <span class="material-symbols-outlined text-primary text-[22px]">person</span>
                         Thông tin người góp ý
                     </h2>
-                    <span class="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full">
-                        <span class="material-symbols-outlined text-[14px]">verified_user</span>
-                        Bảo mật nội bộ
-                    </span>
                 </div>
                 <label for="reviewer-name-input" class="block text-slate-500 font-bold text-xs mb-1.5 uppercase tracking-wider font-quicksand">Họ và tên của bạn <span class="text-error">*</span></label>
                 <input type="text" id="reviewer-name-input" maxlength="80" placeholder="Nhập họ tên để bắt đầu góp ý..." class="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:border-primary focus:ring-1 focus:ring-primary focus:bg-white transition-all font-medium text-slate-800 text-sm" />
-            </div>
-
-            <!-- Guardrail Strip -->
-            <div class="w-full max-w-2xl mb-6 rounded-2xl bg-amber-50/70 border border-amber-200/70 px-4 py-3 text-left text-xs sm:text-sm text-slate-700 leading-relaxed space-y-1.5">
-                <div class="flex items-start gap-2">
-                    <span class="material-symbols-outlined text-emerald-600 text-[18px] mt-0.5 flex-shrink-0">check_circle</span>
-                    <span><strong>Đưa vào đề cố định:</strong> Chỉ lấy quy định, chính sách và quy trình đã ban hành chính thức (Hợp đồng mẫu 2025, 4 PDF Chính sách Q4/2026 &amp; CTKM, Cẩm nang ATVSTP, QT_PTNQ_001) theo góc nhìn khách hàng.</span>
-                </div>
-                <div class="flex items-start gap-2">
-                    <span class="material-symbols-outlined text-amber-600 text-[18px] mt-0.5 flex-shrink-0">block</span>
-                    <span><strong>Loại trừ có chủ đích:</strong> Bảng giá lẻ biến động, địa giới/lịch giao cục bộ, CTKM ngắn hạn, chính sách riêng cho KHHH lâu năm, quy trình hậu trường CMS chưa ban hành và SLA nội bộ (2h / 10h).</span>
-                </div>
             </div>
 
             <!-- Scope Bento Grid -->
@@ -149,11 +133,6 @@
                 <span>Bắt đầu góp ý</span>
                 <span class="material-symbols-outlined text-[20px]">arrow_forward</span>
             </button>
-
-            <div class="mt-8 text-slate-400 text-xs flex items-center gap-1.5">
-                <span class="material-symbols-outlined text-sm">shield</span>
-                Cổng góp ý nội bộ Bánh Mì Má Hải · Tự động chặn bot AI &amp; spam
-            </div>
         </main>
     </div>
 
@@ -212,7 +191,7 @@
                             </div>
                             <div>
                                 <h2 class="text-lg font-bold font-quicksand text-slate-900">Góp ý chung cho buổi họp 22/12/2026</h2>
-                                <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Chốt số câu Phần 9 ghim bắt buộc trong đề thi 30 câu, bổ sung ca thực tế còn sót và thông tin Hợp đồng mẫu 2026.</p>
+                                <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Chốt tỷ lệ câu Phần 9 trong đề 30 câu và bổ sung nội dung còn sót.</p>
                             </div>
                         </div>
 
@@ -224,7 +203,7 @@
                         </div>
 
                         <label for="general-notes-input" class="block text-xs font-bold uppercase tracking-wider text-slate-500 font-quicksand mb-1.5">Ca thực tế còn sót &amp; lưu ý Hợp đồng mẫu 2026</label>
-                        <textarea id="general-notes-input" maxlength="1000" rows="3" placeholder="Đề xuất bổ sung tình huống thực tế (Mini App mới, kịch bản CSKH, đổi giá decal...) nếu cần ban hành quy định chính thức, kèm thông tin Hợp đồng mẫu 2026..." class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 focus:border-primary focus:ring-1 focus:ring-primary focus:bg-white text-sm text-slate-800 transition-all"></textarea>
+                        <textarea id="general-notes-input" maxlength="1000" rows="3" placeholder="Ghi bổ sung ca thực tế còn sót hoặc thông tin Hợp đồng mẫu 2026..." class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 focus:border-primary focus:ring-1 focus:ring-primary focus:bg-white text-sm text-slate-800 transition-all"></textarea>
 
                         <!-- Honeypot field (chặn bot tự động điền form) -->
                         <div class="hp-trap" aria-hidden="true">
@@ -294,21 +273,21 @@
             <ul class="space-y-2.5 text-sm text-slate-600 leading-relaxed mb-5">
                 <li class="flex items-start gap-2">
                     <span class="material-symbols-outlined text-primary text-[18px] mt-0.5 flex-shrink-0">looks_one</span>
-                    <span>Có thể rà hết <strong>8 nhóm (30 mục)</strong> hoặc chọn lẻ nhóm để Khối Kinh doanh tự chia nhau.</span>
+                    <span>Rà toàn bộ <strong>8 nhóm (30 mục)</strong> hoặc chọn lẻ nhóm phụ trách.</span>
                 </li>
                 <li class="flex items-start gap-2">
                     <span class="material-symbols-outlined text-amber-600 text-[18px] mt-0.5 flex-shrink-0">priority_high</span>
-                    <span>Ưu tiên trả lời <strong>5 mục có nhãn "Cần xác nhận thực tế"</strong> (1.1, 5.1, 8.1, 8.3, 8.5).</span>
+                    <span>Ưu tiên chốt <strong>5 mục cần xác nhận</strong> (1.1, 5.1, 8.1, 8.3, 8.5).</span>
                 </li>
                 <li class="flex items-start gap-2">
                     <span class="material-symbols-outlined text-emerald-600 text-[18px] mt-0.5 flex-shrink-0">shield</span>
-                    <span>Dữ liệu tự lưu nháp trên trình duyệt. Khi bấm <strong>Gửi góp ý</strong>, hệ thống xác thực phiên nội bộ và lưu thẳng về bảng tổng hợp.</span>
+                    <span>Góp ý tự lưu nháp trên máy trước khi bấm <strong>Gửi góp ý</strong>.</span>
                 </li>
             </ul>
             <button type="button" onclick="toggleGuideModal(false)" class="w-full py-2.5 rounded-xl bg-primary hover:bg-orange-600 text-white font-bold font-quicksand text-sm">Đã hiểu</button>
         </div>
     </div>
 
-    <script src="./app.js?v=20261221_v4"></script>
+    <script src="./app.js?v=20261221_v5"></script>
 </body>
 </html>
