@@ -1,6 +1,6 @@
 (function (root) {
     const API_ENDPOINT = "/api/phan9-feedback";
-    const DRAFT_KEY = "mahai-phan9-draft-v4";
+    const DRAFT_KEY = "mahai-phan9-draft-v5";
     const NAME_KEY = "mahai-phan9-reviewer-name";
     const POW_PREFIX = "000";
 
@@ -212,7 +212,7 @@
         map.forEach((items, gid) => {
             const isLegacy = gid === 13;
             const meta = isLegacy ? null : (DATA.groups || []).find(g => g.id === gid);
-            const title = isLegacy ? "3 câu cũ cần chỉnh" : (meta ? meta.title : "Nhóm " + gid);
+            const title = isLegacy ? "2 câu cũ cần chỉnh" : (meta ? meta.title : "Nhóm " + gid);
             const doneCount = items.filter(it => Boolean(decisions[it.id])).length;
             const pct = items.length ? Math.round((doneCount / items.length) * 100) : 0;
             const isComplete = pct === 100;
@@ -278,7 +278,7 @@
             const isLegacy = gid === 13;
             const meta = isLegacy ? null : (DATA.groups || []).find(g => g.id === gid);
             const heading = isLegacy
-                ? "3 câu cũ trên web hiện hành dự kiến chỉnh cho khớp"
+                ? "2 câu cũ trên web hiện hành dự kiến chỉnh cho khớp"
                 : `${gid}. ${meta ? meta.title : "Nhóm " + gid}`;
 
             html += `<section class="group-section" id="group-${gid}">`;

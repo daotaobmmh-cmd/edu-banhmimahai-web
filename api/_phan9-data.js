@@ -1,16 +1,16 @@
 const PHAN9_REVIEW_DATA = {
-  version: "2026-12-21-v5",
+  version: "2026-12-21-v6",
   title: "Góp Ý Nội Dung Phần 9: Chính Sách và Quy Định",
   liveQuizUrl: "https://daotao.banhmimahai.vn/nhuongquyen/",
   meetingDate: "22/12/2026",
   evergreenKeep: "Quy định, chính sách và quy trình đã ban hành chính thức.",
   evergreenExclude: "Bảng giá lẻ biến động, lịch giao cục bộ, khuyến mãi ngắn hạn, quy trình nội bộ chưa ban hành.",
   scopes: [
-    { id: "all", label: "Tất cả 8 nhóm (30 mục và 3 câu cũ)", shortLabel: "Tất cả 8 nhóm và 3 câu cũ", desc: "Rà toàn bộ 30 mục quy định và 3 câu cũ." },
+    { id: "all", label: "Tất cả 8 nhóm (29 mục và 2 câu cũ)", shortLabel: "Tất cả 8 nhóm và 2 câu cũ", desc: "Rà toàn bộ 29 mục quy định và 2 câu cũ." },
     { id: "g1_3", label: "Nhóm 1 đến 3: Đặt hàng, tiền ship, kiểm hàng và hóa đơn", shortLabel: "Nhóm 1 đến 3 (11 mục)", desc: "Đặt hàng, trả tiền, tiền ship, mở thùng kiểm hàng và hóa đơn." },
-    { id: "g4_6", label: "Nhóm 4 đến 6: Hỗ trợ, nhận xe và bảo hành xe", shortLabel: "Nhóm 4 đến 6 (8 mục)", desc: "Nhóm Zalo hỗ trợ, số điện thoại, nhận xe và bảo hành xe." },
+    { id: "g4_6", label: "Nhóm 4 đến 6: Hỗ trợ, nhận xe và bảo hành xe", shortLabel: "Nhóm 4 đến 6 (7 mục)", desc: "Kênh Zalo hỗ trợ, nhận xe và bảo hành xe." },
     { id: "g7_8", label: "Nhóm 7 đến 8: Hoàn cọc, trả xe, sang nhượng và quy định bán hàng", shortLabel: "Nhóm 7 đến 8 (11 mục)", desc: "Hoàn cọc, trả xe 60 ngày, sang xe, khoảng cách và vệ sinh." },
-    { id: "legacy_only", label: "3 câu cũ trên web hiện hành cần chỉnh", shortLabel: "3 câu cũ cần chỉnh", desc: "Chỉnh câu theory-1, theory-2 và theory-8 cho khớp quy định." }
+    { id: "legacy_only", label: "2 câu cũ trên web hiện hành cần chỉnh", shortLabel: "2 câu cũ cần chỉnh", desc: "Chỉnh câu theory-2 và theory-8 cho khớp quy định." }
   ],
   groups: [
     {
@@ -105,7 +105,7 @@ const PHAN9_REVIEW_DATA = {
           id: "3.2",
           groupId: 3,
           title: "Cách làm khi thấy nguyên liệu có dấu hiệu lạ",
-          detail: "Thấy chả cá, nước xốt hay nguyên liệu có dấu hiệu lạ thì tuyệt đối không đem bán tạm. Anh chị giữ nguyên bịch để trong tủ lạnh làm mẫu đối chiếu và báo ngay qua Zalo OA hoặc gọi 0989 481 775.",
+          detail: "Thấy chả cá, nước xốt hay nguyên liệu có dấu hiệu lạ thì tuyệt đối không đem bán tạm. Anh chị giữ nguyên bịch để trong tủ lạnh làm mẫu đối chiếu và báo ngay qua nhóm Zalo hỗ trợ, Zalo OA hoặc Hotline Má Hải.",
           sourceRef: "Cẩm nang ATVSTP (Mục II.1, II.5)",
           needsVerify: false,
           verifyQuestion: ""
@@ -132,23 +132,14 @@ const PHAN9_REVIEW_DATA = {
     },
     {
       id: 4,
-      title: "Đầu mối hỗ trợ và số điện thoại chính thức",
+      title: "Kênh hỗ trợ chính thức sau khi ký hợp đồng",
       items: [
         {
           id: "4.1",
           groupId: 4,
-          title: "Nhóm Zalo hỗ trợ sau khi ký hợp đồng",
-          detail: "Ký hợp đồng xong, anh chị được mời vào nhóm Zalo chung với các bạn chăm sóc khách hàng và quản lý đơn hàng của Má Hải để nhận tài liệu học, lịch giao hàng và nhờ hỗ trợ suốt thời gian bán.",
-          sourceRef: "QT_PTNQ_001 (Bước B6)",
-          needsVerify: false,
-          verifyQuestion: ""
-        },
-        {
-          id: "4.2",
-          groupId: 4,
-          title: "Hai số điện thoại chính thức và Zalo OA",
-          detail: "Cần đặt hàng, hỏi đơn hay bảo hành xe thì gọi 0989 481 775. Cần chăm sóc hoặc hỏi về chính sách thì gọi 0981 051 510, hoặc nhắn trực tiếp vào Zalo OA Bánh Mì Má Hải.",
-          sourceRef: "CS Bảo hành Q4/2026 (Mục 3), ATVSTP (Mục II.1)",
+          title: "Nhóm Zalo hỗ trợ, Zalo OA và Hotline chính thức",
+          detail: "Ký hợp đồng xong, anh chị được mời vào nhóm Zalo hỗ trợ riêng với các bạn chăm sóc khách hàng và quản lý đơn hàng. Khi cần đặt hàng, báo lỗi, bảo hành hay hỏi chính sách, anh chị nhắn trực tiếp trong nhóm Zalo hỗ trợ hoặc Zalo OA Bánh Mì Má Hải. Nếu cần gấp, anh chị bấm gọi trực tiếp qua Zalo OA hoặc số Hotline chính thức của Má Hải.",
+          sourceRef: "QT_PTNQ_001 (Bước B6), CS Bảo hành Q4/2026 (Mục 3), ATVSTP (Mục II.1)",
           needsVerify: false,
           verifyQuestion: ""
         }
@@ -333,15 +324,6 @@ const PHAN9_REVIEW_DATA = {
     }
   ],
   legacyFixes: [
-    {
-      id: "theory-1",
-      groupId: 13,
-      title: "Câu theory-1 (Số điện thoại hỗ trợ)",
-      detail: "Thêm số Hotline 0989 481 775 bên cạnh số 0981 051 510.",
-      sourceRef: "CS Bảo hành Q4/2026 (Mục 3)",
-      needsVerify: false,
-      verifyQuestion: ""
-    },
     {
       id: "theory-2",
       groupId: 13,
