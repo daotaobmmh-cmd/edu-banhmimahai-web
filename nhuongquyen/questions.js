@@ -36,11 +36,11 @@ const QUESTIONS = [
     "options": [
       {
         "key": "a",
-        "text": "Giá nguyên liệu ưu đãi cho anh chị (chả 100.000đ/kg) và miễn ship đơn trên 2 triệu"
+        "text": "Giá nguyên liệu ưu đãi cho anh chị (chả 100.000đ/kg) và hỗ trợ tiền ship theo mức đơn hàng hiện hành"
       },
       {
         "key": "b",
-        "text": "Hotline Má Hải và nhân viên kinh doanh đồng hành xử lý sự cố"
+        "text": "Hotline Má Hải và đội ngũ hỗ trợ vận hành đồng hành xử lý sự cố"
       },
       {
         "key": "c",
@@ -52,7 +52,7 @@ const QUESTIONS = [
       }
     ],
     "correctAnswer": "d",
-    "explanation": "Má Hải đi cùng anh chị trong suốt quá trình kinh doanh, không phải chỉ ngày nhận xe rồi thôi. Có 3 mảng hỗ trợ: giá nguyên liệu ưu đãi cho anh chị, đường dây nóng khi có sự cố, và cập nhật công thức cùng tài liệu mới đều đặn.",
+    "explanation": "Má Hải đi cùng anh chị trong suốt quá trình kinh doanh, không phải chỉ ngày nhận xe rồi thôi. Có 3 mảng hỗ trợ: giá nguyên liệu ưu đãi cùng hỗ trợ tiền ship theo mức đơn hàng hiện hành, đội ngũ hỗ trợ vận hành và Hotline đồng hành khi có sự cố, cùng việc cập nhật công thức và tài liệu mới đều đặn.",
     "displayNumber": 2
   },
   {

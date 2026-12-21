@@ -1,6 +1,6 @@
 (function (root) {
     const API_ENDPOINT = "/api/phan9-feedback";
-    const DRAFT_KEY = "mahai-phan9-draft-v6";
+    const DRAFT_KEY = "mahai-phan9-draft-v7";
     const NAME_KEY = "mahai-phan9-reviewer-name";
     const POW_PREFIX = "000";
 
@@ -8,8 +8,7 @@
         all: { icon: "checklist", tone: "primary" },
         g1_3: { icon: "shopping_cart", tone: "slate" },
         g4_6: { icon: "support_agent", tone: "slate" },
-        g7: { icon: "gavel", tone: "slate" },
-        legacy_only: { icon: "edit_note", tone: "slate" }
+        g7: { icon: "gavel", tone: "slate" }
     };
 
     const DECISION_LABELS = {
@@ -65,7 +64,6 @@
         if (scopeId === "g1_3") return allGroupItems.filter(it => it.groupId >= 1 && it.groupId <= 3);
         if (scopeId === "g4_6") return allGroupItems.filter(it => it.groupId >= 4 && it.groupId <= 6);
         if (scopeId === "g7") return allGroupItems.filter(it => it.groupId === 7);
-        if (scopeId === "legacy_only") return legacy.slice();
         return allGroupItems.concat(legacy);
     }
 
@@ -210,9 +208,8 @@
 
         let html = "";
         map.forEach((items, gid) => {
-            const isLegacy = gid === 13;
-            const meta = isLegacy ? null : (DATA.groups || []).find(g => g.id === gid);
-            const title = isLegacy ? "2 câu cũ cần chỉnh" : (meta ? meta.title : "Nhóm " + gid);
+            const meta = (DATA.groups || []).find(g => g.id === gid);
+            const title = meta ? meta.title : "Nhóm " + gid;
             const doneCount = items.filter(it => Boolean(decisions[it.id])).length;
             const pct = items.length ? Math.round((doneCount / items.length) * 100) : 0;
             const isComplete = pct === 100;
@@ -221,7 +218,7 @@
                 <a href="#group-${gid}" class="flex-shrink-0 w-[230px] md:w-full snap-start flex flex-col justify-between p-3.5 rounded-2xl border ${isComplete ? "border-emerald-200 bg-emerald-50/40" : "border-slate-100 bg-slate-50/70 hover:bg-orange-50/50 hover:border-orange-200"} transition-all no-underline">
                     <div class="flex justify-between items-center mb-1">
                         <span class="font-bold font-quicksand text-[11px] uppercase tracking-wider text-slate-500 flex items-center gap-1">
-                            ${isLegacy ? "Câu cũ" : "Nhóm " + gid}
+                            Nhóm ${gid}
                         </span>
                         ${isComplete ? '<span class="material-symbols-outlined text-emerald-500 text-[17px]">check_circle</span>' : `<span class="text-[11px] font-bold text-slate-400">${doneCount}/${items.length}</span>`}
                     </div>
@@ -275,11 +272,8 @@
 
         let html = "";
         groupMap.forEach((items, gid) => {
-            const isLegacy = gid === 13;
-            const meta = isLegacy ? null : (DATA.groups || []).find(g => g.id === gid);
-            const heading = isLegacy
-                ? "2 câu cũ trên web hiện hành dự kiến chỉnh cho khớp"
-                : `${gid}. ${meta ? meta.title : "Nhóm " + gid}`;
+            const meta = (DATA.groups || []).find(g => g.id === gid);
+            const heading = `${gid}. ${meta ? meta.title : "Nhóm " + gid}`;
 
             html += `<section class="group-section" id="group-${gid}">`;
             html += `

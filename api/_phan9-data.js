@@ -1,16 +1,15 @@
 const PHAN9_REVIEW_DATA = {
-  version: "2026-12-21-v7",
+  version: "2026-12-21-v8",
   title: "Góp Ý Nội Dung Phần 9: Chính Sách và Quy Định",
   liveQuizUrl: "https://daotao.banhmimahai.vn/nhuongquyen/",
   meetingDate: "22/12/2026",
   evergreenKeep: "Quy định, chính sách và quy trình đã ban hành chính thức.",
   evergreenExclude: "Bảng giá lẻ biến động, lịch giao cục bộ, khuyến mãi ngắn hạn, quy trình nội bộ chưa ban hành.",
   scopes: [
-    { id: "all", label: "Tất cả 7 nhóm (23 mục và 2 câu cũ)", shortLabel: "Tất cả 7 nhóm và 2 câu cũ", desc: "Rà toàn bộ 23 mục quy định và 2 câu cũ." },
+    { id: "all", label: "Tất cả 7 nhóm (23 mục)", shortLabel: "Tất cả 7 nhóm (23 mục)", desc: "Rà toàn bộ 23 mục quy định." },
     { id: "g1_3", label: "Nhóm 1 đến 3: Đặt hàng, tiền ship, kiểm hàng và hóa đơn", shortLabel: "Nhóm 1 đến 3 (10 mục)", desc: "Đặt hàng, trả tiền, tiền ship, mở thùng kiểm hàng và hóa đơn." },
     { id: "g4_6", label: "Nhóm 4 đến 6: Hỗ trợ, bảo hành, trả xe và sang nhượng", shortLabel: "Nhóm 4 đến 6 (7 mục)", desc: "Kênh Zalo hỗ trợ, bảo hành xe, trả xe 60 ngày và sang xe." },
-    { id: "g7", label: "Nhóm 7: Khoảng cách, nguyên liệu, giá bán, bảo mật và vệ sinh", shortLabel: "Nhóm 7 (6 mục)", desc: "Khoảng cách điểm bán, nguyên liệu, giá bán, công thức và vệ sinh." },
-    { id: "legacy_only", label: "2 câu cũ trên web hiện hành cần chỉnh", shortLabel: "2 câu cũ cần chỉnh", desc: "Chỉnh câu theory-2 và theory-8 cho khớp quy định." }
+    { id: "g7", label: "Nhóm 7: Khoảng cách, nguyên liệu, giá bán, bảo mật và vệ sinh", shortLabel: "Nhóm 7 (6 mục)", desc: "Khoảng cách điểm bán, nguyên liệu, giá bán, công thức và vệ sinh." }
   ],
   groups: [
     {
@@ -263,26 +262,7 @@ const PHAN9_REVIEW_DATA = {
       ]
     }
   ],
-  legacyFixes: [
-    {
-      id: "theory-2",
-      groupId: 13,
-      title: "Câu theory-2 (Người hỗ trợ và tiền ship)",
-      detail: "Đổi chữ nhân viên kinh doanh sang đội ngũ hỗ trợ vận hành. Đổi câu miễn ship đơn trên 2 triệu sang quy định hỗ trợ tiền ship tùy theo tổng tiền đơn hàng hiện hành.",
-      sourceRef: "QT_PTNQ_001, CS Giao hàng Q4/2026 (Mục 5)",
-      needsVerify: false,
-      verifyQuestion: ""
-    },
-    {
-      id: "theory-8",
-      groupId: 13,
-      title: "Câu theory-8 (Quy định giao hàng chung)",
-      detail: "Viết theo cách tính tiền ship chung cho cả nước, tiền nhà xe chở từ chành về chỗ bán anh chị tự trả. Bỏ danh sách 14 phường xã và lịch giao riêng từng đại lý.",
-      sourceRef: "CS Giao hàng Q4/2026 (Mục 5)",
-      needsVerify: false,
-      verifyQuestion: ""
-    }
-  ]
+  legacyFixes: []
 };
 
 const ALL_ITEMS_MAP = new Map();
