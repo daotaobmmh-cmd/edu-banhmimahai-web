@@ -1,12 +1,11 @@
 (function (root) {
     const API_ENDPOINT = "/api/phan9-feedback";
-    const DRAFT_KEY = "mahai-phan9-draft-v3";
+    const DRAFT_KEY = "mahai-phan9-draft-v4";
     const NAME_KEY = "mahai-phan9-reviewer-name";
     const POW_PREFIX = "000";
 
     const SCOPE_ICONS = {
         all: { icon: "checklist", tone: "primary" },
-        verify_only: { icon: "priority_high", tone: "secondary" },
         g1_3: { icon: "shopping_cart", tone: "slate" },
         g4_6: { icon: "support_agent", tone: "slate" },
         g7_8: { icon: "gavel", tone: "slate" },
@@ -63,7 +62,6 @@
         const legacy = Array.isArray(DATA.legacyFixes) ? DATA.legacyFixes : [];
         const allGroupItems = groups.reduce((acc, g) => acc.concat(g.items || []), []);
 
-        if (scopeId === "verify_only") return allGroupItems.filter(it => it.needsVerify);
         if (scopeId === "g1_3") return allGroupItems.filter(it => it.groupId >= 1 && it.groupId <= 3);
         if (scopeId === "g4_6") return allGroupItems.filter(it => it.groupId >= 4 && it.groupId <= 6);
         if (scopeId === "g7_8") return allGroupItems.filter(it => it.groupId >= 7 && it.groupId <= 8);
@@ -217,7 +215,6 @@
             const title = isLegacy ? "3 câu cũ cần chỉnh" : (meta ? meta.title : "Nhóm " + gid);
             const doneCount = items.filter(it => Boolean(decisions[it.id])).length;
             const pct = items.length ? Math.round((doneCount / items.length) * 100) : 0;
-            const hasVerify = items.some(it => it.needsVerify);
             const isComplete = pct === 100;
 
             html += `
@@ -225,7 +222,6 @@
                     <div class="flex justify-between items-center mb-1">
                         <span class="font-bold font-quicksand text-[11px] uppercase tracking-wider text-slate-500 flex items-center gap-1">
                             ${isLegacy ? "Câu cũ" : "Nhóm " + gid}
-                            ${hasVerify ? '<span class="inline-block w-2 h-2 rounded-full bg-primary" title="Có điểm cần xác nhận thực tế"></span>' : ""}
                         </span>
                         ${isComplete ? '<span class="material-symbols-outlined text-emerald-500 text-[17px]">check_circle</span>' : `<span class="text-[11px] font-bold text-slate-400">${doneCount}/${items.length}</span>`}
                     </div>
@@ -256,7 +252,6 @@
         renderSidebarGroups(scopeItems);
 
         const filtered = scopeItems.filter(it => {
-            if (activeFilter === "verify") return Boolean(it.needsVerify);
             if (activeFilter === "touched") return isItemTouched(it.id);
             return true;
         });
@@ -298,18 +293,15 @@
             items.forEach(item => {
                 const dec = decisions[item.id] || "";
                 const comment = comments[item.id] || "";
-                const accent = dec ? `item-card-${dec}` : (item.needsVerify ? "item-card-verify" : "");
-                const expanded = Boolean(comment.trim() !== "" || dec === "sua" || dec === "bo" || item.needsVerify);
-                const placeholder = item.needsVerify
-                    ? "Nhập xác nhận thực tế hoặc góp ý chỉnh sửa..."
-                    : "Ghi chú chỉnh sửa hoặc ca thực tế bổ sung (nếu có)...";
+                const accent = dec ? `item-card-${dec}` : "";
+                const expanded = Boolean(comment.trim() !== "" || dec === "sua" || dec === "bo");
+                const placeholder = "Ghi chú chỉnh sửa hoặc bổ sung (nếu có)...";
 
                 html += `
                     <article class="bento-card p-4 sm:p-6 border border-slate-100 ${accent}" id="item-card-${escapeHtml(item.id)}">
                         <div class="flex flex-wrap items-center gap-2 mb-2">
                             <span class="px-2.5 py-0.5 rounded-full bg-primary/10 text-primary text-xs font-bold font-quicksand">${escapeHtml(item.id)}</span>
                             <h3 class="text-[15px] sm:text-base font-bold font-quicksand text-slate-900">${escapeHtml(item.title)}</h3>
-                            ${item.needsVerify ? '<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300 text-[11px] font-bold font-quicksand"><span class="material-symbols-outlined text-[13px]">priority_high</span>Cần xác nhận thực tế</span>' : ""}
                         </div>
 
                         <p class="text-[14px] sm:text-[15px] text-slate-600 leading-relaxed mb-2.5">${escapeHtml(item.detail)}</p>
@@ -318,13 +310,6 @@
                             <div class="flex items-start gap-1.5 text-xs text-slate-500 mb-3.5">
                                 <span class="material-symbols-outlined text-[15px] text-slate-400 mt-0.5 flex-shrink-0">description</span>
                                 <span>${escapeHtml(item.sourceRef)}</span>
-                            </div>
-                        ` : ""}
-
-                        ${item.needsVerify ? `
-                            <div class="rounded-xl bg-amber-50 border border-amber-200 px-3.5 py-2.5 mb-3.5 text-xs sm:text-sm text-amber-900 font-medium flex items-start gap-2">
-                                <span class="material-symbols-outlined text-amber-600 text-[18px] mt-0.5 flex-shrink-0">help</span>
-                                <span><strong>Cần chốt:</strong> ${escapeHtml(item.verifyQuestion)}</span>
                             </div>
                         ` : ""}
 
@@ -365,19 +350,12 @@
         const scopeItems = getItemsForScope(selectedScopeId);
         const decidedCount = scopeItems.filter(it => Boolean(decisions[it.id])).length;
         const commentCount = scopeItems.filter(it => comments[it.id] && comments[it.id].trim() !== "").length;
-        const verifyCount = scopeItems.filter(it => it.needsVerify).length;
 
         const prog = document.getElementById("progress-text");
-        if (prog) prog.textContent = `Đã rà ${decidedCount} / ${scopeItems.length} mục · ${commentCount} ghi chú`;
+        if (prog) prog.textContent = `Đã rà ${decidedCount}/${scopeItems.length} mục, ${commentCount} ghi chú`;
 
         const sProg = document.getElementById("sidebar-progress-text");
-        if (sProg) sProg.textContent = `Đã rà ${decidedCount} / ${scopeItems.length} mục · ${commentCount} ghi chú`;
-
-        const verifyBtn = document.getElementById("filter-verify");
-        if (verifyBtn) {
-            verifyBtn.textContent = `Cần xác nhận (${verifyCount})`;
-            verifyBtn.style.display = verifyCount > 0 ? "inline-flex" : "none";
-        }
+        if (sProg) sProg.textContent = `Đã rà ${decidedCount}/${scopeItems.length} mục, ${commentCount} ghi chú`;
     }
 
     function syncGeneralUI() {
@@ -421,7 +399,7 @@
     function buildSummaryText() {
         const scopeObj = getScopeObj(selectedScopeId);
         const lines = [
-            "GÓP Ý PHẦN 9 — CHÍNH SÁCH & QUY ĐỊNH",
+            "GÓP Ý PHẦN 9: CHÍNH SÁCH VÀ QUY ĐỊNH",
             `Người góp ý: ${reviewerName}`,
             `Phạm vi: ${scopeObj.shortLabel}`,
             ""
@@ -430,7 +408,7 @@
         items.forEach(it => {
             const dec = decisions[it.id] ? DECISION_LABELS[decisions[it.id]] : "Ghi chú";
             const cmt = (comments[it.id] || "").trim();
-            lines.push(`- ${it.id}: ${dec}${cmt ? " | " + cmt : ""}`);
+            lines.push(`${it.id}: ${dec}${cmt ? " | " + cmt : ""}`);
         });
         if (generalPinChoice || generalNotes.trim()) {
             lines.push(`[Góp ý chung] Ghim đề 30 câu: ${generalPinChoice || "Chưa chọn"}`);
@@ -459,7 +437,7 @@
         const scopeEl = document.getElementById("display-scope-title");
         if (scopeEl) scopeEl.textContent = scopeObj.shortLabel;
 
-        ["all", "verify", "touched"].forEach(f => {
+        ["all", "touched"].forEach(f => {
             const btn = document.getElementById("filter-" + f);
             if (btn) btn.classList.toggle("active", f === "all");
         });
@@ -472,7 +450,7 @@
 
     function setActiveFilter(name) {
         activeFilter = name;
-        ["all", "verify", "touched"].forEach(f => {
+        ["all", "touched"].forEach(f => {
             const btn = document.getElementById("filter-" + f);
             if (btn) btn.classList.toggle("active", f === name);
         });
@@ -490,9 +468,8 @@
         const itemObj = getItemsForScope(selectedScopeId).find(it => it.id === itemId);
         const card = document.getElementById("item-card-" + itemId);
         if (card) {
-            card.classList.remove("item-card-giu", "item-card-sua", "item-card-bo", "item-card-verify");
+            card.classList.remove("item-card-giu", "item-card-sua", "item-card-bo");
             if (current) card.classList.add("item-card-" + current);
-            else if (itemObj && itemObj.needsVerify) card.classList.add("item-card-verify");
 
             const btns = card.querySelectorAll(".status-btn");
             if (btns.length === 3) {
@@ -504,7 +481,7 @@
 
         const ta = document.getElementById("comment-" + itemId);
         if (ta) {
-            const open = Boolean(ta.value.trim() !== "" || current === "sua" || current === "bo" || (itemObj && itemObj.needsVerify));
+            const open = Boolean(ta.value.trim() !== "" || current === "sua" || current === "bo");
             ta.classList.toggle("expanded", open);
         }
 
