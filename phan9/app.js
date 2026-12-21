@@ -1,6 +1,6 @@
 (function (root) {
     const API_ENDPOINT = "/api/phan9-feedback";
-    const DRAFT_KEY = "mahai-phan9-draft-v8";
+    const DRAFT_KEY = "mahai-phan9-draft-v9";
     const NAME_KEY = "mahai-phan9-reviewer-name";
     const POW_PREFIX = "000";
 

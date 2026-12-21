@@ -1,14 +1,14 @@
 const PHAN9_REVIEW_DATA = {
-  version: "2026-12-21-v10",
+  version: "2026-12-21-v11",
   title: "Góp Ý Nội Dung Phần 9: Chính Sách và Quy Định",
   liveQuizUrl: "https://daotao.banhmimahai.vn/nhuongquyen/",
   meetingDate: "22/12/2026",
   evergreenKeep: "Quy định, chính sách và quy trình đã ban hành chính thức.",
   evergreenExclude: "Bảng giá lẻ biến động, lịch giao cục bộ, khuyến mãi ngắn hạn, quy trình nội bộ chưa ban hành.",
   scopes: [
-    { id: "all", label: "Tất cả 6 nhóm (22 mục)", shortLabel: "Tất cả 6 nhóm (22 mục)", desc: "Rà toàn bộ 22 mục quy định." },
+    { id: "all", label: "Tất cả 6 nhóm (25 mục)", shortLabel: "Tất cả 6 nhóm (25 mục)", desc: "Rà toàn bộ 25 mục quy định." },
     { id: "g1_3", label: "Nhóm 1 đến 3: Đặt hàng, tiền ship, kiểm hàng và hóa đơn", shortLabel: "Nhóm 1 đến 3 (10 mục)", desc: "Đặt hàng, trả tiền, tiền ship, mở thùng kiểm hàng và hóa đơn." },
-    { id: "g4_5", label: "Nhóm 4 và 5: Bảo hành, trả xe 60 ngày và sang nhượng", shortLabel: "Nhóm 4 và 5 (6 mục)", desc: "Bảo hành xe, giữ hình ảnh xe, trả xe 60 ngày và sang xe." },
+    { id: "g4_5", label: "Nhóm 4 và 5: Giao xe, bảo hành, hoàn cọc, trả xe và hợp đồng", shortLabel: "Nhóm 4 và 5 (9 mục)", desc: "Giao xe lần đầu, bảo hành, đóng tiền gói, hoàn cọc 72 giờ, trả xe 60 ngày và sang xe." },
     { id: "g6", label: "Nhóm 6: Khoảng cách, nguyên liệu, giá bán, bảo mật và vệ sinh", shortLabel: "Nhóm 6 (6 mục)", desc: "Khoảng cách điểm bán, nguyên liệu, giá bán, công thức và vệ sinh." }
   ],
   groups: [
@@ -122,10 +122,19 @@ const PHAN9_REVIEW_DATA = {
     },
     {
       id: 4,
-      title: "Bảo hành xe và giữ nguyên hình ảnh xe",
+      title: "Giao xe lần đầu, bảo hành và giữ nguyên hình ảnh xe",
       items: [
         {
           id: "4.1",
+          groupId: 4,
+          title: "Giao gói xe lần đầu và hỗ trợ tiền vận chuyển",
+          detail: "Xe chưa lắp ráp và gói chỉ lấy bộ nhận diện được Má Hải giao miễn phí tận nhà trên toàn quốc. Với xe lắp ráp sẵn, Má Hải hỗ trợ tiền vận chuyển tối đa 300.000đ từ kho tới chỗ anh chị hoặc ra nhà xe ở TP.HCM, phần vượt thêm anh chị tự trả. Nếu anh chị tự tới kho lấy xe (trừ gói chỉ lấy bộ nhận diện) sẽ được hỗ trợ lại 300.000đ trừ vào đơn nguyên liệu đầu tiên. Nếu anh chị tự chọn nhà xe ngoài danh sách Má Hải chỉ định thì Má Hải chỉ hỗ trợ tối đa 300.000đ tiền chở từ kho ra nhà xe đó.",
+          sourceRef: "CS Vận chuyển gói hợp tác Q4/2026 (Mục 2)",
+          needsVerify: false,
+          verifyQuestion: ""
+        },
+        {
+          id: "4.2",
           groupId: 4,
           title: "Điều kiện bắt buộc để được bảo hành xe",
           detail: "Lúc nhận xe phải quay phim liền mạch cảnh khui thùng và lắp xe, không cắt ghép, kèm thông tin hợp đồng mua xe. Nếu không có đoạn phim này hoặc xe hư do dùng sai cách thì không được bảo hành.",
@@ -134,7 +143,7 @@ const PHAN9_REVIEW_DATA = {
           verifyQuestion: ""
         },
         {
-          id: "4.2",
+          id: "4.3",
           groupId: 4,
           title: "Hạn bảo hành 3 ngày khi nhận xe và 3 tháng khi sử dụng",
           detail: "Xe vừa nhận bị bể kính, cong khung hay lỗi decal thì báo trong vòng 3 ngày. Bánh xe hư cao su hay rớt ốc, thiếu ốc khi dùng được hỗ trợ bảo hành trong vòng 3 tháng.",
@@ -143,7 +152,7 @@ const PHAN9_REVIEW_DATA = {
           verifyQuestion: ""
         },
         {
-          id: "4.3",
+          id: "4.4",
           groupId: 4,
           title: "Mua thêm đồ bán hàng và giữ nguyên hình ảnh xe",
           detail: "Anh chị có thể tự mua thêm đồ dùng hỗ trợ bán hàng, nhưng không được tự ý sửa lại kiểu dáng, kết cấu hay màu sắc nhận diện của xe bánh mì Má Hải.",
@@ -155,10 +164,28 @@ const PHAN9_REVIEW_DATA = {
     },
     {
       id: 5,
-      title: "Trả lại xe, sang nhượng và thời hạn hợp đồng",
+      title: "Thanh toán gói, hoàn cọc, trả xe, sang nhượng và hợp đồng",
       items: [
         {
           id: "5.1",
+          groupId: 5,
+          title: "Đóng phần tiền gói còn lại trong vòng 30 ngày",
+          detail: "Sau khi đóng tiền cọc lần đầu ngay lúc ký hợp đồng, chậm nhất trong vòng 30 ngày anh chị cần đóng đủ phần tiền gói còn lại. Anh chị có thể chuyển khoản cho Má Hải trước 2 ngày giao xe hoặc trả trực tiếp cho đơn vị giao hàng khi nhận xe.",
+          sourceRef: "HĐ 2025 (Điều 2.1c)",
+          needsVerify: false,
+          verifyQuestion: ""
+        },
+        {
+          id: "5.2",
+          groupId: 5,
+          title: "Hoàn lại tiền cọc trong 72 giờ sau khi ký hợp đồng",
+          detail: "Má Hải chỉ hỗ trợ hoàn lại tiền đóng lần đầu trong vòng 72 giờ kể từ lúc ký hợp đồng. Nếu Má Hải đã xuất xe đi giao, hoặc đã bắt đầu thiết kế làm decal với gói chỉ lấy bộ nhận diện, thì sẽ không hoàn lại tiền lần đầu trong mọi trường hợp.",
+          sourceRef: "HĐ 2025 (Điều 2.1c)",
+          needsVerify: false,
+          verifyQuestion: ""
+        },
+        {
+          id: "5.3",
           groupId: 5,
           title: "Trả lại xe trong 60 ngày và các điều kiện cần giữ",
           detail: "Chỉ người đứng tên hợp đồng mới được làm thủ tục trả xe lắp ráp và bộ dụng cụ trong vòng 60 ngày. Anh chị cần giữ lại thùng giấy lúc đầu, giữ xe không bể kính, đủ bánh xe, không móp trầy nặng, đủ ốc vít và đủ bộ dụng cụ. Khi trả xe, gửi hình và phim kiểm tra báo giá trước, sau đó tự đóng thùng quay phim và tự trả tiền gửi về kho để hoàn tiền trong 7 ngày.",
@@ -167,7 +194,7 @@ const PHAN9_REVIEW_DATA = {
           verifyQuestion: ""
         },
         {
-          id: "5.2",
+          id: "5.4",
           groupId: 5,
           title: "Sang lại xe và hợp đồng cho người khác",
           detail: "Anh chị không được tự ý sang xe hay cho người khác đứng tên bán thương hiệu Má Hải. Muốn sang nhượng phải có giấy đồng ý của Má Hải và đóng phí chuyển nhượng theo quy định hiện hành.",
@@ -176,7 +203,7 @@ const PHAN9_REVIEW_DATA = {
           verifyQuestion: ""
         },
         {
-          id: "5.3",
+          id: "5.5",
           groupId: 5,
           title: "Hợp đồng 2 năm, ký tiếp miễn phí và trả bộ nhận diện khi nghỉ",
           detail: "Hợp đồng có thời hạn 2 năm, nếu bán đúng quy định và muốn ký tiếp thì Má Hải không thu thêm phí. Khi hết hạn không bán nữa hoặc bị dừng hợp tác, anh chị cần tháo xuống, ngưng dùng và gửi lại bộ nhận diện Má Hải.",
