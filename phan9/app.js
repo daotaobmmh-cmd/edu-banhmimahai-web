@@ -320,16 +320,16 @@
                             </div>
                         ` : ""}
 
-                        <div class="grid grid-cols-3 gap-2 mb-2.5">
-                            <button type="button" onclick="setItemDecision('${escapeHtml(item.id)}', 'giu')" class="status-btn${dec === "giu" ? " is-keep" : ""} py-2 px-2 rounded-xl font-bold font-quicksand text-xs sm:text-sm inline-flex items-center justify-center gap-1">
+                        <div class="grid grid-cols-3 gap-1.5 sm:gap-2 mb-2.5">
+                            <button type="button" onclick="setItemDecision('${escapeHtml(item.id)}', 'giu')" class="status-btn${dec === "giu" ? " is-keep" : ""} py-2 px-1.5 sm:px-2 rounded-xl font-bold font-quicksand text-[11.5px] sm:text-sm inline-flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 whitespace-nowrap">
                                 <span class="material-symbols-outlined text-[16px]">check</span>
                                 <span>Giữ nguyên</span>
                             </button>
-                            <button type="button" onclick="setItemDecision('${escapeHtml(item.id)}', 'sua')" class="status-btn${dec === "sua" ? " is-edit" : ""} py-2 px-2 rounded-xl font-bold font-quicksand text-xs sm:text-sm inline-flex items-center justify-center gap-1">
+                            <button type="button" onclick="setItemDecision('${escapeHtml(item.id)}', 'sua')" class="status-btn${dec === "sua" ? " is-edit" : ""} py-2 px-1.5 sm:px-2 rounded-xl font-bold font-quicksand text-[11.5px] sm:text-sm inline-flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 whitespace-nowrap">
                                 <span class="material-symbols-outlined text-[16px]">edit</span>
                                 <span>Chỉnh sửa</span>
                             </button>
-                            <button type="button" onclick="setItemDecision('${escapeHtml(item.id)}', 'bo')" class="status-btn${dec === "bo" ? " is-drop" : ""} py-2 px-2 rounded-xl font-bold font-quicksand text-xs sm:text-sm inline-flex items-center justify-center gap-1">
+                            <button type="button" onclick="setItemDecision('${escapeHtml(item.id)}', 'bo')" class="status-btn${dec === "bo" ? " is-drop" : ""} py-2 px-1.5 sm:px-2 rounded-xl font-bold font-quicksand text-[11.5px] sm:text-sm inline-flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 whitespace-nowrap">
                                 <span class="material-symbols-outlined text-[16px]">close</span>
                                 <span>Đề xuất bỏ</span>
                             </button>
