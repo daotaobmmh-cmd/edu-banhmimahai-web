@@ -12,3 +12,17 @@ tmp/
 .vercel
 .wrangler
 .env*
+
+# Internal company artifacts (never commit to public repo)
+.staging/
+approvals/
+certifications/
+improvement-proposals/
+logs/
+outputs/
+security/
+workflow-assurance/
+question-bank.json
+reports/*.xlsx
+scripts/__pycache__/
+
