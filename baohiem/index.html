@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html class="light" lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Đổi nơi khám Bảo hiểm y tế Quý I/2027 — Bánh Mì Má Hải</title>
+  <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex, noai, noimageai" />
+  <meta name="googlebot" content="noindex, nofollow" />
+  <meta name="description" content="Tra cứu, so sánh và chọn nơi đăng ký khám Bảo hiểm y tế ban đầu Quý I/2027 dành cho Đồng nghiệp Nhà Má Hải." />
+  <link rel="shortcut icon" href="/nhuongquyen/favicon.png?v=20260819_final" type="image/png" />
+  <link rel="icon" href="/nhuongquyen/favicon.png?v=20260819_final" type="image/png" />
+
+  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  <script id="tailwind-config">
+    window.tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: "#E8821E",
+            "primary-dark": "#c96a10",
+            error: "#EC1C24",
+            secondary: "#00ADEF",
+            background: "#FAF7F2",
+            borderwarm: "#e7e3dc"
+          }
+        }
+      }
+    }
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Quicksand:wght@600;700&family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" />
+  <link rel="stylesheet" href="./styles.css?v=20261226_v2" />
+</head>
+<body class="bg-background text-slate-800 antialiased min-h-screen pb-28">
+
+  <!-- Fixed Clean Header -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-borderwarm">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 sm:h-[72px] flex items-center justify-between gap-3">
+      <button type="button" onclick="resetAllAndScrollTop()" class="flex items-center gap-2.5 min-w-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary rounded-lg">
+        <img src="/nhuongquyen/logo.png?v=20260819_final" alt="Logo Bánh Mì Má Hải" class="h-9 sm:h-11 w-auto object-contain shrink-0" />
+        <div class="min-w-0">
+          <div class="font-quicksand font-bold text-sm sm:text-lg text-primary leading-tight truncate">BÁNH MÌ MÁ HẢI</div>
+          <div class="text-[11px] sm:text-xs text-slate-500 leading-tight truncate">Đổi nơi khám Bảo hiểm y tế Quý I/2027</div>
+        </div>
+      </button>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <span class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-orange-50 text-primary-dark border border-orange-200/70 text-xs font-semibold">
+          <span class="material-symbols-outlined text-[16px]">schedule</span>
+          <span>Hạn chót: 30/12</span>
+        </span>
+        <button type="button" onclick="toggleGuideModal(true)" class="inline-flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-full bg-slate-100 hover:bg-slate-200/80 text-slate-700 font-quicksand font-bold text-xs sm:text-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary">
+          <span class="material-symbols-outlined text-[18px]">help</span>
+          <span class="hidden sm:inline">Hướng dẫn</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 pt-6 sm:pt-9">
+
+    <!-- Hero Advisor Card -->
+    <section class="bento-card p-5 sm:p-8 mb-6">
+      <div class="max-w-4xl mx-auto text-center mb-5 sm:mb-6">
+        <h1 class="font-quicksand font-bold text-[22px] sm:text-[30px] lg:text-[32px] text-slate-900 leading-tight mb-2 text-balance">
+          Tìm &amp; so sánh nơi khám Bảo hiểm y tế phù hợp
+        </h1>
+        <p class="text-sm sm:text-[15px] text-slate-600 leading-relaxed">
+          Nhập khu vực bạn ở hoặc chọn nhanh bên dưới để tìm nơi khám phù hợp nhất. Hạn đăng ký chậm nhất <strong>Thứ Tư, 30/12/2026</strong>.
+        </p>
+      </div>
+
+      <!-- Advisor Search Form -->
+      <form id="advisor-form" class="max-w-3xl mx-auto" onsubmit="handleAdvisorSubmit(event)">
+        <div class="flex flex-col sm:flex-row gap-2.5">
+          <div class="relative flex-1 min-w-0">
+            <span class="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-[20px] pointer-events-none">search</span>
+            <input
+              id="advisor-input"
+              type="text"
+              autocomplete="off"
+              placeholder="Ví dụ: Gần Văn phòng Đường 3/2, hoặc ở Gò Vấp khám Thứ 7..."
+              class="w-full pl-11 pr-10 py-3.5 rounded-2xl border border-slate-200 bg-slate-50/70 focus:bg-white focus:border-primary focus:ring-2 focus:ring-primary/20 text-sm sm:text-[15px] text-slate-800 placeholder:text-slate-400 transition"
+            />
+            <button
+              id="clear-query-btn"
+              type="button"
+              onclick="clearSearchQuery()"
+              aria-label="Xóa từ khóa"
+              class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full hover:bg-slate-200/80 text-slate-400 hover:text-slate-700 items-center justify-center transition"
+            >
+              <span class="material-symbols-outlined text-[18px]">close</span>
+            </button>
+          </div>
+          <button
+            type="submit"
+            class="px-6 py-3.5 rounded-2xl bg-primary hover:bg-primary-dark text-white font-quicksand font-bold text-sm sm:text-[15px] shadow-sm transition inline-flex items-center justify-center gap-1.5 shrink-0 cursor-pointer"
+          >
+            <span class="material-symbols-outlined text-[20px]">auto_awesome</span>
+            <span>Gợi ý cho tôi</span>
+          </button>
+        </div>
+      </form>
+
+      <!-- 1-Tap Quick Scenario Chips -->
+      <div class="max-w-4xl mx-auto mt-4 flex flex-wrap justify-center gap-1.5 sm:gap-2" id="scenario-chips">
+        <button type="button" data-scenario="near_hq" onclick="applyQuickScenario('near_hq')" class="scenario-chip px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-full text-xs sm:text-[13px] font-semibold inline-flex items-center gap-1 sm:gap-1.5 cursor-pointer whitespace-nowrap">
+          <span class="material-symbols-outlined text-[15px] sm:text-[16px]">business</span>
+          <span>Gần Văn phòng (Đường 3/2)</span>
+        </button>
+        <button type="button" data-scenario="specialist" onclick="applyQuickScenario('specialist')" class="scenario-chip px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-full text-xs sm:text-[13px] font-semibold inline-flex items-center gap-1 sm:gap-1.5 cursor-pointer whitespace-nowrap">
+          <span class="material-symbols-outlined text-[15px] sm:text-[16px]">local_hospital</span>
+          <span>Bệnh viện lớn (tuyến cao)</span>
+        </button>
+        <button type="button" data-scenario="weekend" onclick="applyQuickScenario('weekend')" class="scenario-chip px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-full text-xs sm:text-[13px] font-semibold inline-flex items-center gap-1 sm:gap-1.5 cursor-pointer whitespace-nowrap">
+          <span class="material-symbols-outlined text-[15px] sm:text-[16px]">calendar_month</span>
+          <span>Khám Thứ 7 &amp; Chủ nhật</span>
+        </button>
+        <button type="button" data-scenario="after_hours" onclick="applyQuickScenario('after_hours')" class="scenario-chip px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-full text-xs sm:text-[13px] font-semibold inline-flex items-center gap-1 sm:gap-1.5 cursor-pointer whitespace-nowrap">
+          <span class="material-symbols-outlined text-[15px] sm:text-[16px]">schedule</span>
+          <span>Khám ngoài giờ</span>
+        </button>
+        <button type="button" data-scenario="private" onclick="applyQuickScenario('private')" class="scenario-chip px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-full text-xs sm:text-[13px] font-semibold inline-flex items-center gap-1 sm:gap-1.5 cursor-pointer whitespace-nowrap">
+          <span class="material-symbols-outlined text-[15px] sm:text-[16px]">medical_services</span>
+          <span>Phòng khám tư nhân</span>
+        </button>
+        <button type="button" data-scenario="bd" onclick="applyQuickScenario('bd')" class="scenario-chip px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-full text-xs sm:text-[13px] font-semibold inline-flex items-center gap-1 sm:gap-1.5 cursor-pointer whitespace-nowrap">
+          <span class="material-symbols-outlined text-[15px] sm:text-[16px]">location_on</span>
+          <span>Bình Dương (cũ)</span>
+        </button>
+        <button type="button" data-scenario="brvt" onclick="applyQuickScenario('brvt')" class="scenario-chip px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-full text-xs sm:text-[13px] font-semibold inline-flex items-center gap-1 sm:gap-1.5 cursor-pointer whitespace-nowrap">
+          <span class="material-symbols-outlined text-[15px] sm:text-[16px]">location_on</span>
+          <span>Bà Rịa - Vũng Tàu (cũ)</span>
+        </button>
+      </div>
+
+      <!-- Dynamic Advisor Panel (shown when query or scenario active) -->
+      <div id="advisor-panel" class="hidden mt-6 max-w-5xl mx-auto space-y-4">
+        <!-- Locked-facility warning banner -->
+        <div id="locked-alert-box" class="hidden locked-banner-bg rounded-2xl p-4 sm:p-5"></div>
+
+        <!-- Top 3 smart picks -->
+        <div class="advisor-panel-bg rounded-2xl p-4 sm:p-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2 mb-1">
+                <span class="material-symbols-outlined text-primary text-[22px]">psychology</span>
+                <h2 class="font-quicksand font-bold text-base sm:text-lg text-slate-900">Gợi ý chọn nhanh cho nhu cầu của bạn</h2>
+              </div>
+              <div id="detected-criteria-row" class="flex flex-wrap gap-1.5 mt-1.5"></div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+              <button type="button" id="ai-deep-btn" onclick="requestDeepAIAdvice()" class="px-3.5 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 font-semibold text-xs sm:text-[13px] inline-flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap">
+                <span class="material-symbols-outlined text-[17px]">forum</span>
+                <span>Tư vấn so sánh chi tiết</span>
+              </button>
+              <button type="button" onclick="clearAdvisorPanel()" class="px-3 py-2 rounded-xl text-slate-500 hover:bg-slate-100 text-xs font-semibold transition cursor-pointer">
+                Thu gọn
+              </button>
+            </div>
+          </div>
+
+          <div id="top-picks-grid" class="grid grid-cols-1 lg:grid-cols-3 gap-3.5"></div>
+
+          <!-- Deep AI Response / External Prompt Helper -->
+          <div id="ai-response-wrap" class="hidden mt-4 ai-answer-box p-4 sm:p-5"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Compact Region & Filter Controls -->
+    <section class="bento-card p-4 sm:p-5 mb-5">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 mb-4">
+        <!-- 3 Region Tabs -->
+        <div class="inline-flex bg-slate-100/90 p-1 rounded-2xl w-full lg:w-auto overflow-x-auto" role="tablist" aria-label="Chọn khu vực">
+          <button type="button" data-region="tphcm" onclick="setRegion('tphcm')" class="region-tab is-active flex-1 lg:flex-initial px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-quicksand font-bold whitespace-nowrap cursor-pointer">
+            TP. Hồ Chí Minh (cũ) <span id="tab-count-tphcm" class="opacity-75 font-semibold">(370)</span>
+          </button>
+          <button type="button" data-region="binh_duong" onclick="setRegion('binh_duong')" class="region-tab flex-1 lg:flex-initial px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-quicksand font-bold whitespace-nowrap cursor-pointer">
+            Bình Dương (cũ) <span id="tab-count-binh_duong" class="opacity-75 font-semibold">(148)</span>
+          </button>
+          <button type="button" data-region="brvt" onclick="setRegion('brvt')" class="region-tab flex-1 lg:flex-initial px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-quicksand font-bold whitespace-nowrap cursor-pointer">
+            Bà Rịa - Vũng Tàu (cũ) <span id="tab-count-brvt" class="opacity-75 font-semibold">(106)</span>
+          </button>
+        </div>
+
+        <!-- Locked toggle -->
+        <label class="inline-flex items-center gap-2 text-xs sm:text-[13px] text-slate-600 cursor-pointer select-none shrink-0">
+          <input id="toggle-show-locked" type="checkbox" onchange="onFilterChange()" class="rounded border-slate-300 text-error focus:ring-error/30" />
+          <span>Xem thêm <strong>14 nơi chỉ gia hạn</strong> (không nhận đổi)</span>
+        </label>
+      </div>
+
+      <!-- Dropdowns -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3.5">
+        <div>
+          <label for="filter-district" class="block text-xs font-semibold text-slate-500 mb-1">Quận / Huyện cũ</label>
+          <select id="filter-district" onchange="onFilterChange()" class="kcb-select w-full rounded-xl border-slate-200 bg-slate-50/70 focus:bg-white focus:border-primary focus:ring-primary/20 text-sm text-slate-800 py-2.5">
+            <option value="">Tất cả quận/huyện cũ</option>
+          </select>
+        </div>
+        <div>
+          <label for="filter-tier" class="block text-xs font-semibold text-slate-500 mb-1">Quy mô cơ sở</label>
+          <select id="filter-tier" onchange="onFilterChange()" class="kcb-select w-full rounded-xl border-slate-200 bg-slate-50/70 focus:bg-white focus:border-primary focus:ring-primary/20 text-sm text-slate-800 py-2.5">
+            <option value="">Tất cả quy mô</option>
+            <option value="chuyen_sau">Bệnh viện lớn (Cấp chuyên sâu)</option>
+            <option value="co_ban">Bệnh viện đa khoa (Cấp cơ bản)</option>
+            <option value="ban_dau">Phòng khám · Trạm Y tế (Cấp ban đầu)</option>
+          </select>
+        </div>
+        <div>
+          <label for="filter-type" class="block text-xs font-semibold text-slate-500 mb-1">Loại hình</label>
+          <select id="filter-type" onchange="onFilterChange()" class="kcb-select w-full rounded-xl border-slate-200 bg-slate-50/70 focus:bg-white focus:border-primary focus:ring-primary/20 text-sm text-slate-800 py-2.5">
+            <option value="">Tất cả (Công lập &amp; Tư nhân)</option>
+            <option value="cong_lap">Cơ sở công lập</option>
+            <option value="ngoai_cong_lap">Cơ sở tư nhân</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Schedule toggles & reset -->
+      <div class="flex flex-wrap items-center justify-between gap-2.5 pt-2 border-t border-slate-100">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs font-semibold text-slate-500 mr-1">Lịch khám:</span>
+          <button type="button" id="toggle-sat" onclick="toggleScheduleFilter('sat')" class="schedule-pill-toggle px-3 py-1.5 rounded-full text-xs font-semibold inline-flex items-center gap-1 cursor-pointer">
+            <span>Khám Thứ 7</span>
+          </button>
+          <button type="button" id="toggle-sun" onclick="toggleScheduleFilter('sun')" class="schedule-pill-toggle px-3 py-1.5 rounded-full text-xs font-semibold inline-flex items-center gap-1 cursor-pointer">
+            <span>Khám Chủ nhật</span>
+          </button>
+          <button type="button" id="toggle-after" onclick="toggleScheduleFilter('afterHours')" class="schedule-pill-toggle px-3 py-1.5 rounded-full text-xs font-semibold inline-flex items-center gap-1 cursor-pointer">
+            <span>Khám ngoài giờ</span>
+          </button>
+        </div>
+
+        <div class="flex items-center gap-3 text-xs sm:text-[13px]">
+          <span id="results-count" class="text-slate-600 font-medium">Hiển thị 0 cơ sở</span>
+          <button type="button" id="reset-filters-btn" onclick="resetFiltersOnly()" class="hidden text-primary-dark hover:underline font-semibold cursor-pointer">
+            Đặt lại bộ lọc
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Results Grid -->
+    <section>
+      <div id="results-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+
+      <!-- Empty State -->
+      <div id="empty-state" class="hidden bento-card p-8 sm:p-10 text-center">
+        <div class="w-14 h-14 mx-auto rounded-2xl bg-slate-100 flex items-center justify-center mb-3">
+          <span class="material-symbols-outlined text-slate-400 text-3xl">search_off</span>
+        </div>
+        <h3 class="font-quicksand font-bold text-lg text-slate-800 mb-1.5">Chưa có cơ sở khớp đủ mọi điều kiện</h3>
+        <p class="text-sm text-slate-500 max-w-md mx-auto mb-4">Thử bỏ bớt điều kiện giờ khám, hoặc bật ô xem thêm 14 nơi chỉ gia hạn nếu bạn đang tìm các bệnh viện lớn như Chợ Rẫy, 115, Đại học Y Dược.</p>
+        <button type="button" onclick="resetFiltersOnly()" class="px-5 py-2.5 rounded-xl bg-primary hover:bg-primary-dark text-white font-quicksand font-bold text-sm transition cursor-pointer">
+          Xem lại toàn bộ khu vực
+        </button>
+      </div>
+
+      <!-- Pagination / Load More -->
+      <div id="load-more-wrap" class="hidden mt-6 text-center">
+        <button type="button" id="load-more-btn" onclick="loadMoreResults()" class="px-6 py-3 rounded-2xl bg-white hover:bg-slate-50 border border-borderwarm text-slate-700 font-quicksand font-bold text-sm shadow-sm transition cursor-pointer">
+          Xem thêm cơ sở
+        </button>
+      </div>
+    </section>
+
+    <!-- Footer Source Citation -->
+    <footer class="mt-10 pt-5 border-t border-borderwarm text-center text-xs text-slate-500 space-y-1">
+      <p>Văn phòng chính: <strong>670 - 672 đường 3 tháng 2, Phường Diên Hồng, TP. Hồ Chí Minh</strong> · Đầu mối tiếp nhận: <strong>Lê Hoàng Quỳnh Trâm</strong> (Phòng Hành Chính Nhân Sự).</p>
+      <p>Dữ liệu trích từ <strong>Thông báo số 11384/TB-BHXH ngày 24/12/2026</strong> của Bảo hiểm xã hội TP. Hồ Chí Minh (danh sách Quý I/2027).</p>
+    </footer>
+  </main>
+
+  <!-- Sticky Bottom Compare Bar -->
+  <div id="compare-bar" class="sticky-compare-bar" aria-live="polite">
+    <div class="bg-slate-900 text-white rounded-2xl shadow-2xl px-4 py-3 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3">
+      <div class="min-w-0 flex-1">
+        <div class="text-[11px] font-semibold text-sky-300 mb-0.5">Đang ghim so sánh (<span id="compare-count">0</span>/3)</div>
+        <div id="compare-bar-names" class="text-xs sm:text-[13px] font-medium truncate"></div>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button type="button" onclick="clearCompare()" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold transition cursor-pointer">
+          Xóa
+        </button>
+        <button type="button" onclick="openCompareModal()" class="px-4 py-2 rounded-xl bg-primary hover:bg-primary-dark text-white font-quicksand font-bold text-xs sm:text-sm transition inline-flex items-center gap-1 cursor-pointer">
+          <span class="material-symbols-outlined text-[17px]">compare_arrows</span>
+          <span>So sánh ngay</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Compare Modal -->
+  <div id="compare-modal" class="modal-backdrop" onclick="if (event.target === this) closeModal('compare-modal')">
+    <div class="modal-sheet max-w-4xl p-5 sm:p-6">
+      <div class="flex items-center justify-between gap-3 mb-4">
+        <div>
+          <h2 class="font-quicksand font-bold text-lg sm:text-xl text-slate-900">So sánh nhanh nơi khám</h2>
+          <p class="text-xs sm:text-sm text-slate-500">Xem gọn quy mô, khu vực và giờ khám trước khi gửi đăng ký.</p>
+        </div>
+        <button type="button" onclick="closeModal('compare-modal')" aria-label="Đóng" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center shrink-0 cursor-pointer">
+          <span class="material-symbols-outlined text-[20px]">close</span>
+        </button>
+      </div>
+      <div id="compare-modal-body" class="compare-scroll"></div>
+    </div>
+  </div>
+
+  <!-- Copy Registration Message Modal -->
+  <div id="select-modal" class="modal-backdrop" onclick="if (event.target === this) closeModal('select-modal')">
+    <div class="modal-sheet max-w-lg p-5 sm:p-6">
+      <div class="flex items-start justify-between gap-3 mb-4">
+        <div>
+          <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-bold mb-2">
+            <span class="material-symbols-outlined text-[14px]">check_circle</span>
+            <span>Nhận đăng ký đổi mới</span>
+          </span>
+          <h2 id="select-modal-title" class="font-quicksand font-bold text-lg sm:text-xl text-slate-900 leading-snug"></h2>
+          <p id="select-modal-meta" class="text-xs sm:text-sm text-slate-500 mt-1"></p>
+        </div>
+        <button type="button" onclick="closeModal('select-modal')" aria-label="Đóng" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center shrink-0 cursor-pointer">
+          <span class="material-symbols-outlined text-[20px]">close</span>
+        </button>
+      </div>
+
+      <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 mb-4">
+        <div class="text-xs font-semibold text-slate-500 mb-2">Tin nhắn soạn sẵn gửi chị Quỳnh Trâm (Phòng Hành Chính Nhân Sự)</div>
+        <textarea id="registration-message" rows="4" readonly class="w-full rounded-xl border-slate-200 bg-white text-sm text-slate-800 leading-relaxed focus:border-primary focus:ring-primary/20"></textarea>
+      </div>
+
+      <div class="flex flex-col sm:flex-row gap-2.5 mb-4">
+        <button type="button" id="copy-registration-btn" onclick="copyRegistrationMessage()" class="flex-1 py-3 px-4 rounded-xl bg-primary hover:bg-primary-dark text-white font-quicksand font-bold text-sm inline-flex items-center justify-center gap-2 transition cursor-pointer">
+          <span class="material-symbols-outlined text-[19px]">content_copy</span>
+          <span>Copy tin nhắn gửi chị Quỳnh Trâm</span>
+        </button>
+        <a id="select-modal-maps" href="#" target="_blank" rel="noopener" class="py-3 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-quicksand font-bold text-sm inline-flex items-center justify-center gap-1.5 transition shrink-0">
+          <span class="material-symbols-outlined text-[18px]">map</span>
+          <span>Bản đồ</span>
+        </a>
+      </div>
+
+      <div class="rounded-xl bg-amber-50 border border-amber-200/80 p-3.5 text-xs text-amber-900 leading-relaxed">
+        <strong>Lưu ý trước khi gửi:</strong> Mở ứng dụng <strong>VssID</strong> hoặc <strong>VNeID</strong> kiểm tra nơi khám hiện tại trước. Nếu muốn giữ nguyên thì không cần nhắn. Hạn chót nhận đăng ký: <strong>trước 31/12/2026</strong> <em>(chậm nhất Thứ Tư, 30/12/2026)</em>.
+      </div>
+    </div>
+  </div>
+
+  <!-- Guide Modal -->
+  <div id="guide-modal" class="modal-backdrop" onclick="if (event.target === this) closeModal('guide-modal')">
+    <div class="modal-sheet max-w-lg p-5 sm:p-6">
+      <div class="flex items-center justify-between gap-3 mb-4">
+        <h2 class="font-quicksand font-bold text-lg sm:text-xl text-slate-900">Cách đổi nơi khám Bảo hiểm y tế</h2>
+        <button type="button" onclick="toggleGuideModal(false)" aria-label="Đóng" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center shrink-0 cursor-pointer">
+          <span class="material-symbols-outlined text-[20px]">close</span>
+        </button>
+      </div>
+
+      <ol class="space-y-3 text-sm text-slate-700 leading-relaxed mb-4">
+        <li class="flex gap-3 p-3.5 rounded-2xl bg-slate-50 border border-slate-100">
+          <span class="w-7 h-7 rounded-full bg-primary text-white font-bold text-xs flex items-center justify-center shrink-0">1</span>
+          <div><strong>Kiểm tra nơi đang đăng ký:</strong> Mở ứng dụng <strong>VssID</strong> (mục Thẻ bảo hiểm y tế) hoặc <strong>VNeID</strong> (Ví giấy tờ → Thẻ bảo hiểm y tế). Nếu thấy tiện và muốn giữ nguyên thì không cần đăng ký.</div>
+        </li>
+        <li class="flex gap-3 p-3.5 rounded-2xl bg-slate-50 border border-slate-100">
+          <span class="w-7 h-7 rounded-full bg-primary text-white font-bold text-xs flex items-center justify-center shrink-0">2</span>
+          <div><strong>Chọn nơi mới phù hợp:</strong> Nhập khu vực bạn ở hoặc chọn theo <strong>Quận / Huyện cũ</strong>, giờ khám cuối tuần hay ngoài giờ. Danh sách đã lọc sẵn những nơi không nhận đổi mới để tránh chọn nhầm.</div>
+        </li>
+        <li class="flex gap-3 p-3.5 rounded-2xl bg-slate-50 border border-slate-100">
+          <span class="w-7 h-7 rounded-full bg-primary text-white font-bold text-xs flex items-center justify-center shrink-0">3</span>
+          <div><strong>Gửi tin nhắn cho Phòng Hành Chính Nhân Sự:</strong> Bấm <strong>Chọn nơi này</strong> rồi copy tin nhắn có sẵn tên bệnh viện và mã 5 số gửi chị <strong>Lê Hoàng Quỳnh Trâm</strong> trước ngày <strong>31/12/2026</strong>.</div>
+        </li>
+      </ol>
+
+      <div class="rounded-2xl bg-red-50 border border-red-200/70 p-3.5 text-xs text-red-900 leading-relaxed mb-4">
+        <strong>Vì sao một số bệnh viện lớn chưa hiện mặc định?</strong><br />
+        Trong Quý I/2027, có <strong>14 cơ sở</strong> tạm ngưng nhận đăng ký mới hoặc đổi nơi khám cho nhân sự phổ thông (như <em>Chợ Rẫy, Đại học Y Dược, Nhân Dân 115, Tân Phú, Thủ Đức, Nguyễn Thị Thập, Nhi Đồng Thành phố, Becamex…</em>). Bạn vẫn có thể gõ tên hoặc bật ô xem thêm để kiểm tra.
+      </div>
+
+      <button type="button" onclick="toggleGuideModal(false)" class="w-full py-3 rounded-xl bg-primary hover:bg-primary-dark text-white font-quicksand font-bold text-sm transition cursor-pointer">
+        Đã hiểu, bắt đầu tìm nơi khám
+      </button>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast-msg" role="status" aria-live="polite"></div>
+
+  <script src="./data/kcb_q1_2027.js?v=20261226_v2"></script>
+  <script src="./app.js?v=20261226_v2"></script>
+</body>
+</html>

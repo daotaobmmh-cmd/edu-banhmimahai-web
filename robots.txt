@@ -44,7 +44,8 @@ Disallow: /
 User-agent: Scrapy
 Disallow: /
 
-# Chặn lập chỉ mục trang góp ý nội bộ và API
+# Chặn lập chỉ mục trang góp ý nội bộ, tra cứu KCB và API
 User-agent: *
 Disallow: /phan9/
+Disallow: /baohiem/
 Disallow: /api/
