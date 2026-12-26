@@ -29,7 +29,8 @@ import fitz  # PyMuPDF
 sys.stdout.reconfigure(encoding="utf-8")
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-DEFAULT_PDF = Path(r"C:\Users\admin\Downloads\11384- KCB Q1-2027- PL1.pdf")
+MASTER_PDF = Path(r"C:\Users\admin\Downloads\11384_24122026_BHYT_Ds KCB quý 1 năm 2027.pdf")
+DEFAULT_PDF = MASTER_PDF if MASTER_PDF.exists() else Path(r"C:\Users\admin\Downloads\11384- KCB Q1-2027- PL1.pdf")
 OUT_JSON = BASE_DIR / "baohiem" / "data" / "kcb_q1_2027.json"
 OUT_JS = BASE_DIR / "baohiem" / "data" / "kcb_q1_2027.js"
 
@@ -306,6 +307,7 @@ WORD_REPLACEMENTS = [
     ("xãLong", "xã Long"),
     ("xãPhước", "xã Phước"),
     ("xãHòa", "xã Hòa"),
+    ("xãHồ", "xã Hồ"),
     ("tếxã", "tế xã"),
     ("Haỉ", "Hải"),
     ("Haỉ", "Hải"),
@@ -372,10 +374,11 @@ def _reorder_displaced_tone_marks(text: str) -> str:
                     while ins < len(out) and unicodedata.category(out[ins]) == "Mn":
                         ins += 1
                     out.insert(ins, ch)
-                    # Remove accidental space right after this tone mark in original PDF (e.g. 'phươǹ g' -> 'phường')
+                    # Remove accidental space right after this tone mark in original PDF (e.g. 'phươǹ g' -> 'phường', 'Thăń g' -> 'Thắng')
                     if i + 1 < len(chars) and chars[i + 1] == " " and i + 2 < len(chars) and chars[i + 2].islower():
-                        # Check whether the trailing chars form a known suffix like 'g', 'h', 'c', 'm', 'n', 'p', 't'
-                        if prev_base_idx >= 0 and out[prev_base_idx].lower() in ("n", "g") and chars[i + 2] in ("g", "h"):
+                        # Compare against the pre-insert base character (ins <= prev_base_idx shifts index by +1)
+                        shifted_idx = prev_base_idx + (1 if ins <= prev_base_idx else 0)
+                        if out[shifted_idx].lower() in ("n", "g") and chars[i + 2] in ("g", "h"):
                             i += 1  # skip stray space
                     i += 1
                     continue
@@ -396,7 +399,9 @@ def _reorder_displaced_tone_marks(text: str) -> str:
         (r"\bvũ?n\s+g\b", "vũng"),
         (r"\bHoà?n\s+g\b", "Hoàng"),
         (r"\bhoà?n\s+g\b", "hoàng"),
-        (r"\bTrầ?n\s+P", "Trần P"),
+        (r"\bThắ?n\s+g\b", "Thắng"),
+        (r"\bthắ?n\s+g\b", "thắng"),
+        (r"\bTrần\s+P", "Trần P"),
     ]
     for pat, rep in syllable_fixes:
         result = re.sub(pat, rep, result)
@@ -404,10 +409,11 @@ def _reorder_displaced_tone_marks(text: str) -> str:
     result = re.sub(r"\bđườn\s+g\b", "đường", result, flags=re.I)
     result = re.sub(r"\bThàn\s+h\b", "Thành", result)
     result = re.sub(r"\bthàn\s+h\b", "thành", result)
+    result = re.sub(r"\bThắn\s+g\b", "Thắng", result)
     result = re.sub(r"\bVũn\s+g\b", "Vũng", result)
     result = re.sub(r"\bHoàn\s+g\b", "Hoàng", result)
     # Ensure space after 'xã'/'phường' before capitalized word if PDF glued them
-    result = re.sub(r"\b(xã|Xã|phường|Phường)([A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ])", r"\1 \2", result)
+    result = re.sub(r"(?<![A-Za-zÀ-ỹ])(xã|Xã|phường|Phường)(?=[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ])", r"\1 ", result)
     result = re.sub(r"\s*,\s*", ", ", result)
     result = re.sub(r"\s{2,}", " ", result).strip()
     return result
@@ -430,7 +436,7 @@ def fix_broken_vn(raw: Any) -> str:
             s = s.replace(bad, good)
     # Fix missing space after 'số'/'đường'/'tế'/'xã'/'phường' caused by broken PDF marks
     s = re.sub(r"\b(tế|Tế)(xã|Xã|phường|Phường)", r"\1 \2", s)
-    s = re.sub(r"\b(xã|Xã)(Phước|Long|Hòa|Bàu)", r"\1 \2", s)
+    s = re.sub(r"(?<![A-Za-zÀ-ỹ])(xã|Xã|phường|Phường)(?=[A-ZÀ-ỸĐ])", r"\1 ", s)
     s = re.sub(r"\b([Ss]ố)\s+", r"\1 ", s)
     s = re.sub(r"\s+,", ",", s)
     s = re.sub(r",\s*,", ",", s)
@@ -556,7 +562,9 @@ def evaluate_registration(reg_raw: str) -> tuple[bool, str, str]:
     lock_reason = ""
     age_note = ""
     if not eligible:
-        if "chỉ tiếp nhận" in s or "tiếp nhận viên chức" in s:
+        if "pouyuen" in s:
+            lock_reason = "Chỉ gia hạn thẻ cũ (đổi mới: chỉ người lao động Công ty TNHH Pouyuen Việt Nam)"
+        elif "chỉ tiếp nhận" in s or "tiếp nhận viên chức" in s:
             lock_reason = "Chỉ nhận viên chức / nhóm đặc thù"
         elif "trẻ em dưới 6 tuổi" in s or "học sinh dưới 15 tuổi" in s:
             lock_reason = "Chỉ nhận trẻ em dưới 6 tuổi & HS dưới 15 tuổi"
@@ -584,7 +592,6 @@ NEGATION_PATTERNS = (
     "nghỉ chủ nhật",
     "nghỉ thứ 7",
     "nghỉ thứ bảy",
-    "nghỉ lễ",
     "trừ chủ nhật",
     "trừ thứ 7",
     "trừ thứ bảy",
@@ -609,8 +616,36 @@ def parse_schedule(note: str) -> dict[str, Any]:
         note,
         flags=re.I,
     )
-    # Split into clauses without cutting across 'thứ 2 đến ...'
-    raw_clauses = re.split(r"[;\n]+|(?<!\d)\.(?!\d)", note_clean)
+    # Insert clause delimiters before major section headers so holiday-only negation never masks Sat/Sun!
+    note_clean = re.sub(
+        r"(?<!^)(?=\bThời\s*gian\s+(?:hoạt\s*động\s+)?(?:khám|làm\s*việc|trực|động\s+khám|kcb))",
+        "; ",
+        note_clean,
+        flags=re.I,
+    )
+    # Split inpatient/emergency/dialysis sub-sections away from outpatient day ranges (e.g. 79001, 77117, 79437)
+    note_clean = re.sub(
+        r"(?<!^)(?=\b(?:KCB\s+)?(?:Nội\s*trú\s+và\s+cấp\s*cứu|Cấp\s*cứu\s*24|điều\s*trị\s*ngoại\s*trú\s*\(\s*thận))",
+        "; ",
+        note_clean,
+        flags=re.I,
+    )
+    note_clean = re.sub(r"(?<!^)(?=\b[1-4]\.\s*(?:Khám|Thời\s*gian|Chủ\s*nhật|Các\s*ngày))", "; ", note_clean, flags=re.I)
+    note_clean = re.sub(r"\s*\*\s*", "; ", note_clean)
+    # Do NOT split "Thứ 2 đến Chủ Nhật:" or "Thứ 2 đến Thứ 7:" or "thứ 7 và ngày nghỉ lễ" in half!
+    def _split_day_header(m: re.Match[str]) -> str:
+        if m.group(1):
+            return m.group(0)
+        return "; " + m.group(2)
+
+    note_clean = re.sub(
+        r"((?:đến|tới|và|,)\s+)?((?:Chủ\s*nhật|Thứ\s*(?:7|bảy)|Các\s*ngày\s*nghỉ\s*lễ|Ngày\s*nghỉ,\s*ngày\s*lễ)[^:;.]{0,25}:)",
+        _split_day_header,
+        note_clean,
+        flags=re.I,
+    )
+    # Split into clauses (handle sentences ending in times like "16 giờ 30. Chủ nhật ...")
+    raw_clauses = re.split(r"[;\n]+|\.\s+(?=[A-ZÀ-ỸĐ])|(?<!\d)\.(?!\d)", note_clean)
     clauses = [c.strip() for c in raw_clauses if c.strip()]
 
     sat = False
@@ -625,13 +660,38 @@ def parse_schedule(note: str) -> dict[str, Any]:
     def has_time_indicator(cl: str) -> bool:
         return bool(re.search(r"\d{1,2}\s*(?:h|g|giờ|:)\s*\d{0,2}|24\s*[/h]", cl, flags=re.I))
 
+    def is_holiday_only_negation(cl_l: str) -> bool:
+        return (
+            ("ngày nghỉ" in cl_l or "ngày lễ" in cl_l or "nghỉ lễ" in cl_l or "tết" in cl_l)
+            and "chủ nhật" not in cl_l
+            and not re.search(r"\bcn\b", cl_l)
+            and not re.search(r"thứ\s*(?:7|bảy)|\bt7\b", cl_l)
+        )
+
     for cl in clauses:
         cl_l = cl.lower()
         if is_negative_clause(cl_l):
+            # Holiday-only closures do not affect Saturday/Sunday opening hours
             continue
 
-        # 24/7 or 24/24
-        if re.search(r"24\s*(?:h00)?\s*/\s*24|24\s*/\s*7|24g\s*/\s*24", cl_l):
+        # Special phrasing: "ngày nghỉ, ngày lễ: tăng cường khám ... sáng từ 7g tới 11g30" (77001 BV ĐK Vũng Tàu)
+        if "tăng cường khám" in cl_l and ("ngày nghỉ" in cl_l or "ngày lễ" in cl_l):
+            sat = True
+            sun = True
+
+        # Positive weekend+holiday hours (e.g. "Thời gian KCB ngày nghỉ, ngày lễ[, Tết]: từ 7h đến 20h")
+        # Excludes "không trùng ngày Chủ nhật" (74147), "cấp cứu" only, and holiday-only "nghỉ lễ"
+        if (
+            re.search(r"ngày\s*nghỉ\s*,\s*ngày\s*lễ", cl_l)
+            and has_time_indicator(cl_l)
+            and "không trùng ngày chủ nhật" not in cl_l
+            and "cấp cứu" not in cl_l
+        ):
+            sat = True
+            sun = True
+
+        # 24/7 or 24/24 (also catch "24 giờ/ngày" on 74041, 74043)
+        if re.search(r"24\s*(?:h00)?\s*/\s*24|24\s*/\s*7|24g\s*/\s*24|24\s*giờ\s*/\s*ngày", cl_l):
             if "thời gian làm việc hàng ngày" in cl_l or "làm việc hàng ngày" in cl_l:
                 is_247 = True
                 after_hours = True
@@ -642,28 +702,31 @@ def parse_schedule(note: str) -> dict[str, Any]:
                 is_247 = True
                 after_hours = True
 
+        # Do NOT infer regular outpatient Sat/Sun from emergency, inpatient, or dialysis-only clauses (77117, 79437)
+        is_non_outpatient = bool(re.search(r"(nội\s*trú|cấp\s*cứu|thận\s*nhân\s*tạo|trực\s+)", cl_l))
+
         # Full week range (Monday -> Sunday) implies BOTH Saturday & Sunday!
         if re.search(
-            r"thứ\s*(?:2|hai)\s*đến\s*(?:thứ\s*)?(?:chủ\s*nhật|cn)|"
+            r"thứ\s*(?:2|hai)\s*(?:đến|\-|–|tới)\s*(?:thứ\s*)?(?:chủ\s*nhật|cn)|"
             r"cả\s*tuần|"
             r"hàng\s*ngày|"
             r"tất\s*cả\s*các\s*ngày",
             cl_l,
         ):
-            if "sắp xếp" not in cl_l and "phân công" not in cl_l:
+            if "sắp xếp" not in cl_l and "phân công" not in cl_l and not is_non_outpatient:
                 sat = True
                 sun = True
 
         # Saturday
         if re.search(
-            r"thứ\s*(?:2|hai)\s*đến\s*(?:thứ\s*)?(?:7|bảy)|"
+            r"thứ\s*(?:2|hai)\s*(?:đến|\-|–|tới)\s*(?:thứ\s*)?(?:7|bảy)|"
             r"thứ\s*(?:7|bảy)|"
             r"\bt7\s*[:\-0-2]|"
             r"\bt70[6789]|"
             r"cuối\s*tuần",
             cl_l,
         ):
-            if "sắp xếp" not in cl_l and "phân công" not in cl_l:
+            if "sắp xếp" not in cl_l and "phân công" not in cl_l and not is_non_outpatient:
                 sat = True
 
         # Sunday
@@ -674,7 +737,12 @@ def parse_schedule(note: str) -> dict[str, Any]:
             r"\bcn0[6789]",
             cl_l,
         ):
-            if "sắp xếp" not in cl_l and "phân công" not in cl_l:
+            if (
+                "sắp xếp" not in cl_l
+                and "phân công" not in cl_l
+                and "không trùng ngày chủ nhật" not in cl_l
+                and not is_non_outpatient
+            ):
                 sun = True
 
         # Special compact format like "T20700-1700; T70700-1700"
@@ -687,23 +755,24 @@ def parse_schedule(note: str) -> dict[str, Any]:
         ):
             after_hours = True
 
-        # After hours: explicit evening hours OR 'ngoài giờ' with concrete time (not just generic "theo lịch sắp xếp")
-        if ("ngoài giờ" in cl_l and has_time_indicator(cl_l)) or TIME_RANGE_AFTER_HOURS_RE.search(cl_l):
-            # Avoid false positive on "từ 17h00" ending regular hours
-            if re.search(r"17\s*(?:h|g|giờ|:)\s*(?:30|45)|(?:18|19|20|21|22)\s*(?:h|g|giờ|:)", cl_l):
-                after_hours = True
-            elif "ngoài giờ" in cl_l and has_time_indicator(cl_l):
-                after_hours = True
+        # After hours: require actual evening/early-morning hours (not Sunday 7h00-17h00 like 77154)
+        if TIME_RANGE_AFTER_HOURS_RE.search(cl_l) and re.search(
+            r"17\s*(?:h|g|giờ|:)\s*(?:30|45)|(?:18|19|20|21|22)\s*(?:h|g|giờ|:)", cl_l
+        ):
+            after_hours = True
+        elif re.search(r"\b(?:0?5|0?6)\s*(?:h|g|giờ|:)\s*(?:00|30)\b", cl_l) and "ngoài giờ" in cl_l:
+            after_hours = True
 
     # Double-check explicit global negation for Sunday ("Chủ nhật: Không", "Chủ nhật nghỉ", "Không KCB chủ nhật")
     note_l = note.lower()
     if re.search(r"chủ\s*nhật\s*(?:và\s*(?:các\s*)?ngày\s*(?:nghỉ\s*)?lễ[^.:;\n]{0,20})?[:\-]?\s*(?:cơ\s*sở\s*)?(?:không\s*(?:thực\s*hiện|khám|làm\s*việc)|nghỉ)", note_l):
-        # Only revoke sun if there isn't a separate explicit positive Sunday opening time
-        if not re.search(r"chủ\s*nhật\s*[:\-]?\s*(?:sáng|chiều|từ)?\s*\d{1,2}\s*(?:h|g|giờ|:)", note_l):
+        if not re.search(r"chủ\s*nhật\s*[:\-]?\s*(?:sáng|chiều|từ|khám)?\s*\d{1,2}\s*(?:h|g|giờ|:)", note_l):
             sun = False
     if re.search(r"không\s*(?:thực\s*hiện|khám|làm\s*việc)[^.;\n]{0,35}(?:chủ\s*nhật|\bcn\b)", note_l):
-        if not re.search(r"chủ\s*nhật\s*[:\-]?\s*(?:sáng|chiều|từ)?\s*\d{1,2}\s*(?:h|g|giờ|:)", note_l):
+        if not re.search(r"chủ\s*nhật\s*[:\-]?\s*(?:sáng|chiều|từ|khám)?\s*\d{1,2}\s*(?:h|g|giờ|:)", note_l):
             sun = False
+    if "không trùng ngày chủ nhật" in note_l:
+        sun = False
 
     labels = []
     if is_247:
@@ -775,17 +844,79 @@ def resolve_ward_full(ward: str, name: str, address: str) -> str:
     f_ward = fold_vn(ward)
     if f_ward == "con dao" or re.search(rf"dac\s*khu\s+{re.escape(f_ward)}\b", f_src):
         return f"Đặc khu {ward}"
-    if re.search(rf"\bxa\s+{re.escape(f_ward)}\b", f_src):
-        return f"Xã {ward}"
+    # TP.HCM has no Xã Tân Tạo after 2025 reorganization (Pouyuen 79425 raw PDF kept legacy label)
+    if f_ward == "tan tao":
+        return f"Phường {ward}"
+    # Check 'phuong' BEFORE 'xa' and avoid matching 'Cư xá Bình Thới' (79594)!
     if re.search(rf"(?:\bphuong|\bp\.)\s*{re.escape(f_ward)}\b", f_src):
         return f"Phường {ward}"
+    if re.search(rf"(?<!cu\s)\bxa\s+{re.escape(f_ward)}\b", f_src):
+        return f"Xã {ward}"
     if f_ward in COMMUNE_FALLBACK:
         return f"Xã {ward}"
     return f"Phường {ward}"
 
 
-def build_display_name(official_name: str) -> str:
+EXPLICIT_DISPLAY_NAMES: dict[str, str] = {
+    # All 6 Phước An branches made 100% distinct
+    "79060": "Phòng khám đa khoa Phước An (Chi nhánh 1)",
+    "79457": "Phòng khám đa khoa Phước An (Chi nhánh 2)",
+    "79497": "Phòng khám đa khoa Phước An (Chi nhánh 3)",
+    "79065": "Phòng khám đa khoa Phước An (Chi nhánh 5)",
+    "79066": "Phòng khám đa khoa Phước An (Chi nhánh 6)",
+    "79830": "Phòng khám đa khoa Phước An (Chi nhánh 7)",
+    # Forensic-verified clean names (ZERO truncation, ZERO corporate noise)
+    "74113": "Trạm Y tế xã Thanh An",
+    "74168": "Phòng khám đa khoa Vũ Cao",
+    "74208": "Phòng khám đa khoa Sài Gòn An Tây",
+    "74209": "Phòng khám đa khoa An Phước - Sài Gòn II",
+    "74215": "Phòng khám đa khoa PF4 - Bệnh viện quốc tế Perfect (Chi nhánh 4)",
+    "74226": "Phòng khám đa khoa Phúc An Sài Gòn (Chi nhánh 3)",
+    "74250": "Phòng khám đa khoa Bệnh viện quốc tế Perfect (Chi nhánh 2)",
+    "77116": "Phòng khám đa khoa Vạn Thành Sài Gòn",
+    "77133": "Phòng khám đa khoa Medic Sài Gòn 3",
+    "77150": "Phòng khám đa khoa Medic Sài Gòn 5",
+    "79002": "Phòng khám đa khoa Kỳ Hòa",
+    "79004": "Bệnh viện đa khoa Tân Định - Cơ sở 2 (Phòng khám đa khoa)",
+    "79046": "Phòng khám đa khoa Lê Minh Xuân",
+    "79068": "Phòng khám đa khoa Y khoa quốc tế Thiện Phúc",
+    "79070": "Phòng khám đa khoa An Phúc",
+    "79425": "Phòng khám đa khoa Công ty Pouyuen Việt Nam",
+    "79459": "Phòng khám đa khoa AMVVACCINE",
+    "79465": "Phòng khám đa khoa Bệnh viện Thánh Mẫu",
+    "79469": "Phòng khám đa khoa Hoàng Khang",
+    "79483": "Phòng khám đa khoa Thành Công",
+    "79485": "Phòng khám đa khoa Hoàn Hảo (Chi nhánh 1)",
+    "79490": "Phòng khám đa khoa Đại Phước",
+    "79512": "Phòng khám đa khoa Nam Sài Gòn",
+    "79514": "Phòng khám đa khoa Khu công nghiệp Tân Tạo",
+    "79522": "Phòng khám đa khoa CHAC 2",
+    "79529": "Phòng khám đa khoa Hưng Dũng",
+    "79536": "Phòng khám đa khoa Trung tâm Y khoa Hợp Nhân (Chi nhánh 1)",
+    "79578": "Phòng khám đa khoa An Nhiên (Chi nhánh 1)",
+    "79632": "Phòng khám đa khoa Nhân Việt",
+    "79643": "Bệnh viện Đa khoa Quốc tế Hoàn Mỹ Thủ Đức",
+    "79668": "Phòng khám đa khoa Phú Đức",
+    "79706": "Phòng khám đa khoa Sim Medical Center",
+    "79712": "Phòng khám đa khoa Loukas",
+    "79721": "Phòng khám đa khoa Phước Lộc",
+    "79723": "Bệnh viện đa khoa Hồng Đức II",
+    "79739": "Phòng khám đa khoa Phúc Tâm An",
+    "79745": "Phòng khám đa khoa VH Care",
+    "79763": "Phòng khám đa khoa Tâm Anh Quận 7",
+    "79766": "Phòng khám đa khoa KTC Sài Gòn - Hưng Long",
+    "79787": "Phòng khám đa khoa Ngọc Minh",
+    "79796": "Phòng khám đa khoa Trung tâm Y khoa Sài Gòn",
+    "79797": "Phòng khám đa khoa Bắc Mỹ",
+    "79997": "Phòng khám đa khoa Hạnh Phúc",
+}
+
+
+def build_display_name(official_name: str, code: str = "") -> str:
     """Produce a clean, human-readable facility name free of cryptic acronyms & legal wrappers."""
+    if code in EXPLICIT_DISPLAY_NAMES:
+        return EXPLICIT_DISPLAY_NAMES[code]
+
     s = unicodedata.normalize("NFC", official_name).strip()
 
     # Expand cryptic medical/admin acronyms
@@ -809,17 +940,22 @@ def build_display_name(official_name: str) -> str:
 
     # Known noisy corporate wrapper simplifications (keeps brand crystal clear)
     exact_cleanup = [
-        (r"^Phòng khám đa khoa\s*\(thuộc\s+CN\s+Cty\s+CP\s+ĐT\s+Khang\s+Minh\s*-\s*Trung tâm Y khoa\s+Kỳ Hòa\)$", "Phòng khám đa khoa Kỳ Hòa"),
-        (r"^Phòng khám đa khoa\s*\(thuộc\s+CTy\s+TNHH\s+MTV\s+Phòng khám đa khoa\s+An Phúc\)$", "Phòng khám đa khoa An Phúc"),
-        (r"^Phòng khám đa khoa\s*\(thuộc\s+chi nhánh\s+Công ty\s+TNHH\s+Phòng khám đa khoa\s+Hạnh Phúc\)$", "Phòng khám đa khoa Hạnh Phúc"),
-        (r"^Bệnh viện đa khoa Tân Định\s*-\s*Cơ sở 2\s*\(Phòng khám đa khoa\)$", "Bệnh viện đa khoa Tân Định (Cơ sở 2)"),
         (r"^Bệnh viện đa khoa Chánh Hưng\s*-\s*cơ sở 2\s*\(Phòng khám đa khoa\)$", "Bệnh viện đa khoa Chánh Hưng (Cơ sở 2)"),
     ]
     for pat, rep in exact_cleanup:
         if re.match(pat, s, flags=re.I):
             return rep
 
-    # Expand remaining corporate abbreviations in case kept in fallback
+    def is_safe_head(head: str) -> bool:
+        hl = head.lower().strip()
+        if hl in ("phòng khám đa khoa", "phòng khám", "bệnh viện đa khoa", "bệnh viện", "trạm y tế"):
+            return False
+        if re.search(r"\b(thuộc|trực)\b", hl):
+            return False
+        if re.search(r"(chi nhánh|cn)\s*[\divx]+$", hl):
+            return False
+        return len(hl) >= 14
+
     def expand_corp(txt: str) -> str:
         t = txt
         t = re.sub(r"\bCTy\b|\bCty\b|\bCTCP\b", lambda m: "Công ty Cổ phần" if m.group(0).upper() == "CTCP" else "Công ty", t)
@@ -830,16 +966,15 @@ def build_display_name(official_name: str) -> str:
         t = re.sub(r"\bTM\b", "Thương mại", t)
         t = re.sub(r"\bDV\b", "Dịch vụ", t)
         t = re.sub(r"\bMTV\b", "một thành viên", t)
+        t = re.sub(r"\bnhi nhánh\b", "chi nhánh", t, flags=re.I)
         return re.sub(r"\s{2,}", " ", t).strip()
 
-    # Try simplifying "Bệnh viện X thuộc Công ty ..." -> "Bệnh viện X"
     m_bv = re.match(r"^(Bệnh viện[^()]{4,80}?)\s+thuộc\s+(?:chi nhánh\s+)?(?:Công ty|CTy|Cty|CTCP)\b.*$", s, flags=re.I)
     if m_bv:
         cand = m_bv.group(1).strip(" ,.-–")
-        if len(cand) >= 12:
+        if is_safe_head(cand):
             return re.sub(r"\s{2,}", " ", cand)
 
-    # Try simplifying "Phòng khám đa khoa (thuộc ... Phòng khám đa khoa X)" or "thuộc Công ty TNHH Phòng khám đa khoa X" -> "Phòng khám đa khoa X"
     m_pk_dup = re.search(
         r"Phòng khám đa khoa\s*(?:\([^)]*|\s+thuộc\s+)(?:Phòng khám đa khoa|Trung tâm Y khoa|Phòng khám)\s+([^)]+?)(?:\)|$)",
         s,
@@ -851,37 +986,31 @@ def build_display_name(official_name: str) -> str:
         if len(brand) >= 3 and not re.match(r"^(?:TNHH|Cổ phần|CP|MTV|DV|TM)\b", brand, flags=re.I):
             return re.sub(r"\s{2,}", " ", f"Phòng khám đa khoa {brand}")
 
-    # General pattern: strip "(thuộc ...)" trailing legal text if preceding name already has a brand name
     m_paren = re.match(r"^([^()]{12,}?)\s*\(thuộc\s+[^)]+\)\s*$", s, flags=re.I)
     if m_paren:
         head = m_paren.group(1).strip(" ,.-–")
-        if head.lower() not in ("phòng khám đa khoa", "phòng khám", "bệnh viện đa khoa", "bệnh viện"):
+        if is_safe_head(head):
             return head
 
-    # Clean trailing "thuộc Công ty ..." if preceding name already identifies the clinic uniquely
     m_thuoc = re.match(r"^([^()]{12,}?)\s*[-–]?\s*thuộc\s+(?:chi nhánh\s+)?(?:Công ty|CTy|Cty|CTCP|CN)\b.*$", s, flags=re.I)
     if m_thuoc:
         head = m_thuoc.group(1).strip(" ,.-–")
-        if head.lower() not in ("phòng khám đa khoa", "phòng khám", "bệnh viện đa khoa", "bệnh viện"):
+        if is_safe_head(head):
             return head
 
-    # Clean "Phòng khám đa khoa (thuộc ... - Brand)" -> keep Brand if clear
     m_dash = re.match(r"^Phòng khám đa khoa\s*\(thuộc\s+[^)]*?[-–]\s*(?:Trung tâm Y khoa|Phòng khám đa khoa|Y khoa)?\s*([^)-]{3,40})\)\s*$", s, flags=re.I)
     if m_dash:
         brand = m_dash.group(1).strip(" ,.-–")
         if not re.match(r"^(?:TNHH|CP|Cổ phần|Chi nhánh|CN\s|CTy|Cty|Công ty)", brand, flags=re.I):
             return f"Phòng khám đa khoa {brand}"
 
-    # Clean trailing "- Công ty ..." legal duplicate suffix (e.g. Phúc Gia Khang 1, Khánh Tâm)
     m_dash_corp = re.match(r"^([^()]{12,}?)\s*[-–]\s*(?:Công ty|CTy|Cty|CTCP)\b.*$", s, flags=re.I)
     if m_dash_corp:
         head = m_dash_corp.group(1).strip(" ,.-–")
-        if head.lower() not in ("phòng khám đa khoa", "phòng khám", "bệnh viện đa khoa", "bệnh viện"):
+        if is_safe_head(head):
             return re.sub(r"\s{2,}", " ", head)
 
-    # Fallback: expand corporate shorthand so no cryptic acronym remains
     s = expand_corp(s)
-    # Remove accidental empty double spaces or stray trailing punctuation
     s = re.sub(r"\s*\(\s*\)\s*", " ", s)
     s = re.sub(r"\s{2,}", " ", s).strip(" ,.-–")
     return s
@@ -893,6 +1022,10 @@ def clean_address(address: str, ward_full: str) -> str:
     s = re.sub(r"[\s,;:]+$", "", s).strip()
 
     # Expand shorthand road/ward/quarter abbreviations
+    s = re.sub(r"\bCX\.?\s+", "Cư xá ", s)
+    s = re.sub(r"\bTP\s+Thủ\s+Đức\b", "TP. Thủ Đức", s)
+    s = re.sub(r"\bPhường\s+rạch\s+Dừa\b", "Phường Rạch Dừa", s)
+    s = re.sub(r"\bXã\s+Tân\s+Tạo,\s*Huyện\s+Bình\s+Chánh\b", "Phường Tân Tạo", s, flags=re.I)
     s = re.sub(r"\bĐs\.?\s*", "Đường số ", s, flags=re.I)
     s = re.sub(r"\bKP\.?\s*", "Khu phố ", s, flags=re.I)
     s = re.sub(r"\bQL\.?\s*(\d+)", r"Quốc lộ \1", s, flags=re.I)
@@ -901,26 +1034,36 @@ def clean_address(address: str, ward_full: str) -> str:
     s = re.sub(r"\bDT\.?\s*(\d+)", r"Đường tỉnh \1", s, flags=re.I)
     s = re.sub(r"(?<![A-Za-zÀ-ỹ])P\.\s*", "Phường ", s)
 
-    # Fix known truncated addresses
+    # Fix known truncated addresses (compare bare ward name so 79425 'Xã Tân Tạo' doesn't duplicate 'Phường Tân Tạo')
+    bare_ward = re.sub(r"^(?:Phường|Xã|Đặc\s*khu)\s+", "", ward_full, flags=re.I)
     if not re.search(r"(hồ\s*chí\s*minh|tphcm|tp\.?\s*hcm)", s, flags=re.I):
-        if fold_vn(ward_full) not in fold_vn(s):
+        if fold_vn(bare_ward) not in fold_vn(s):
             s = f"{s}, {ward_full}"
         s = f"{s}, TP. Hồ Chí Minh"
     else:
-        # Standardize city suffix to ", TP. Hồ Chí Minh"
+        # Standardize city suffix to ", TP. Hồ Chí Minh" (also catches bare ", Hồ Chí Minh" like 74104)
         s = re.sub(
-            r",?\s*(?:Thành\s*[Pp]hố\.?\s*Hồ\s*Chí\s*Minh|TP\.?\s*Hồ\s*Chí\s*Minh|Tp\.?\s*Hồ\s*Chí\s*Minh|TP\.?\s*HCM|TPHCM|Tp\.?\s*HCM|Việt\s*Nam)\.?$",
+            r",?\s*(?:Thành\s*[Pp]hố\.?\s*Hồ\s*Chí\s*Minh|TP\.?\s*Hồ\s*Chí\s*Minh|Tp\.?\s*Hồ\s*Chí\s*Minh|TP\.?\s*HCM|TPHCM|Tp\.?\s*HCM|Hồ\s*Chí\s*Minh|Việt\s*Nam)\.?$",
             ", TP. Hồ Chí Minh",
             s,
             flags=re.I,
         )
         s = re.sub(r",?\s*Việt\s*Nam\.?$", "", s, flags=re.I)
 
+    # Fix duplicate "Đường Đường tỉnh" (23 BD rows where raw had "Đường ĐT...")
+    s = re.sub(r"\b[Đđ]ường\s+Đường\s+tỉnh\b", "Đường tỉnh", s)
+    # Fix repeated truncated commune "Xã Nhuận, Xã Nhuận Đức" (79337, 79339)
+    s = re.sub(r",?\s*[Xx]ã\s+Nhuận,\s*Xã\s+Nhuận\s+Đức", ", Xã Nhuận Đức", s)
+    # Fix raw PDF typos in TP.HCM street/ward casing (79463)
+    s = s.replace("Thống Nhât", "Thống Nhất")
+    s = re.sub(r"\bPhường\s+Gò\s+vấp\b", "Phường Gò Vấp", s)
     # Insert comma before Phường / Xã / Đặc khu when missing (case-insensitive)
     s = re.sub(r"(?<=[A-Za-zÀ-ỹ0-9])\s+(?=(?:phường|xã|đặc khu)\s)", ", ", s, flags=re.I)
     # Remove duplicate ", ," and fix spacing around commas
     s = re.sub(r"\s*,\s*", ", ", s)
     s = re.sub(r"(?:,\s*){2,}", ", ", s)
+    # Clean stray trailing dashes/dots before ", TP. Hồ Chí Minh" (74109, 79060, 79061, 79652, 79655, 79729)
+    s = re.sub(r"[\s\-–.,]+,\s*TP\.\s*Hồ\s*Chí\s*Minh", ", TP. Hồ Chí Minh", s)
     # Clean stray "TP.," or "Tp." right before ", TP. Hồ Chí Minh"
     s = re.sub(r",?\s*TP\.?\s*,?\s*TP\. Hồ Chí Minh", ", TP. Hồ Chí Minh", s, flags=re.I)
     # Clean stray duplicate "Thành phố Hồ Chí Minh" inside string
@@ -932,24 +1075,33 @@ def clean_address(address: str, ward_full: str) -> str:
 
 def _compact_times(text: str) -> str:
     s = text
-    # Fix typo "11h giờ 30 phút" -> "11h30"
+    # Fix typo "13g30g" / "13 giời 30 phút" / "11h giờ 30 phút"
+    s = re.sub(r"\b(\d{1,2})\s*g\s*(\d{2})\s*g\b", r"\1h\2", s, flags=re.I)
+    s = re.sub(r"\b(\d{1,2})\s*giời\s*(\d{2})(?:\s*phút)?\b", r"\1h\2", s, flags=re.I)
     s = re.sub(r"\b(\d{1,2})\s*h\s*giờ\s*(\d{2})(?:\s*phút)?\b", r"\1h\2", s, flags=re.I)
     # Fix "7 giờ 16 giờ 30" -> "7h00 đến 16h30"
     s = re.sub(r"\b0?(\d{1,2})\s*giờ\s+0?(\d{1,2})\s*giờ\s*(\d{2})\b", r"\1h00 đến \2h\3", s, flags=re.I)
-    # "07 giờ 00 phút" / "7 giờ 00" -> "7h00"; keep trailing space intact!
+    # "07 giờ 00 phút" / "7g30" / "7 giờ 00" -> "7h00"
     s = re.sub(r"\b0?(\d{1,2})\s*(?:giờ|g|h)\s*(\d{2})(?:\s*phút)?\b", r"\1h\2", s, flags=re.I)
     # Standalone "7 giờ" -> "7h00"
     s = re.sub(r"\b0?(\d{1,2})\s*giờ\b", r"\1h00", s, flags=re.I)
+    # Standalone "7g" or "17g" in schedule text -> "7h00" / "17h00"
+    s = re.sub(r"\b0?(\d{1,2})g(?![a-zà-ỹ\d])", r"\1h00", s, flags=re.I)
     # Standalone "7h" or "20h" (not followed by digits) -> "7h00" / "20h00"
     s = re.sub(r"\b0?(\d{1,2})h(?![\d/])", r"\1h00", s)
-    # "24h00/24h00" or "24h/24h" -> "24/24"
+    # "24h00/24h00" or "24h/24h" or "24 giờ/ngày" -> "24/24"
     s = re.sub(r"\b24\s*(?:h00|h|g00|g)?\s*/\s*24\s*(?:h00|h|g00|g)?\b", "24/24", s, flags=re.I)
+    s = re.sub(r"\b24\s*(?:h00|giờ|h|g00|g)\s*/\s*ngày\b", "24/24", s, flags=re.I)
     # "07h00" -> "7h00"
     s = re.sub(r"\b0([0-9])h(\d{2})\b", r"\1h\2", s)
     # Missing "đến" between two times e.g. "7h00 16h30"
     s = re.sub(r"\b(\d{1,2}h\d{2})\s+(\d{1,2}h\d{2})\b", r"\1 đến \2", s)
-    # Ensure space after a timestamp glued to a letter (e.g. "16h30Khám", "7h30đến")
+    # Fix "17h30- đến" -> "17h30 đến"
+    s = re.sub(r"(\d{1,2}h\d{2})\s*[-–]\s*đến\b", r"\1 đến", s, flags=re.I)
+    # Ensure space after a timestamp or 24/24 glued to a letter (e.g. "16h30Khám", "24/24các", "24/24Thời")
     s = re.sub(r"(\d{1,2}h\d{2})(?=[A-Za-zÀ-ỹ])", r"\1 ", s)
+    s = re.sub(r"(24/24)(?=[A-ZÀ-ỸĐ])", r"\1. ", s)
+    s = re.sub(r"(24/24)(?=[a-zà-ỹ])", r"\1 ", s)
     # Insert ". " between timestamp and new capitalized clause like "16h30 Khám" / "21h00 Nội"
     s = re.sub(r"(\d{1,2}h\d{2})\s+(?=(?:Khám|Nội|Ngoài|Chủ|Thứ\s+7|Cấp)\b)", r"\1. ", s)
     # Tighten "7h00 - 11h30" -> "7h00–11h30"
@@ -1002,10 +1154,31 @@ def build_schedule_clean(note: str) -> str:
     )
     s = re.sub(r"đảm\s*bảo\s*thời\s*gian\s*làm\s*việc\s*theo\s*quy\s*định", "", s, flags=re.I)
 
-    # Known typos
+    # Known PDF typos
     s = re.sub(r"\bdến\b", "đến", s, flags=re.I)
+    s = re.sub(r"\bđền\s+(?=\d{1,2}\s*(?:giờ|h|g))", "đến ", s, flags=re.I)
+    s = re.sub(r"\bChủ\s+Nhât\b", "Chủ Nhật", s)
+    s = re.sub(r":\s*ừ\s+thứ\b", ": Từ thứ", s, flags=re.I)
+    s = re.sub(r"\bThứ\s+2\s+đến\s+thứ\s+6\s*\+\s*Thời\s*gian\s*KCB\s*làm\s*việc\s*trong\s*giờ\s*hành\s*chính\s*:", "Thứ 2 đến thứ 6. Giờ hành chính:", s, flags=re.I)
+    s = re.sub(r"\bThứ\s+2\s+đến\s+thứ\s+6\s+hành\s*chính:", "Thứ 2 đến thứ 6. Giờ hành chính:", s, flags=re.I)
+    s = re.sub(r"\bThứ\s+2\s+đến\s+thứ\s+6\s+từ\s+Sáng\s+từ\b", "Thứ 2 đến thứ 6: Sáng từ", s, flags=re.I)
+    s = re.sub(r"\bThứ\s+2\s+Thứ\s+6:", "Thứ 2 - Thứ 6:", s, flags=re.I)
+    s = re.sub(r"\bNghỉ\s+theo\s+luật\s+lao\s+động\b", "Nghỉ", s, flags=re.I)
     s = re.sub(r"\bhành\s*chánh\b", "hành chính", s, flags=re.I)
+    s = re.sub(r"\bThơì\b", "Thời", s)
+    s = re.sub(r"\bthơì\b", "thời", s)
+    s = re.sub(r"\bThới gian\b", "Thời gian", s)
+    s = re.sub(r"\bthới gian\b", "thời gian", s)
+    s = re.sub(r"\bhàn\s+g\s+ngaỳ\b", "hàng ngày", s, flags=re.I)
+    s = re.sub(r"\bngaỳ\b", "ngày", s, flags=re.I)
+    s = re.sub(r"\bgiời\b", "giờ", s, flags=re.I)
+    s = re.sub(r"\bhoạt\s*đông\b", "hoạt động", s, flags=re.I)
+    s = re.sub(r"\bThời gian động khám\b", "Thời gian hoạt động khám", s, flags=re.I)
+    s = re.sub(r"\bnhi\s+nhánh\b", "chi nhánh", s, flags=re.I)
+    s = s.replace('"', "").replace("*", " ")
 
+    # Clean "Cơ sở KCB" BEFORE replacing standalone KCB -> Khám bệnh
+    s = re.sub(r"\b([Cc]ơ\s*sở)\s+KCB\b", r"\1", s)
     # Remove bureaucratic prefixes & replace KCB jargon (including glued KCBthứ!)
     s = re.sub(r"\bKCB(?=[a-zà-ỹ])", "Khám bệnh ", s, flags=re.I)
     s = re.sub(r"\bKCB\s*BHYT\b", "Khám bảo hiểm y tế", s, flags=re.I)
@@ -1014,6 +1187,9 @@ def build_schedule_clean(note: str) -> str:
     s = re.sub(r"\bKCB\b", "Khám bệnh", s, flags=re.I)
     s = re.sub(r"\bthứ\s+CN\b", "Chủ nhật", s, flags=re.I)
     s = re.sub(r"\bkhám\s*bệnh,?\s*chữa\s*bệnh\b", "khám bệnh", s, flags=re.I)
+    s = re.sub(r"(\b[1-4]\.\s*)khám\s+bệnh\b", r"\1Khám bệnh", s)
+    s = re.sub(r"(thứ\s+sáu)\s+(Thời\s*gian\s+Khám\s*bệnh\s+ngày\s+nghỉ)", r"\1. \2", s, flags=re.I)
+    s = re.sub(r"(\d{1,2}h\d{2})\s+(Thời\s*gian\s+hoạt\s*động)", r"\1. \2", s, flags=re.I)
     s = re.sub(r"\bT[2-7]\d{4}-\d{4}\b;?\s*", "", s, flags=re.I)
     s = re.sub(r"\bCN\d{4}-\d{4}\b;?\s*", "", s, flags=re.I)
     s = re.sub(r"\bthông\s*tư\s*[^.;]*", "", s, flags=re.I)
@@ -1024,15 +1200,26 @@ def build_schedule_clean(note: str) -> str:
     s = re.sub(r"\bkhoản\s*\d+\s*[^.;]*", "", s, flags=re.I)
     s = re.sub(r"\bbộ\s*luật\s*[^.;]*", "", s, flags=re.I)
 
+    # Preserve day-range hyphen in "Thứ 2 - Thứ 6:" before stripping bullet prefixes
+    s = re.sub(r"\b(Thứ\s+\d)\s*[-–]\s*(Thứ\s+\d)\b", r"\1__DASH__\2", s, flags=re.I)
     # Clean bullet prefixes & duplicated lines
     s = re.sub(r"(?:^|\s)[-+]\s+", " ", s)
+    s = re.sub(r":\s*\+\s*", ": ", s)
+    s = s.replace("__DASH__", " - ")
+    # Fix missing closing paren right before "Thời gian Khám bệnh ngày nghỉ" (74039)
+    s = re.sub(r"(và\s+bệnh\s+viện)\s+(Thời\s*gian\s+Khám)", r"\1). \2", s, flags=re.I)
     s = re.sub(r"\bThời\s*gian\s*khám\s*(?:bảo\s*hiểm\s*y\s*tế|bệnh)?\s*(?:làm\s*việc\s*)?(?:trong\s*giờ(?:\s*hành\s*chính)?)\s*[:\-]?\s*", "Giờ hành chính: ", s, flags=re.I)
     s = re.sub(r"\bThời\s*gian\s*khám\s*(?:bảo\s*hiểm\s*y\s*tế|bệnh)?\s*ngoài\s*giờ(?:\s*làm\s*việc)?(?:\s*hành\s*chính)?\s*[:\-]?\s*", "Ngoài giờ: ", s, flags=re.I)
+    s = re.sub(r"\bGiờ\s*hành\s*chính:\s*làm\s*việc\s*hành\s*chính(?:\s*của\s*cơ\s*sở)?\s*[:\-]?\s*", "Giờ hành chính: ", s, flags=re.I)
     s = re.sub(r"\bGiờ\s*hành\s*chính:\s*\(([^)]+)\)\s*:", r"Giờ hành chính (\1):", s, flags=re.I)
     s = re.sub(r"\bNgoài\s*giờ:\s*\(([^)]+)\)\s*:", r"Ngoài giờ (\1):", s, flags=re.I)
 
     # Compact times cleanly
     s = _compact_times(s)
+    # Fix "thứ 6h00 hành chính:" artifact if any
+    s = re.sub(r"(\bthứ\s+6)\s*h00\s+hành\s*chính:", r"\1. Giờ hành chính:", s, flags=re.I)
+    # Fix trailing orphan word "từ" at end of schedule (79170)
+    s = re.sub(r"\s+từ\s*$", "", s, flags=re.I)
     # Fix missing space before 'nội trú' or 'đến' after cleanup
     s = re.sub(r"(\d{1,2}h\d{2})([a-zà-ỹ])", r"\1 \2", s)
 
@@ -1044,7 +1231,11 @@ def build_schedule_clean(note: str) -> str:
         flags=re.I,
     )
 
-    # Clean up punctuation
+    # Clean up punctuation & parenthetical spaces
+    s = re.sub(r"\(\s+", "(", s)
+    s = re.sub(r"\s+\)", ")", s)
+    s = re.sub(r"\s+:", ":", s)
+    s = re.sub(r":(\d)", r": \1", s)
     s = re.sub(r"\s*;\s*", "; ", s)
     s = re.sub(r"\s*\.\s*", ". ", s)
     s = re.sub(r"\s*,\s*", ", ", s)
@@ -1071,7 +1262,10 @@ def compile_kcb_data(pdf_path: Path = DEFAULT_PDF) -> dict[str, Any]:
 
     doc = fitz.open(str(pdf_path))
     raw_rows: list[list[str]] = []
-    for pno in range(len(doc)):
+    # Master 55-page PDF has cover letter on page 1, Appendix 1 on pages 2..48, Appendix 2 on pages 49..55
+    start_page = 1 if len(doc) == 55 else 0
+    end_page = 48 if len(doc) == 55 else len(doc)
+    for pno in range(start_page, end_page):
         for tab in doc[pno].find_tables():
             for row in tab.extract():
                 if not row or len(row) < 8:
@@ -1112,7 +1306,7 @@ def compile_kcb_data(pdf_path: Path = DEFAULT_PDF) -> dict[str, Any]:
             missing_geo.append((str(stt), code, address))
 
         ward_full = resolve_ward_full(ward, name, address) if ward else ""
-        display_name = build_display_name(name)
+        display_name = build_display_name(name, code)
         address_clean = clean_address(address, ward_full)
         schedule_clean = build_schedule_clean(note)
 
@@ -1121,18 +1315,22 @@ def compile_kcb_data(pdf_path: Path = DEFAULT_PDF) -> dict[str, Any]:
         type_code, type_label = normalize_type(type_raw)
         type_short = "Tư nhân" if type_code == "ngoai_cong_lap" else "Công lập"
         eligible, lock_reason, age_note = evaluate_registration(reg_raw)
-        if eligible:
-            note_l = note.lower()
-            if "dưới 15 tuổi" in note_l and "không nhận" in note_l:
-                age_note = "Từ 15 tuổi trở lên"
-            elif "dưới 16" in note_l and "không nhận" in note_l:
-                age_note = "Từ 16 tuổi trở lên"
-            elif "không nhận kcb trẻ em" in note_l or "không nhận khám trẻ em" in note_l:
-                age_note = "Chỉ nhận người lớn"
-            elif age_note == "Không nhận dưới 15 tuổi":
-                age_note = "Từ 15 tuổi trở lên"
-            elif age_note == "Không nhận dưới 16 tuổi":
-                age_note = "Từ 16 tuổi trở lên"
+        reg_l = reg_raw.lower()
+        note_l = note.lower()
+        # Preserve minimum-age restriction even for locked/renewal-only facilities (e.g. 79024 BV Nhân Dân 115)
+        # Require 'không nhận' so children-only facilities (e.g. 79532 Nhi Đồng TP) are NOT tagged 'Từ 15 tuổi trở lên'!
+        if ("không nhận" in reg_l and "dưới 15 tuổi" in reg_l) or ("dưới 15 tuổi" in note_l and "không nhận" in note_l):
+            age_note = "Từ 15 tuổi trở lên"
+        elif ("không nhận" in reg_l and "dưới 16" in reg_l) or ("dưới 16" in note_l and "không nhận" in note_l):
+            age_note = "Từ 16 tuổi trở lên"
+        elif eligible and not age_note and ("không nhận kcb trẻ em" in note_l or "không nhận khám trẻ em" in note_l):
+            age_note = "Chỉ nhận người lớn"
+        elif age_note == "Không nhận dưới 15 tuổi":
+            age_note = "Từ 15 tuổi trở lên"
+        elif age_note == "Không nhận dưới 16 tuổi":
+            age_note = "Từ 16 tuổi trở lên"
+        if eligible and code in ("79424", "74002"):
+            age_note = "Chuyên khoa Y học cổ truyền, kiểm tra điều kiện nhóm đối tượng với Phòng Hành Chính Nhân Sự trước khi chọn"
 
         schedule = parse_schedule(note)
         near_hq_ring = compute_near_hq_ring(region, old_district, ward)
@@ -1204,6 +1402,18 @@ def compile_kcb_data(pdf_path: Path = DEFAULT_PDF) -> dict[str, Any]:
         assert not re.search(r"(Thành phố\.Hồ|TPHCM|TP\.Hồ|TP\.,|,\s*$|\s{2,})", f["address_clean"]), (
             f"Dirty address_clean: {f['code']} {f['address_clean']}"
         )
+        assert not re.search(r"(thuộc\s+Chi\s+nhánh|thuộc\s+CN|đa khoa trực|\bĐK\b|\bYK\b|\bTT y khoa\b|nhi nhánh)", f["display_name"], flags=re.I), (
+            f"Broken/abbreviated display_name: {f['code']} {f['display_name']}"
+        )
+        assert f["display_name"].count("(") == f["display_name"].count(")"), (
+            f"Unbalanced parens in display_name: {f['code']} {f['display_name']}"
+        )
+        assert not re.search(r"(Cơ sở Khám bệnh|Giờ hành chính:\s*làm việc hành chính|Thơì|Thới gian|ngaỳ|giời|hoạt đông|13g30g|\b\d{1,2}g\b)", f["schedule_clean"], flags=re.I), (
+            f"Residual typo/awkward phrase in schedule_clean: {f['code']} {f['schedule_clean']}"
+        )
+
+    dup_display = [n for n, cnt in collections.Counter(f["display_name"] for f in facilities).items() if cnt > 1]
+    assert not dup_display, f"Duplicate display_name detected: {dup_display}"
 
     districts_by_region: dict[str, list[str]] = {}
     for reg in ("tphcm", "binh_duong", "brvt"):

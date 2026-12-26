@@ -825,7 +825,7 @@
     if (btn) btn.disabled = true;
 
     try {
-      const res = await fetch('/api/kcb-advise', {
+      const res = await fetch('/api/kcb-advise/', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -1006,6 +1006,16 @@
 
     document.getElementById('select-modal-title').textContent = displayName(f);
     document.getElementById('select-modal-meta').textContent = `Mã bệnh viện: ${f.code} · ${f.tier_short || f.tier_label} · ${f.old_district} (${fullWard(f)})`;
+    const officialEl = document.getElementById('select-modal-official');
+    if (officialEl) {
+      if (officialName(f) !== displayName(f)) {
+        officialEl.textContent = `Tên chính thức theo danh sách Bảo hiểm xã hội: ${officialName(f)}`;
+        officialEl.classList.remove('hidden');
+      } else {
+        officialEl.textContent = '';
+        officialEl.classList.add('hidden');
+      }
+    }
     document.getElementById('select-modal-maps').setAttribute('href', getMapsUrl(f));
 
     // Keep exact official BHXH name inside the registration message for insurance filing accuracy
