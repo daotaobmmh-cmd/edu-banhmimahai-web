@@ -17,6 +17,7 @@ tmp/
 .staging/
 approvals/
 certifications/
+data_sources/
 improvement-proposals/
 logs/
 outputs/

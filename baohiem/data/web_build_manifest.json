@@ -1,0 +1,52 @@
+{
+  "schema_version": "1.0",
+  "generated_at": "2026-12-26T07:10:54.583969+00:00",
+  "meta": {
+    "source_notice": "Thông báo số 11384/TB-BHXH ngày 24/12/2026 của BHXH TP.HCM",
+    "effective_period": "Quý I/2027",
+    "totals": {
+      "all": 638,
+      "eligible": 624,
+      "locked": 14,
+      "by_region": {
+        "tphcm": {
+          "all": 380,
+          "eligible": 370,
+          "locked": 10
+        },
+        "binh_duong": {
+          "all": 152,
+          "eligible": 148,
+          "locked": 4
+        },
+        "brvt": {
+          "all": 106,
+          "eligible": 106,
+          "locked": 0
+        }
+      }
+    }
+  },
+  "artifacts": [
+    {
+      "id": "kcb_q1_2027_json",
+      "output_path": "baohiem/data/kcb_q1_2027.json",
+      "output_sha256": "d3748f043fed9ab7f5dba39f842a98ada791e6450ffb80b8a884d5a78ba5ad01",
+      "bytes": 1257709,
+      "source_path": "11384_24122026_BHYT_Ds KCB quý 1 năm 2027.pdf",
+      "source_sha256": "851a5d0a4fe638f59f2c50e1987653e34424b749358e466d50e6753713f32e36",
+      "record_count": 638,
+      "live_url_path": "/baohiem/data/kcb_q1_2027.json"
+    },
+    {
+      "id": "kcb_q1_2027_js",
+      "output_path": "baohiem/data/kcb_q1_2027.js",
+      "output_sha256": "1329668ffe40a152f1f43622f27f8fb8ca2e1f9e90923e64e67f87b62e9dc31d",
+      "bytes": 1257812,
+      "source_path": "11384_24122026_BHYT_Ds KCB quý 1 năm 2027.pdf",
+      "source_sha256": "851a5d0a4fe638f59f2c50e1987653e34424b749358e466d50e6753713f32e36",
+      "record_count": 638,
+      "live_url_path": "/baohiem/data/kcb_q1_2027.js"
+    }
+  ]
+}

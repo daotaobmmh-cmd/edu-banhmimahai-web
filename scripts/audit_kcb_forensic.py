@@ -12,6 +12,8 @@ from __future__ import annotations
 
 import collections
 import json
+import argparse
+import os
 import re
 import sys
 import unicodedata
@@ -22,10 +24,20 @@ import fitz
 sys.stdout.reconfigure(encoding="utf-8")
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-MASTER_PDF = Path(r"C:\Users\admin\Downloads\11384_24122026_BHYT_Ds KCB quý 1 năm 2027.pdf")
+LOCAL_SOURCE_PDF = BASE_DIR / "data_sources" / "11384_24122026_BHYT_Ds_KCB_Q1_2027.pdf"
+MASTER_PDF = Path(os.environ["KCB_SOURCE_PDF"]) if os.environ.get("KCB_SOURCE_PDF") else LOCAL_SOURCE_PDF
 JSON_PATH = BASE_DIR / "baohiem" / "data" / "kcb_q1_2027.json"
 JS_PATH = BASE_DIR / "baohiem" / "data" / "kcb_q1_2027.js"
+MANIFEST_PATH = BASE_DIR / "baohiem" / "data" / "web_build_manifest.json"
 AUDIT_OUT = Path(r"C:\Users\admin\.gemini\antigravity\brain\b9fbcb62-e40a-4618-9f8e-f18b62932834\scratch\forensic_audit")
+
+_QA_KIT_DIR = Path.home() / ".gemini" / "config" / "scripts"
+if _QA_KIT_DIR.is_dir() and str(_QA_KIT_DIR) not in sys.path:
+    sys.path.insert(0, str(_QA_KIT_DIR))
+try:
+    from web_content_qa_kit import verify_build_manifest
+except ImportError:
+    verify_build_manifest = None
 
 
 def fold(s: str) -> str:
@@ -35,8 +47,28 @@ def fold(s: str) -> str:
 
 
 def main() -> None:
+    ap = argparse.ArgumentParser(description="Forensic parity auditor for /baohiem/ Q1/2027 dataset")
+    ap.add_argument("--pdf", default=None, help="Path to official BHXH Master 55-page PDF")
+    ap.add_argument("--verify-manifest-only", action="store_true", help="Verify 64-hex build manifest only (CI safe)")
+    ap.add_argument("--self-test", action="store_true", help="Run fast manifest + JSON/JS parity check")
+    args = ap.parse_args()
+
+    if verify_build_manifest and MANIFEST_PATH.is_file():
+        m_ok, m_errs = verify_build_manifest(MANIFEST_PATH, BASE_DIR)
+        assert m_ok, f"Build manifest parity FAILED: {m_errs}"
+        print("  [PASS] 0. 64-hex web_build_manifest.json parity verified")
+    if args.verify_manifest_only or args.self_test:
+        data = json.loads(JSON_PATH.read_text(encoding="utf-8"))
+        js_text = JS_PATH.read_text(encoding="utf-8")
+        m_js = re.search(r"window\.KCB_Q1_2027_DATA\s*=\s*(\{.*\});\s*$", js_text, flags=re.S)
+        assert m_js and json.loads(m_js.group(1)) == data, "JSON/JS parity mismatch"
+        assert len(data["facilities"]) == 638
+        print("  [PASS] JSON <-> JS object parity (638 rows) verified")
+        return
+
+    pdf_path = Path(args.pdf) if args.pdf else MASTER_PDF
     print("=== FORENSIC AUDIT: MASTER 55-PAGE PDF <-> WEB JSON/JS ===")
-    assert MASTER_PDF.exists(), f"Missing master PDF: {MASTER_PDF}"
+    assert pdf_path.exists(), f"Missing master PDF: {pdf_path} (set --pdf or KCB_SOURCE_PDF)"
     data = json.loads(JSON_PATH.read_text(encoding="utf-8"))
     rows = data["facilities"]
 
@@ -49,7 +81,7 @@ def main() -> None:
     print("  [PASS] 1. Exact JSON <-> JS object parity verified")
 
     # Extract Master PDF pages 2..48 independently
-    mdoc = fitz.open(str(MASTER_PDF))
+    mdoc = fitz.open(str(pdf_path))
     assert len(mdoc) == 55, f"Expected 55 pages in Master PDF, got {len(mdoc)}"
     m_rows = []
     raw_codes_text = set()

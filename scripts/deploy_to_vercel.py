@@ -54,9 +54,12 @@ if deploy_url:
     run_cmd(f"vercel alias set {deploy_url} edu-banhmimahai-web.vercel.app")
     print("[ PASS ] Aliases assigned successfully to daotao.banhmimahai.vn.")
 
-# Step 5: Live HTTP Readback Verification
+# Step 5: Live HTTP Readback Verification (multi-route + 64-hex manifest SHA-256)
 print("\n[ 5/5 ] Executing Mandatory Live HTTP Readback...")
-test_url = "https://daotao.banhmimahai.vn/kynangsale/questions.js?v=20260905_ssot_master200_v5"
+import hashlib
+
+base_url = "https://daotao.banhmimahai.vn"
+test_url = f"{base_url}/kynangsale/questions.js?v=20260905_ssot_master200_v5"
 req = urllib.request.Request(test_url, headers={'User-Agent': 'Mozilla/5.0'})
 try:
     with urllib.request.urlopen(req, timeout=10) as resp:
@@ -66,11 +69,30 @@ try:
         if m_q:
             qs = json.loads(m_q.group(1))
             assert len(qs) == 200, f"Expected 200 questions, got {len(qs)}"
-            print(f"[ SUCCESS ] Live HTTP Verification PASSED! Status: {code} OK | 200 Questions Verified!")
-            print(f"            Live URL: https://daotao.banhmimahai.vn/kynangsale/")
+            print(f"[ SUCCESS ] /kynangsale/ -> {code} OK | 200 Questions Verified!")
         else:
             print("[ FAIL ] Questions pattern not found on live response!")
             sys.exit(1)
+
+    manifest_path = os.path.join(web_dir, "baohiem", "data", "web_build_manifest.json")
+    if os.path.isfile(manifest_path):
+        with open(manifest_path, "r", encoding="utf-8") as mf:
+            manifest = json.load(mf)
+        for art in manifest.get("artifacts", []):
+            live_p = art.get("live_url_path")
+            if not live_p:
+                continue
+            art_url = f"{base_url}{live_p}"
+            art_req = urllib.request.Request(art_url, headers={'User-Agent': 'Mozilla/5.0'})
+            with urllib.request.urlopen(art_req, timeout=20) as aresp:
+                raw = aresp.read()
+                acode = aresp.getcode()
+                actual_sha = hashlib.sha256(raw).hexdigest()
+                expected_sha = art["output_sha256"].lower()
+                assert acode == 200 and actual_sha == expected_sha, (
+                    f"{art['id']} SHA mismatch: status={acode} expected={expected_sha[:12]} actual={actual_sha[:12]}"
+                )
+                print(f"[ SUCCESS ] {live_p} -> {acode} OK | SHA-256={actual_sha[:16]}... MATCH!")
 except Exception as e:
     print(f"[ FAIL ] Live HTTP Readback failed: {e}")
     sys.exit(1)

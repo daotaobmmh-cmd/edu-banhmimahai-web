@@ -135,7 +135,7 @@ def run_web_integrity_audit(repo_dir=None, verbose=True):
     # 4. MOBILE-FIRST VIEWPORT & META TAGS ASSERTION
     if verbose:
         print("\n--- [Audit 4/5] Mobile-First Viewport & Web Standards Gate ---")
-    html_targets = ["index.html", "hoinhap/index.html", "kynangsale/index.html", "nhuongquyen/index.html"]
+    html_targets = ["index.html", "hoinhap/index.html", "kynangsale/index.html", "nhuongquyen/index.html", "baohiem/index.html"]
     viewport_clean = True
     for ht in html_targets:
         full_ht = os.path.join(repo_dir, ht)

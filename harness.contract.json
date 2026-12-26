@@ -5,7 +5,7 @@
   "id": "edu-banhmimahai-web",
   "extends": "global",
   "brand": "Nhà Má Hải",
-  "lenses": [],
+  "lenses": ["web"],
   "code_roots": ["scripts"],
   "canary": "chot.config.json",
   "debt_baseline": "reports/harness_debt_baseline.json",
@@ -17,6 +17,14 @@
       "exporter": "scripts/audit_web_integrity.py",
       "gate": "scripts/audit_web_integrity.py",
       "rule_ids": ["RULE-AOS-003", "RULE-AOS-005", "RULE-EDU-DATA-001", "RULE-RCP-002", "RULE-NQ-V21-001", "RULE-NQ-PARITY-001"]
+    },
+    {
+      "type": "baohiem_kcb_portal",
+      "ext": [".html", ".js", ".json"],
+      "sinks": ["baohiem", "baohiem/data"],
+      "exporter": "scripts/build_kcb_data.py",
+      "gate": "scripts/audit_kcb_forensic.py",
+      "rule_ids": ["RULE-AOS-003", "RULE-EDU-DATA-001"]
     }
   ],
   "gates": [
@@ -57,6 +65,21 @@
       "cmd": "python scripts/lint_nhuongquyen_questions.py",
       "self_test_cmd": "python scripts/lint_nhuongquyen_questions.py --self-test",
       "layers": ["L1"]
+    },
+    {
+      "id": "kcb_tool_gate",
+      "script": "scripts/test_kcb_tool.py",
+      "cmd": "python scripts/test_kcb_tool.py",
+      "layers": ["L1"]
+    },
+    {
+      "id": "kcb_forensic_gate",
+      "script": "scripts/audit_kcb_forensic.py",
+      "cmd": "python scripts/audit_kcb_forensic.py --verify-manifest-only",
+      "self_test_cmd": "python scripts/audit_kcb_forensic.py --self-test",
+      "layers": ["L1"],
+      "graduated_from": "HITL",
+      "defect_ref": "DEF-WEB-BAOHIEM-FORENSIC-20261226"
     }
   ],
   "exemptions": []
