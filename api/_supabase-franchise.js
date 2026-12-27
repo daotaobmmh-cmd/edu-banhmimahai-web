@@ -83,8 +83,8 @@ function isSupabaseConfigured() {
 }
 
 async function supabaseRequest(pathAndQuery, options = {}) {
-  const baseUrl = String(process.env.SUPABASE_URL || '').replace(/\/+$/, '');
-  const serviceKey = String(process.env.SUPABASE_SERVICE_ROLE_KEY || '');
+  const baseUrl = String(process.env.SUPABASE_URL || '').trim().replace(/\/+$/, '');
+  const serviceKey = String(process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
   if (!baseUrl || !serviceKey) {
     return { ok: false, status: 0, data: null, error: 'Supabase not configured' };
   }
@@ -94,15 +94,17 @@ async function supabaseRequest(pathAndQuery, options = {}) {
   const timeoutId = setTimeout(() => controller.abort(), SUPABASE_TIMEOUT_MS);
 
   try {
+    const isLegacyJwt = !serviceKey.startsWith('sb_secret_') && serviceKey.split('.').length === 3;
     const headers = {
       apikey: serviceKey,
-      Authorization: `Bearer ${serviceKey}`,
+      ...(isLegacyJwt ? { Authorization: `Bearer ${serviceKey}` } : {}),
       'Content-Type': 'application/json',
       ...(options.headers || {}),
     };
+    const method = options.method || 'GET';
     const fetchFn = global.customSupabaseFetch || fetch;
     const res = await fetchFn(url, {
-      method: options.method || 'GET',
+      method,
       headers,
       body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
       signal: controller.signal,
@@ -119,17 +121,22 @@ async function supabaseRequest(pathAndQuery, options = {}) {
       }
     }
     if (!res.ok) {
+      const errorMsg =
+        typeof data === 'object' && data && data.message ? data.message : `HTTP ${res.status}`;
+      console.error('[supabase-franchise]', method, pathAndQuery.split('?')[0], 'HTTP', res.status, errorMsg);
       return {
         ok: false,
         status: res.status,
         data,
-        error: typeof data === 'object' && data && data.message ? data.message : `HTTP ${res.status}`,
+        error: errorMsg,
       };
     }
     return { ok: true, status: res.status, data, error: null };
   } catch (err) {
     clearTimeout(timeoutId);
-    return { ok: false, status: 0, data: null, error: err.message || 'Network error' };
+    const errorMsg = err.message || 'Network error';
+    console.error('[supabase-franchise]', options.method || 'GET', pathAndQuery.split('?')[0], 'ERR', errorMsg);
+    return { ok: false, status: 0, data: null, error: errorMsg };
   }
 }
 

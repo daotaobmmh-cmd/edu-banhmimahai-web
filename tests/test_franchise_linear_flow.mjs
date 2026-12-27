@@ -532,6 +532,25 @@ async function runTests() {
       assert.equal(rResume.body.progress.certificateCode, attemptId);
 
       console.log('  [PASS] 6. Mocked Supabase round-trip (union merge, exam_ready gate, remediation anti-forge, certify)');
+
+      // 6g. Header selection: opaque sb_secret_ omits Authorization; legacy 3-part JWT includes Bearer
+      const capturedHeaders = [];
+      global.customSupabaseFetch = async (url, opts = {}) => {
+        capturedHeaders.push(opts.headers || {});
+        return { ok: true, status: 200, text: async () => '[]' };
+      };
+      const { getLearnerProgress } = require(path.join(ROOT, 'api', '_supabase-franchise.js'));
+
+      process.env.SUPABASE_SERVICE_ROLE_KEY = 'sb_secret_mock_opaque_key';
+      await getLearnerProgress('260999');
+      assert.equal(capturedHeaders[0].apikey, 'sb_secret_mock_opaque_key');
+      assert.equal('Authorization' in capturedHeaders[0], false, 'sb_secret_ must NOT send Authorization Bearer header');
+
+      process.env.SUPABASE_SERVICE_ROLE_KEY = 'eyJ.eyJ.sig';
+      await getLearnerProgress('260999');
+      assert.equal(capturedHeaders[1].apikey, 'eyJ.eyJ.sig');
+      assert.equal(capturedHeaders[1].Authorization, 'Bearer eyJ.eyJ.sig', 'legacy JWT must send Authorization Bearer header');
+      console.log('  [PASS] 7. Supabase auth header: sb_secret uses apikey only; legacy JWT uses Bearer');
     } finally {
       if (prevUrl !== undefined) process.env.SUPABASE_URL = prevUrl;
       else delete process.env.SUPABASE_URL;
