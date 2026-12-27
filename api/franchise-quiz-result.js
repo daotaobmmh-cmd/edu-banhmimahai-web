@@ -1,56 +1,23 @@
 const NOTION_VERSION = '2022-06-28';
-const MIN_CANONICAL_QUESTIONS = 130;
-const fs = require('fs');
-const path = require('path');
-
-let canonicalAnswerKey = null;
-
-function getCanonicalAnswerKey() {
-  if (canonicalAnswerKey) return canonicalAnswerKey;
-  try {
-    let filePath = path.join(process.cwd(), 'nhuongquyen', 'questions.js');
-    if (!fs.existsSync(filePath)) {
-      filePath = path.join(__dirname, '..', 'nhuongquyen', 'questions.js');
-    }
-    const code = fs.readFileSync(filePath, 'utf8');
-    const win = {};
-    const fn = new Function('window', code);
-    fn(win);
-    const map = new Map();
-    const questions = win.HOINHAP_QUESTIONS || [];
-    if (!Array.isArray(questions) || questions.length < MIN_CANONICAL_QUESTIONS) {
-      console.error(`Canonical dataset length mismatch. Expected >= ${MIN_CANONICAL_QUESTIONS}, got:`, questions.length);
-      return null;
-    }
-    for (const q of questions) {
-      if (!q || !q.id || (typeof q.id !== 'string' && typeof q.id !== 'number')) {
-        return null;
-      }
-      const qId = String(q.id).trim();
-      const ans = String(q.correctAnswer || '').trim().toLowerCase();
-      if (!['a', 'b', 'c', 'd'].includes(ans)) {
-        return null;
-      }
-      map.set(qId, ans);
-    }
-    if (map.size !== questions.length) {
-      console.error(`Canonical map size mismatch. Expected ${questions.length} unique IDs, got:`, map.size);
-      return null;
-    }
-    canonicalAnswerKey = map;
-    return map;
-  } catch (err) {
-    console.error('Failed to load canonical answer key:', err.message);
-    return null;
-  }
-}
+const {
+  MIN_CANONICAL_QUESTIONS,
+  DATASET_VERSION,
+  isApprovedDomain,
+  normalizeLearnerKey,
+  detectPhoneAndCode,
+  getCanonicalAnswerKey,
+  isSupabaseConfigured,
+  getLearnerProgress,
+  upsertLearnerProgress,
+  upsertExamAttempt,
+} = require('./_supabase-franchise');
 
 module.exports = async function handler(req, res) {
   const host = (req.headers['x-forwarded-host'] || req.headers.host || '').toLowerCase().split(':')[0];
   const originHeader = req.headers.origin || req.headers.referer || '';
   let originUrl = null;
   let originHost = '';
-  
+
   if (originHeader) {
     try {
       originUrl = new URL(originHeader);
@@ -59,15 +26,6 @@ module.exports = async function handler(req, res) {
       return res.status(403).json({ ok: false, error: 'Invalid Origin format.' });
     }
   }
-
-  const isApprovedDomain = (d) => {
-    if (!d) return true;
-    return d === 'daotao.banhmimahai.vn' || 
-           d.endsWith('.banhmimahai.vn') || 
-           d.endsWith('.vercel.app') || 
-           d === 'localhost' || 
-           d === '127.0.0.1';
-  };
 
   if (!isApprovedDomain(host) || (originHost && !isApprovedDomain(originHost))) {
     return res.status(403).json({ ok: false, error: 'Forbidden. Origin mismatch or unauthorized host.' });
@@ -88,6 +46,8 @@ module.exports = async function handler(req, res) {
   const attemptId = String(body.attemptId || '').trim();
   const learnerName = String(body.learnerName || '').trim();
   const storeAddress = String(body.storeAddress || '').trim();
+  const rawLearnerKey = body.learnerKey || body.code || '';
+  const learnerKey = rawLearnerKey ? normalizeLearnerKey(rawLearnerKey) : null;
   const testAnswers = body.testAnswers;
   const rawQuestions = body.testQuestions;
   const rawStartedAt = body.startedAt;
@@ -100,12 +60,16 @@ module.exports = async function handler(req, res) {
     return res.status(400).json({ ok: false, error: 'Mã lượt thi không hợp lệ.' });
   }
 
+  if (rawLearnerKey && !learnerKey) {
+    return res.status(400).json({ ok: false, error: 'Mã đối tác hoặc số điện thoại không hợp lệ.' });
+  }
+
   if (!learnerName || learnerName.length > 100) {
     return res.status(400).json({ ok: false, error: 'Họ tên không được để trống và không vượt quá 100 ký tự.' });
   }
 
-  if (!storeAddress || storeAddress.length > 200) {
-    return res.status(400).json({ ok: false, error: 'Địa chỉ điểm bán không được để trống và không vượt quá 200 ký tự.' });
+  if (storeAddress.length > 200) {
+    return res.status(400).json({ ok: false, error: 'Địa chỉ điểm bán không được vượt quá 200 ký tự.' });
   }
 
   if (!Array.isArray(rawQuestions) || rawQuestions.length !== 30) {
@@ -156,7 +120,7 @@ module.exports = async function handler(req, res) {
   const subMs = Date.parse(submittedAt);
 
   const durationSeconds = (typeof rawDurationSeconds === 'number' && rawDurationSeconds >= 0 && rawDurationSeconds <= 1800)
-    ? rawDurationSeconds
+    ? Math.round(rawDurationSeconds)
     : Math.min(1800, Math.max(1, Math.round((subMs - startMs) / 1000)));
 
   const durationMinutes = Math.round((durationSeconds / 60) * 100) / 100;
@@ -165,6 +129,8 @@ module.exports = async function handler(req, res) {
   let score = 0;
   let wrong = 0;
   let unanswered = 0;
+  const wrongIds = [];
+  const sanitizedAnswers = {};
 
   for (const qId of questionIdList) {
     const canonicalAns = answerKeyMap.get(qId);
@@ -175,31 +141,118 @@ module.exports = async function handler(req, res) {
 
     if (!userAns || !['a', 'b', 'c', 'd'].includes(userAns)) {
       unanswered++;
+      wrongIds.push(qId);
     } else if (userAns === canonicalAns) {
       score++;
+      sanitizedAnswers[qId] = userAns;
     } else {
       wrong++;
+      wrongIds.push(qId);
+      sanitizedAnswers[qId] = userAns;
     }
   }
 
   const threshold = 20;
-  const passed = score >= threshold;
+  const passedFloor = score >= threshold;
+  const passed = passedFloor;
+  const certified = score === 30;
+  const certifiedAt = certified ? submittedAt : null;
+
   const resultPayload = {
     attemptId,
     score,
     total: 30,
     threshold,
     passed,
+    passedFloor,
+    certified,
+    certifiedAt,
     wrong,
     unanswered,
+    wrongIds,
     startedAt,
     submittedAt,
     durationSeconds,
-    durationMinutes
+    durationMinutes,
   };
 
   if (!global.franchiseQuizResultCache) global.franchiseQuizResultCache = new Map();
   global.franchiseQuizResultCache.set(attemptId, resultPayload);
+
+  // Supabase Persistence (when configured + learnerKey provided)
+  let dbSynced = false;
+  if (isSupabaseConfigured() && learnerKey) {
+    try {
+      const existingRes = await getLearnerProgress(learnerKey);
+      const existing = existingRes.ok ? existingRes.row : null;
+      const { phone, partnerCode } = detectPhoneAndCode(learnerKey);
+      const existingPhase = existing ? existing.phase : 'exam_ready';
+
+      let nextPhase = 'exam_ready';
+      if (existingPhase === 'certified' || certified) {
+        nextPhase = 'certified';
+      } else if (passedFloor) {
+        nextPhase = 'remediation';
+      }
+
+      const activeExamState =
+        nextPhase === 'remediation'
+          ? {
+              phase: 'remediation',
+              attemptId,
+              questionIds: questionIdList,
+              answers: sanitizedAnswers,
+              startedAt,
+              wrongIds,
+              remediationMasteredIds: [],
+              remediationQueueIds: wrongIds,
+              score,
+            }
+          : null;
+
+      await upsertLearnerProgress({
+        learner_key: learnerKey,
+        partner_code: (existing && existing.partner_code) || partnerCode,
+        phone: (existing && existing.phone) || phone,
+        learner_name: learnerName,
+        store_address: storeAddress || (existing && existing.store_address) || '',
+        phase: nextPhase,
+        study_mastered_ids: existing && Array.isArray(existing.study_mastered_ids) ? existing.study_mastered_ids : [],
+        study_retry_queue: existing && Array.isArray(existing.study_retry_queue) ? existing.study_retry_queue : [],
+        study_chunk_index: existing ? existing.study_chunk_index || 0 : 0,
+        active_exam_state: activeExamState,
+        latest_attempt_id: attemptId,
+        latest_score: score,
+        ...(certified
+          ? { certified_at: submittedAt, certificate_code: attemptId }
+          : {}),
+      });
+
+      const attemptRes = await upsertExamAttempt({
+        attempt_id: attemptId,
+        learner_key: learnerKey,
+        learner_name: learnerName,
+        store_address: storeAddress,
+        question_ids: questionIdList,
+        answers: sanitizedAnswers,
+        wrong_ids: wrongIds,
+        score,
+        total: 30,
+        threshold,
+        passed_floor: passedFloor,
+        remediation_completed: certified,
+        remediation_completed_at: certified ? submittedAt : null,
+        certified,
+        started_at: startedAt,
+        submitted_at: submittedAt,
+        duration_seconds: durationSeconds,
+      });
+
+      dbSynced = attemptRes.ok;
+    } catch (err) {
+      console.error('Supabase sync notice:', err.message);
+    }
+  }
 
   // Robust Notion Sync with Timeout Fallback
   const NOTION_TOKEN = process.env.NOTION_TOKEN;
@@ -209,8 +262,11 @@ module.exports = async function handler(req, res) {
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 6000);
     try {
-      const DATASET_VERSION = 'franchise-v1.0';
-      const displayName = `${learnerName} (${storeAddress})`;
+      const displayName = storeAddress
+        ? `${learnerName} (${storeAddress})`
+        : learnerKey
+          ? `${learnerName} (${learnerKey})`
+          : learnerName;
       const originBase = (originUrl && originUrl.origin) ? originUrl.origin : (host ? `https://${host}` : 'https://daotao.banhmimahai.vn');
       const derivedPageUrl = `${originBase}/nhuongquyen/`;
 
@@ -223,7 +279,7 @@ module.exports = async function handler(req, res) {
           'Điểm': { number: score },
           'Tổng số câu': { number: 30 },
           'Ngưỡng đạt': { number: threshold },
-          'Kết quả': { status: { name: passed ? 'Đạt' : 'Chưa đạt' } },
+          'Kết quả': { status: { name: passedFloor ? 'Đạt' : 'Chưa đạt' } },
           'Thời gian bắt đầu': { date: { start: startedAt } },
           'Thời gian nộp': { date: { start: submittedAt } },
           'Thời lượng (giây)': { number: durationSeconds },
@@ -232,8 +288,8 @@ module.exports = async function handler(req, res) {
           'Chế độ': { select: { name: 'Thi chính thức' } },
           'Dataset version': { rich_text: [{ type: 'text', text: { content: DATASET_VERSION } }] },
           'Số câu sai': { number: wrong },
-          'Số câu chưa trả lời': { number: unanswered }
-        }
+          'Số câu chưa trả lời': { number: unanswered },
+        },
       };
 
       const fetchFn = global.customFetch || fetch;
@@ -242,10 +298,10 @@ module.exports = async function handler(req, res) {
         headers: {
           authorization: `Bearer ${NOTION_TOKEN}`,
           'content-type': 'application/json',
-          'notion-version': NOTION_VERSION
+          'notion-version': NOTION_VERSION,
         },
         body: JSON.stringify(notionPayload),
-        signal: controller.signal
+        signal: controller.signal,
       });
       clearTimeout(timeoutId);
 
@@ -261,7 +317,5 @@ module.exports = async function handler(req, res) {
     }
   }
 
-  // Instant 200 OK Response to client!
-  return res.status(200).json({ ok: true, ...resultPayload });
+  return res.status(200).json({ ok: true, ...resultPayload, dbSynced });
 };
-

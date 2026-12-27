@@ -1,0 +1,550 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+const ROOT = path.resolve(process.cwd());
+
+const questions = require(path.join(ROOT, 'nhuongquyen', 'questions.js'));
+const { app } = require(path.join(ROOT, 'nhuongquyen', 'app.js'));
+const progressHandler = require(path.join(ROOT, 'api', 'franchise-progress.js'));
+const quizResultHandler = require(path.join(ROOT, 'api', 'franchise-quiz-result.js'));
+
+function createMockStorage() {
+  const store = new Map();
+  return {
+    getItem: (k) => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => store.set(k, String(v)),
+    removeItem: (k) => store.delete(k),
+    clear: () => store.clear(),
+  };
+}
+
+function createAppInstance(customQuestions = questions, fetchImpl = null) {
+  const origWindow = global.window;
+  const origDoc = global.document;
+  const origLS = global.localStorage;
+  const origFetch = global.fetch;
+
+  const ls = createMockStorage();
+  global.localStorage = ls;
+  global.window = {
+    HOINHAP_QUESTIONS: customQuestions,
+    location: { search: '', href: 'https://daotao.banhmimahai.vn/nhuongquyen/' },
+    scrollTo: () => {},
+  };
+  global.document = {
+    documentElement: { classList: { add: () => {} } },
+    getElementById: () => null,
+    fonts: { ready: Promise.resolve() },
+  };
+  if (fetchImpl) global.fetch = fetchImpl;
+
+  const instance = app();
+  instance.$nextTick = (fn) => fn();
+  instance.$watch = () => {};
+  instance.init();
+
+  return {
+    instance,
+    ls,
+    restore() {
+      global.window = origWindow;
+      global.document = origDoc;
+      global.localStorage = origLS;
+      global.fetch = origFetch;
+    },
+  };
+}
+
+function createMockRes() {
+  const res = {
+    statusCode: 200,
+    headers: {},
+    body: null,
+    setHeader(k, v) {
+      this.headers[k] = v;
+    },
+    status(code) {
+      this.statusCode = code;
+      return this;
+    },
+    json(obj) {
+      this.body = obj;
+      return this;
+    },
+    end() {
+      return this;
+    },
+  };
+  return res;
+}
+
+function pickWrongKey(q) {
+  return ['a', 'b', 'c', 'd'].find((k) => k !== q.correctAnswer);
+}
+
+async function runTests() {
+  // ===== 1. Chunking on 130 real questions =====
+  {
+    const ctx = createAppInstance(questions);
+    try {
+      const { instance } = ctx;
+      assert.equal(instance.allQuestions.length, 130);
+      assert.equal(instance.chunks.length, 13, 'Expected 13 chunks of 10 questions for 130 real questions');
+      assert.deepEqual(
+        instance.chunks.map((c) => c.questionIds.length),
+        [10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10]
+      );
+      console.log('  [PASS] 1. Real 130-question chunking = 13 micro-chunks of 10');
+    } finally {
+      ctx.restore();
+    }
+  }
+
+  // ===== 2. Dynamic scaling with hypothetical Section 9 policy-* questions =====
+  {
+    const fakePolicies = Array.from({ length: 20 }, (_, i) => ({
+      id: `policy-${i + 1}`,
+      stableId: `policy-${i + 1}`,
+      sectionNo: 9,
+      sectionName: 'Chính sách & Quy định Hợp tác – Vận hành',
+      question: `Câu chính sách ${i + 1}?`,
+      options: [
+        { key: 'a', text: 'A' },
+        { key: 'b', text: 'B' },
+        { key: 'c', text: 'C' },
+        { key: 'd', text: 'D' },
+      ],
+      correctAnswer: 'a',
+      explanation: 'Giải thích hợp lệ cho câu hỏi chính sách mẫu.',
+    }));
+    const ctx = createAppInstance([...questions, ...fakePolicies]);
+    try {
+      const { instance } = ctx;
+      assert.equal(instance.allQuestions.length, 150);
+      assert.equal(instance.chunks.length, 15, 'Expected 15 chunks when 20 policy-* questions are added');
+      const sampleTest = instance.pickTest();
+      assert.equal(sampleTest.length, 30);
+      const pinnedPolicies = sampleTest.filter((q) => String(q.id).startsWith('policy-')).length;
+      assert.equal(pinnedPolicies, 8, 'Expected 8 pinned Section 9 questions when policy-* exists');
+      console.log('  [PASS] 2. Section 9 scaling (150 Qs -> 15 chunks, 8 pinned in exam)');
+    } finally {
+      ctx.restore();
+    }
+  }
+
+  // ===== 3. Study mastery lock & wrong-answer re-queue =====
+  {
+    const ctx = createAppInstance(questions, async () => ({
+      ok: true,
+      json: async () => ({ ok: true, dbConfigured: false, found: false, progress: null }),
+    }));
+    try {
+      const { instance } = ctx;
+      instance.gateCodeInput = '0901 234 567';
+      await instance.submitGateCode();
+      assert.equal(instance.learnerKey, '0901234567');
+      assert.equal(instance.gateStep, 'profile');
+
+      instance.learnerName = 'Nguyễn Văn A';
+      instance.submitGateProfile();
+      assert.equal(instance.currentView, 'study');
+      assert.equal(instance.studyQueue.length, 10);
+
+      // Cannot start test prematurely
+      instance.startTest();
+      assert.equal(instance.currentView, 'study');
+      assert.ok(instance.studyNotice.includes('130'));
+
+      // Answer Q1 WRONG -> NOT mastered, pushed to end of chunk
+      const firstId = instance.currentStudyShuffled.id;
+      const wrongKey = pickWrongKey(instance.currentStudyShuffled);
+      instance.selectStudyAnswer(wrongKey);
+      assert.equal(instance.studyLastAnswerCorrect, false);
+      assert.ok(!instance.studyMasteredIds.includes(firstId));
+      assert.ok(instance.studyRetryQueue.includes(firstId));
+      assert.ok(instance.studyNextCooldownMs > 0);
+      // Clear cooldown to simulate waiting 1.5s
+      instance.clearStudyCooldown();
+      instance.nextStudyQuestion();
+      assert.equal(instance.studyQueue[instance.studyQueue.length - 1], firstId);
+      assert.equal(instance.studyQueue.length, 10);
+
+      // Answer all remaining in chunk correctly (including retried Q1)
+      let safety = 0;
+      while (!instance.studyChunkComplete && safety < 20) {
+        safety++;
+        const q = instance.currentStudyShuffled;
+        instance.selectStudyAnswer(q.correctAnswer);
+        instance.clearStudyCooldown();
+        instance.nextStudyQuestion();
+      }
+      assert.equal(instance.studyChunkComplete, true);
+      assert.equal(instance.studyMasteredIds.length, 10);
+      assert.equal(instance.studyRetryQueue.length, 0);
+
+      // Complete all 13 chunks to unlock exam_ready (verify locked at 129/130 first)
+      instance.studyMasteredIds = questions.slice(0, 129).map((q) => q.id);
+      assert.equal(instance.isStudyComplete, false);
+      instance.startTest();
+      assert.equal(instance.currentView, 'study');
+
+      instance.studyMasteredIds = questions.map((q) => q.id);
+      assert.equal(instance.isStudyComplete, true);
+      instance.advanceToNextStudyChunk();
+      assert.equal(instance.currentView, 'exam_ready');
+
+      instance.clearTimers();
+      console.log('  [PASS] 3. Study lock (0/130, 129/130 blocked), wrong re-queue, 130/130 unlocks exam');
+    } finally {
+      ctx.restore();
+    }
+  }
+
+  // ===== 4. Exam tiers: <20 fails, 20..29 -> remediation -> certify, 30/30 -> instant certify =====
+  {
+    const ctx = createAppInstance(questions, async (url, opts) => {
+      const body = opts && opts.body ? JSON.parse(opts.body) : {};
+      if (url.includes('/api/franchise-quiz-result/')) {
+        const score = body.testQuestions.filter((id) => {
+          const q = questions.find((x) => x.id === id);
+          return q && body.testAnswers[id] === q.correctAnswer;
+        }).length;
+        const wrongIds = body.testQuestions.filter((id) => {
+          const q = questions.find((x) => x.id === id);
+          return !q || body.testAnswers[id] !== q.correctAnswer;
+        });
+        return {
+          ok: true,
+          json: async () => ({
+            ok: true,
+            score,
+            wrongIds,
+            passedFloor: score >= 20,
+            certified: score === 30,
+            certifiedAt: score === 30 ? new Date().toISOString() : null,
+          }),
+        };
+      }
+      if (url.includes('/api/franchise-progress/') && body.action === 'complete_remediation') {
+        return {
+          ok: true,
+          json: async () => ({
+            ok: true,
+            certified: true,
+            certifiedAt: new Date().toISOString(),
+            certificateCode: body.attemptId,
+          }),
+        };
+      }
+      return { ok: true, json: async () => ({ ok: true, dbConfigured: false }) };
+    });
+    try {
+      const { instance } = ctx;
+      instance.learnerKey = '260123';
+      instance.learnerName = 'Trần Thị B';
+      instance.studyMasteredIds = questions.map((q) => q.id);
+
+      // Case A: 19/30 -> fail, no remediation, not certified
+      instance.startTest();
+      instance.testQuestions.forEach((q, idx) => {
+        instance.testAnswers[q.id] = idx < 19 ? q.correctAnswer : pickWrongKey(q);
+      });
+      await instance.submitTest(false);
+      assert.equal(instance.resultScore, 19);
+      assert.equal(instance.isCertified, false);
+      assert.equal(instance.currentView, 'result');
+
+      // Case B: 25/30 -> enters remediation with 5 wrong IDs, wrong re-queues, fixing all certifies
+      instance.startTest();
+      instance.testQuestions.forEach((q, idx) => {
+        instance.testAnswers[q.id] = idx < 25 ? q.correctAnswer : pickWrongKey(q);
+      });
+      await instance.submitTest(false);
+      assert.equal(instance.resultScore, 25);
+      assert.equal(instance.isCertified, false);
+      assert.equal(instance.currentView, 'remediation');
+      assert.equal(instance.remediationWrongIds.length, 5);
+
+      // Fail first remediation question once
+      const remFirstId = instance.currentRemediationShuffled.id;
+      instance.selectRemediationAnswer(pickWrongKey(instance.currentRemediationShuffled));
+      instance.clearRemediationCooldown();
+      await instance.nextRemediationQuestion();
+      assert.equal(instance.remediationQueueIds.length, 5);
+      assert.equal(instance.remediationQueueIds[4], remFirstId);
+
+      // Fix all 5 correctly
+      let remSafety = 0;
+      while (instance.currentView === 'remediation' && remSafety < 10) {
+        remSafety++;
+        instance.selectRemediationAnswer(instance.currentRemediationShuffled.correctAnswer);
+        instance.clearRemediationCooldown();
+        await instance.nextRemediationQuestion();
+      }
+      assert.equal(instance.isCertified, true);
+      assert.equal(instance.currentView, 'result');
+
+      // Case C: 30/30 -> instant certification
+      instance.startTest();
+      instance.testQuestions.forEach((q) => {
+        instance.testAnswers[q.id] = q.correctAnswer;
+      });
+      await instance.submitTest(false);
+      assert.equal(instance.resultScore, 30);
+      assert.equal(instance.isCertified, true);
+      assert.equal(instance.currentView, 'result');
+
+      instance.clearTimers();
+      console.log('  [PASS] 4. Exam tiers: 19/30 retake, 25/30 remediation->certify, 30/30 instant certify');
+    } finally {
+      ctx.restore();
+    }
+  }
+
+  // ===== 5. API handlers with Supabase unset (graceful fallback) =====
+  {
+    const prevUrl = process.env.SUPABASE_URL;
+    const prevKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    delete process.env.SUPABASE_URL;
+    delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+    try {
+      const resGet = createMockRes();
+      await progressHandler(
+        { method: 'GET', headers: { host: 'localhost:3000' }, query: { code: '0909 111 222' } },
+        resGet
+      );
+      assert.equal(resGet.statusCode, 200);
+      assert.equal(resGet.body.ok, true);
+      assert.equal(resGet.body.dbConfigured, false);
+
+      const resBad = createMockRes();
+      await progressHandler(
+        { method: 'GET', headers: { host: 'localhost:3000' }, query: { code: 'x' } },
+        resBad
+      );
+      assert.equal(resBad.statusCode, 400);
+
+      console.log('  [PASS] 5. API graceful fallback when Supabase env unset + bad code rejected');
+    } finally {
+      if (prevUrl !== undefined) process.env.SUPABASE_URL = prevUrl;
+      if (prevKey !== undefined) process.env.SUPABASE_SERVICE_ROLE_KEY = prevKey;
+    }
+  }
+
+  // ===== 6. API handlers full round-trip with mocked Supabase REST =====
+  {
+    const prevUrl = process.env.SUPABASE_URL;
+    const prevKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    const prevSupaFetch = global.customSupabaseFetch;
+
+    process.env.SUPABASE_URL = 'https://mock-proj.supabase.co';
+    process.env.SUPABASE_SERVICE_ROLE_KEY = 'mock_service_role_key_not_real';
+
+    const dbProgress = new Map();
+    const dbAttempts = new Map();
+
+    global.customSupabaseFetch = async (url, opts = {}) => {
+      const method = (opts.method || 'GET').toUpperCase();
+      const parsed = new URL(url);
+      const table = parsed.pathname.split('/').pop();
+      const body = opts.body ? JSON.parse(opts.body) : null;
+
+      if (table === 'franchise_learner_progress') {
+        if (method === 'GET') {
+          const k = (parsed.searchParams.get('learner_key') || '').replace(/^eq\./, '');
+          const row = dbProgress.get(k);
+          return { ok: true, status: 200, text: async () => JSON.stringify(row ? [row] : []) };
+        }
+        if (method === 'POST') {
+          const prev = dbProgress.get(body.learner_key) || {};
+          const merged = { ...prev, ...body, updated_at: new Date().toISOString() };
+          dbProgress.set(body.learner_key, merged);
+          return { ok: true, status: 201, text: async () => JSON.stringify([merged]) };
+        }
+        if (method === 'PATCH') {
+          const k = (parsed.searchParams.get('learner_key') || '').replace(/^eq\./, '');
+          const prev = dbProgress.get(k) || { learner_key: k };
+          const merged = { ...prev, ...body, updated_at: new Date().toISOString() };
+          dbProgress.set(k, merged);
+          return { ok: true, status: 200, text: async () => JSON.stringify([merged]) };
+        }
+      }
+
+      if (table === 'franchise_exam_attempts') {
+        if (method === 'GET') {
+          const id = (parsed.searchParams.get('attempt_id') || '').replace(/^eq\./, '');
+          const row = dbAttempts.get(id);
+          return { ok: true, status: 200, text: async () => JSON.stringify(row ? [row] : []) };
+        }
+        if (method === 'POST') {
+          dbAttempts.set(body.attempt_id, { ...body });
+          return { ok: true, status: 201, text: async () => JSON.stringify([body]) };
+        }
+        if (method === 'PATCH') {
+          const id = (parsed.searchParams.get('attempt_id') || '').replace(/^eq\./, '');
+          const prev = dbAttempts.get(id) || {};
+          const merged = { ...prev, ...body };
+          dbAttempts.set(id, merged);
+          return { ok: true, status: 200, text: async () => JSON.stringify([merged]) };
+        }
+      }
+
+      return { ok: false, status: 404, text: async () => '{}' };
+    };
+
+    try {
+      const learnerKey = '260999';
+      // 6a. sync_study union merge + cannot unlock exam_ready with only 5 Qs
+      const r1 = createMockRes();
+      await progressHandler(
+        {
+          method: 'POST',
+          headers: { host: 'localhost:3000' },
+          body: {
+            action: 'sync_study',
+            learnerKey,
+            learnerName: 'Lê Văn C',
+            studyMasteredIds: ['theory-1', 'theory-2', 'theory-3'],
+          },
+        },
+        r1
+      );
+      assert.equal(r1.body.progress.phase, 'study');
+      assert.equal(r1.body.progress.studyMasteredIds.length, 3);
+
+      const r2 = createMockRes();
+      await progressHandler(
+        {
+          method: 'POST',
+          headers: { host: 'localhost:3000' },
+          body: {
+            action: 'sync_study',
+            learnerKey,
+            studyMasteredIds: ['theory-3', 'theory-4', 'invalid-id'],
+          },
+        },
+        r2
+      );
+      assert.equal(r2.body.progress.studyMasteredIds.length, 4, 'Union merge should keep theory-1..4 and drop invalid-id');
+      assert.equal(r2.body.progress.phase, 'study');
+
+      // 6b. Full 130 mastered -> server upgrades phase to exam_ready
+      const rAll = createMockRes();
+      await progressHandler(
+        {
+          method: 'POST',
+          headers: { host: 'localhost:3000' },
+          body: {
+            action: 'sync_study',
+            learnerKey,
+            studyMasteredIds: questions.map((q) => q.id),
+          },
+        },
+        rAll
+      );
+      assert.equal(rAll.body.progress.phase, 'exam_ready');
+
+      // 6c. Submit exam 27/30 -> server sets phase=remediation, stores attempt
+      const attemptId = 'attempt_mock_20261227_0001';
+      const examQs = questions.slice(0, 30);
+      const answers = {};
+      examQs.forEach((q, i) => {
+        answers[q.id] = i < 27 ? q.correctAnswer : pickWrongKey(q);
+      });
+      const rExam = createMockRes();
+      await quizResultHandler(
+        {
+          method: 'POST',
+          headers: { host: 'localhost:3000' },
+          body: {
+            attemptId,
+            learnerKey,
+            learnerName: 'Lê Văn C',
+            storeAddress: '',
+            testQuestions: examQs.map((q) => q.id),
+            testAnswers: answers,
+            startedAt: new Date(Date.now() - 60000).toISOString(),
+            submittedAt: new Date().toISOString(),
+            durationSeconds: 60,
+          },
+        },
+        rExam
+      );
+      assert.equal(rExam.statusCode, 200);
+      assert.equal(rExam.body.score, 27);
+      assert.equal(rExam.body.passedFloor, true);
+      assert.equal(rExam.body.certified, false);
+      assert.equal(rExam.body.wrongIds.length, 3);
+      assert.equal(rExam.body.dbSynced, true);
+      assert.equal(dbProgress.get(learnerKey).phase, 'remediation');
+
+      // 6d. Forge wrong answer in complete_remediation -> rejected
+      const rForge = createMockRes();
+      const badFix = {};
+      rExam.body.wrongIds.forEach((id) => {
+        const q = questions.find((x) => x.id === id);
+        badFix[id] = pickWrongKey(q);
+      });
+      await progressHandler(
+        {
+          method: 'POST',
+          headers: { host: 'localhost:3000' },
+          body: { action: 'complete_remediation', learnerKey, attemptId, remediationAnswers: badFix },
+        },
+        rForge
+      );
+      assert.equal(rForge.body.certified, false);
+      assert.equal(rForge.body.remainingWrongIds.length, 3);
+
+      // 6e. Fix all 3 correctly -> server certifies
+      const rCert = createMockRes();
+      const goodFix = {};
+      rExam.body.wrongIds.forEach((id) => {
+        const q = questions.find((x) => x.id === id);
+        goodFix[id] = q.correctAnswer;
+      });
+      await progressHandler(
+        {
+          method: 'POST',
+          headers: { host: 'localhost:3000' },
+          body: { action: 'complete_remediation', learnerKey, attemptId, remediationAnswers: goodFix },
+        },
+        rCert
+      );
+      assert.equal(rCert.body.certified, true);
+      assert.equal(rCert.body.synced, true);
+      assert.equal(dbProgress.get(learnerKey).phase, 'certified');
+      assert.equal(dbAttempts.get(attemptId).certified, true);
+
+      // 6f. GET resume confirms certified state across devices
+      const rResume = createMockRes();
+      await progressHandler(
+        { method: 'GET', headers: { host: 'localhost:3000' }, query: { code: '260999' } },
+        rResume
+      );
+      assert.equal(rResume.body.found, true);
+      assert.equal(rResume.body.progress.phase, 'certified');
+      assert.equal(rResume.body.progress.certificateCode, attemptId);
+
+      console.log('  [PASS] 6. Mocked Supabase round-trip (union merge, exam_ready gate, remediation anti-forge, certify)');
+    } finally {
+      if (prevUrl !== undefined) process.env.SUPABASE_URL = prevUrl;
+      else delete process.env.SUPABASE_URL;
+      if (prevKey !== undefined) process.env.SUPABASE_SERVICE_ROLE_KEY = prevKey;
+      else delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+      global.customSupabaseFetch = prevSupaFetch;
+    }
+  }
+
+  console.log('\nALL 6 FRANCHISE LINEAR FLOW & API TEST SUITES PASSED.');
+}
+
+runTests().catch((err) => {
+  console.error('TEST FAILED:', err);
+  process.exit(1);
+});
