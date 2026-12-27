@@ -560,7 +560,98 @@ async function runTests() {
     }
   }
 
-  console.log('\nALL 6 FRANCHISE LINEAR FLOW & API TEST SUITES PASSED.');
+  // ===== 8. Semantic-safe shuffling, auto-resume on reload & chunkWrongIds stats =====
+  {
+    const ctx = createAppInstance(questions, async () => ({
+      ok: true,
+      json: async () => ({ ok: true, dbConfigured: false, found: false, progress: null }),
+    }));
+    try {
+      const { instance, ls } = ctx;
+
+      // 8a. "Tất cả các ... trên" at A/B/C MUST become "còn lại" (100 trials each)
+      for (const id of ['theory-1', 'theory-2', 'theory-6', 'theory-8']) {
+        const rawQ = questions.find((x) => x.id === id);
+        for (let t = 0; t < 100; t++) {
+          instance.studyQueue = [id];
+          instance.loadCurrentStudyQuestion();
+          const shuffled = instance.currentStudyShuffled;
+          const allOpt = shuffled.options.find((o) => /^(?:tất\s+cả|cả\s+(?:ba|3))(?=\s|$)/i.test(o.text.trim()));
+          assert.ok(allOpt, `Missing all-above option in ${id}`);
+          const pos = ['a', 'b', 'c', 'd'].indexOf(allOpt.displayKey);
+          if (pos < 3) {
+            assert.ok(!/(^|\s)trên(?=\s|$|[.,!?])/i.test(allOpt.text), `${id} left "trên" at ${allOpt.displayKey}: "${allOpt.text}"`);
+            assert.ok(/còn\s+lại/i.test(allOpt.text), `${id} missing "còn lại" at ${allOpt.displayKey}: "${allOpt.text}"`);
+          }
+        }
+      }
+
+      // 8b. Combined-two option ("Cả a) và b) đều đúng" on theory-3) MUST stay strictly below both referenced options
+      const t3 = questions.find((x) => x.id === 'theory-3');
+      for (let t = 0; t < 100; t++) {
+        instance.studyQueue = ['theory-3'];
+        instance.loadCurrentStudyQuestion();
+        const shuffled = instance.currentStudyShuffled;
+        const combOpt = shuffled.options.find((o) => o.key === 'd'); // original key d
+        const combPos = ['a', 'b', 'c', 'd'].indexOf(combOpt.displayKey);
+        const refAPos = ['a', 'b', 'c', 'd'].indexOf(shuffled.options.find((o) => o.key === 'a').displayKey);
+        const refBPos = ['a', 'b', 'c', 'd'].indexOf(shuffled.options.find((o) => o.key === 'b').displayKey);
+        assert.ok(
+          combPos > Math.max(refAPos, refBPos),
+          `theory-3 combined option placed at ${combOpt.displayKey} above ref positions ${refAPos}, ${refBPos}`
+        );
+        const m = combOpt.text.match(/([a-d])\)?\s*(?:và|&)\s*([a-d])/i);
+        assert.ok(m, `theory-3 combined text broken: "${combOpt.text}"`);
+        const expectedPair = [
+          shuffled.options.find((o) => o.key === 'a').displayKey,
+          shuffled.options.find((o) => o.key === 'b').displayKey,
+        ].sort();
+        assert.deepEqual([m[1].toLowerCase(), m[2].toLowerCase()].sort(), expectedPair);
+      }
+
+      // 8c. chunkWrongIds tracking & auto-resume on init()
+      instance.learnerKey = 'RESUME01';
+      instance.learnerName = 'Đối Tác Reload';
+      instance.studyMasteredIds = [];
+      instance.studyRetryQueue = [];
+      instance.initStudyQueueFromProgress();
+      const firstId = instance.currentStudyShuffled.id;
+      instance.selectStudyAnswer(pickWrongKey(instance.currentStudyShuffled));
+      assert.deepEqual(instance.chunkWrongIds, [firstId]);
+      assert.equal(instance.chunkFirstTryCorrectCount, 9);
+      instance.saveLocalLearner();
+
+      // Simulate reload using same localStorage
+      const ctx2 = createAppInstance(questions, async () => ({
+        ok: true,
+        json: async () => ({ ok: true, dbConfigured: false, found: false, progress: null }),
+      }));
+      try {
+        // Seed localStorage from ctx1 and re-init
+        ctx2.ls.setItem('nhuongquyen:v2:lastKey', ls.getItem('nhuongquyen:v2:lastKey'));
+        ctx2.ls.setItem('nhuongquyen:v2:learner:RESUME01', ls.getItem('nhuongquyen:v2:learner:RESUME01'));
+        ctx2.instance.init();
+        // Wait microtasks for submitGateCode(true)
+        await new Promise((r) => setTimeout(r, 20));
+        assert.equal(ctx2.instance.currentView, 'study', 'Reload with saved session must auto-resume straight to study');
+        assert.equal(ctx2.instance.learnerName, 'Đối Tác Reload');
+
+        ctx2.instance.switchAccount();
+        assert.equal(ctx2.ls.getItem('nhuongquyen:v2:lastKey'), null, 'switchAccount must clear lastKey');
+        assert.equal(ctx2.instance.currentView, 'gate');
+        ctx2.instance.clearTimers();
+      } finally {
+        ctx2.restore();
+      }
+
+      instance.clearTimers();
+      console.log('  [PASS] 8. Semantic-safe shuffle (400+100 trials), chunkWrongIds stats, auto-resume on reload');
+    } finally {
+      ctx.restore();
+    }
+  }
+
+  console.log('\nALL 8 FRANCHISE LINEAR FLOW & API TEST SUITES PASSED.');
 }
 
 runTests().catch((err) => {

@@ -2,7 +2,7 @@
 <html class="light" lang="vi">
 <head>
     <meta charset="utf-8"/>
-    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport"/>
     <title>Bánh Mì Má Hải · Đào Tạo Đối Tác Nhượng Quyền</title>
     <meta name="description" content="Trang đào tạo và sát hạch trực tuyến dành cho đối tác nhượng quyền Bánh Mì Má Hải trước khai trương." />
     <meta name="keywords" content="Bánh Mì Má Hải, Đào tạo nhượng quyền, Sát hạch nhượng quyền, Đối tác nhượng quyền" />
@@ -62,7 +62,7 @@
     <style>
         [x-cloak] { display: none !important; }
         @media print {
-            body { background: white !important; color: black !important; }
+            body { background: white !important; background-image: none !important; color: black !important; }
             #app-container > header,
             #app-container > .global-progress-track,
             #app-container button,
@@ -112,50 +112,58 @@
         });
     </script>
     <script src="/nhuongquyen/questions.js?v=20261221_fix_t2" onerror="handleScriptError('questions.js')"></script>
-    <script src="/nhuongquyen/app.js?v=20261227_linear_v2" onerror="handleScriptError('app.js')"></script>
+    <script src="/nhuongquyen/app.js?v=20261227_linear_v3" onerror="handleScriptError('app.js')"></script>
     <script defer src="/nhuongquyen/alpine.min.js" onerror="handleScriptError('alpine.min.js')"></script>
-    <link rel="stylesheet" href="/nhuongquyen/styles.css?v=20261227_linear_v2" />
+    <link rel="stylesheet" href="/nhuongquyen/styles.css?v=20261227_linear_v3" />
 </head>
 <body class="bg-background text-slate-800 antialiased overflow-x-hidden" x-data="app()">
-    <div id="app-container" class="min-h-screen flex flex-col">
+    <div id="app-container" class="min-h-[100dvh] flex flex-col w-full">
 
-    <!-- Minimalist Fixed Header (No mode tabs) -->
-    <header class="fixed top-0 left-0 right-0 h-14 sm:h-16 bg-white/95 backdrop-blur border-b border-slate-100 z-50 px-4 sm:px-6 flex items-center justify-between">
+    <!-- Minimalist Fixed Header -->
+    <header class="fixed top-0 left-0 right-0 h-14 bg-white/95 backdrop-blur-md border-b border-stone-200/70 z-50 px-3.5 sm:px-6 flex items-center justify-between">
         <div class="flex items-center gap-2 min-w-0">
-            <img src="/nhuongquyen/logo.png?v=20260819_final" class="h-8 sm:h-9 w-auto object-contain flex-shrink-0" alt="Logo Bánh Mì Má Hải" />
+            <img src="/nhuongquyen/logo.png?v=20260819_final" class="h-8 w-auto object-contain flex-shrink-0" alt="Logo Bánh Mì Má Hải" />
             <span class="font-bold text-sm sm:text-base text-primary font-quicksand tracking-tight truncate">BÁNH MÌ MÁ HẢI</span>
         </div>
 
         <div class="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
-            <template x-if="currentView !== 'gate' && learnerKey">
-                <span class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 text-xs font-semibold max-w-[180px] truncate" x-text="learnerName || learnerKey"></span>
+            <template x-if="currentView !== 'gate' && syncStatusLabel">
+                <span class="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold"
+                      :class="syncStatus === 'synced' ? 'bg-emerald-50 text-emerald-700' : (syncStatus === 'syncing' ? 'bg-amber-50 text-amber-700' : 'bg-stone-100 text-stone-500')">
+                    <span class="w-1.5 h-1.5 rounded-full"
+                          :class="syncStatus === 'synced' ? 'bg-emerald-500' : (syncStatus === 'syncing' ? 'bg-amber-500 animate-pulse' : 'bg-stone-400')"></span>
+                    <span x-text="syncStatusLabel"></span>
+                </span>
             </template>
-            <button @click="showGuide = true" aria-label="Hướng dẫn" class="w-9 h-9 rounded-full bg-slate-50 hover:bg-slate-100 text-slate-600 flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <template x-if="currentView !== 'gate' && learnerKey">
+                <span class="hidden md:inline-flex items-center px-2.5 py-1 rounded-full bg-stone-100 text-slate-600 text-xs font-semibold max-w-[160px] truncate" x-text="learnerName || learnerKey"></span>
+            </template>
+            <button @click="showGuide = true" aria-label="Hướng dẫn" class="w-9 h-9 rounded-full bg-stone-100/80 hover:bg-stone-200/80 text-slate-600 flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
                 <span class="material-symbols-outlined text-[20px]">help</span>
             </button>
             <template x-if="currentView !== 'gate'">
-                <button @click="switchAccount()" class="h-9 px-3 rounded-full bg-slate-50 hover:bg-slate-100 text-slate-600 text-xs font-bold font-quicksand transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                <button @click="switchAccount()" class="h-9 px-3 rounded-full bg-stone-100/80 hover:bg-stone-200/80 text-slate-700 text-xs font-bold font-quicksand transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
                     Đổi mã
                 </button>
             </template>
         </div>
     </header>
 
-    <!-- Thin Global Progress Track -->
-    <div x-show="currentView !== 'gate'" x-cloak class="global-progress-track fixed top-14 sm:top-16 left-0 right-0 h-1 bg-slate-200/70 z-40">
+    <!-- Sleek Global Progress Track -->
+    <div x-show="currentView !== 'gate'" x-cloak class="global-progress-track fixed top-14 left-0 right-0 h-[5px] bg-stone-200/80 z-40">
         <div class="h-full progress-bar-fill" :class="globalProgressBarClass" :style="'width:' + globalProgressPercent + '%'"></div>
     </div>
 
-    <!-- 1. GATE VIEW (Single-Step Entry) -->
+    <!-- 1. GATE VIEW (Single-Screen Centered) -->
     <template x-if="currentView === 'gate'">
-        <main class="flex-1 flex flex-col items-center justify-center px-4 pt-20 pb-10">
-            <div class="w-full max-w-md bento-card p-6 sm:p-8 border border-slate-100">
-                <div class="w-12 h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center mx-auto mb-4">
+        <main class="flex-1 flex flex-col items-center justify-center px-4 pt-16 pb-6 min-h-[100dvh]">
+            <div class="w-full max-w-md bento-card p-6 sm:p-8">
+                <div class="w-12 h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center mx-auto mb-3.5">
                     <span class="material-symbols-outlined text-2xl">store</span>
                 </div>
                 <h1 class="text-xl sm:text-2xl font-bold font-quicksand text-slate-900 text-center">Đào tạo đối tác nhượng quyền</h1>
-                <p class="text-slate-500 text-sm text-center mt-1.5 mb-6 leading-relaxed">
-                    Tiến độ được tự động lưu. Thoát ra vào lại vẫn học tiếp đúng câu đang làm dở.
+                <p class="text-slate-500 text-sm text-center mt-1.5 mb-5 leading-relaxed">
+                    Tiến độ tự động lưu. Thoát ra vào lại vẫn học tiếp đúng câu đang làm dở.
                 </p>
 
                 <!-- Step A: Partner Code or Phone -->
@@ -169,7 +177,7 @@
                                x-model="gateCodeInput"
                                autocomplete="tel"
                                placeholder="Ví dụ 0901234567 hoặc 260123"
-                               class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 font-semibold text-base focus:bg-white focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none transition-all" />
+                               class="w-full px-4 py-3 rounded-xl bg-stone-50 border border-stone-200 text-slate-900 font-semibold text-base focus:bg-white focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none transition-all" />
                     </div>
 
                     <p x-show="gateError" x-cloak class="text-xs font-semibold text-error flex items-center gap-1.5">
@@ -201,7 +209,7 @@
                                type="text"
                                x-model="learnerName"
                                placeholder="Tên sẽ hiển thị trên chứng nhận"
-                               class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 font-medium text-base focus:bg-white focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none transition-all" />
+                               class="w-full px-4 py-3 rounded-xl bg-stone-50 border border-stone-200 text-slate-900 font-medium text-base focus:bg-white focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none transition-all" />
                     </div>
 
                     <div>
@@ -212,7 +220,7 @@
                                type="text"
                                x-model="storeAddress"
                                placeholder="Ví dụ Quận 12, TP. Hồ Chí Minh"
-                               class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 font-medium text-base focus:bg-white focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none transition-all" />
+                               class="w-full px-4 py-3 rounded-xl bg-stone-50 border border-stone-200 text-slate-900 font-medium text-base focus:bg-white focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none transition-all" />
                     </div>
 
                     <p x-show="gateError" x-cloak class="text-xs font-semibold text-error flex items-center gap-1.5">
@@ -230,31 +238,78 @@
         </main>
     </template>
 
-    <!-- 2. LINEAR STUDY VIEW (Zero Sidebar, Micro-Chunked) -->
+    <!-- 2. LINEAR STUDY VIEW (Modern Focus + Topic Orientation + Sticky Bottom Feedback Dock) -->
     <template x-if="currentView === 'study'">
-        <main class="flex-1 pt-20 sm:pt-24 pb-10 px-3.5 sm:px-6">
+        <main class="flex-1 pt-[74px] sm:pt-20 px-3.5 sm:px-6 transition-[padding] duration-200"
+              :class="studyAnsweredKey !== null && !studyChunkComplete ? 'pb-64 sm:pb-56' : 'pb-10'">
             <div class="max-w-2xl mx-auto">
 
-                <!-- Optional guard notice -->
-                <div x-show="studyNotice" x-cloak class="mb-4 px-4 py-3 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-sm font-medium flex items-center gap-2">
+                <!-- Guard Notice -->
+                <div x-show="studyNotice" x-cloak class="mb-3 px-4 py-2.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-sm font-medium flex items-center gap-2">
                     <span class="material-symbols-outlined text-amber-600 text-lg flex-shrink-0">lock</span>
                     <span x-text="studyNotice"></span>
                 </div>
 
-                <!-- Progress Meta Line -->
-                <div class="flex items-center justify-between text-xs font-bold font-quicksand text-slate-500 mb-3 px-1">
-                    <span x-text="'Chặng ' + currentChunkNumber + '/' + totalChunks"></span>
-                    <span class="text-primary" x-text="'Đã nắm ' + masteredCount + '/' + totalQuestionsCount + ' câu (' + studyProgressPercent + '%)'"></span>
+                <!-- Compact Orientation Strip -->
+                <div class="flex items-center justify-between gap-2 mb-2.5">
+                    <button @click="showRoadmap = true"
+                            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white border border-stone-200/90 hover:border-primary/50 text-slate-700 text-xs font-bold font-quicksand shadow-sm transition-colors flex-shrink-0">
+                        <span class="material-symbols-outlined text-[15px] text-primary">route</span>
+                        <span x-text="'Chặng ' + currentChunkNumber + '/' + totalChunks"></span>
+                    </button>
+
+                    <span class="text-xs font-semibold text-slate-500 truncate flex-1 min-w-0 hidden sm:inline"
+                          x-text="currentChunk ? currentChunk.sectionName : ''"></span>
+
+                    <div class="flex items-center gap-1.5 flex-shrink-0">
+                        <span class="px-2.5 py-1 rounded-full bg-primary/10 text-primary text-xs font-bold font-quicksand"
+                              x-text="masteredCount + '/' + totalQuestionsCount + ' (' + studyProgressPercent + '%)'"></span>
+                    </div>
                 </div>
+
+                <!-- Mobile Topic Subtitle -->
+                <div x-show="!studyChunkComplete && currentChunk"
+                     class="sm:hidden text-xs font-semibold text-slate-500 truncate mb-2.5 px-1"
+                     x-text="currentChunk ? currentChunk.sectionName : ''"></div>
 
                 <!-- Chunk Complete Milestone Card -->
                 <template x-if="studyChunkComplete">
-                    <div class="bento-card p-6 sm:p-10 text-center border border-slate-100">
-                        <div class="w-16 h-16 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto mb-4">
+                    <div class="bento-card p-6 sm:p-9 text-center mt-2">
+                        <div class="milestone-pop w-16 h-16 rounded-full bg-emerald-50 text-emerald-600 ring-8 ring-emerald-50/70 flex items-center justify-center mx-auto mb-4">
                             <span class="material-symbols-outlined text-4xl">task_alt</span>
                         </div>
-                        <h2 class="text-xl sm:text-2xl font-bold font-quicksand text-slate-900 mb-2" x-text="'Hoàn thành chặng ' + currentChunkNumber + '/' + totalChunks"></h2>
-                        <p class="text-slate-500 text-sm mb-6 leading-relaxed" x-text="'Bạn đã nắm vững ' + masteredCount + '/' + totalQuestionsCount + ' câu. Tiến độ đã được lưu lại.'"></p>
+                        <h2 class="text-xl sm:text-2xl font-bold font-quicksand text-slate-900 mb-1.5"
+                            x-text="'Hoàn thành chặng ' + currentChunkNumber + '/' + totalChunks"></h2>
+                        <p class="text-slate-500 text-sm mb-5 leading-relaxed">
+                            Tiến độ đã lưu tự động. Bạn có thể đóng trang nghỉ bất cứ lúc nào.
+                        </p>
+
+                        <!-- Milestone Recap Stats -->
+                        <div class="grid grid-cols-2 gap-3 max-w-sm mx-auto mb-5">
+                            <div class="rounded-2xl bg-emerald-50/70 border border-emerald-100 p-3">
+                                <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-700/80 font-quicksand">Đúng lần đầu</div>
+                                <div class="text-lg font-bold text-emerald-700 font-quicksand mt-0.5"
+                                     x-text="chunkFirstTryCorrectCount + '/' + (currentChunk ? currentChunk.questionIds.length : 10)"></div>
+                            </div>
+                            <div class="rounded-2xl bg-primary/5 border border-primary/15 p-3">
+                                <div class="text-[11px] font-bold uppercase tracking-wider text-primary/80 font-quicksand">Tổng tiến độ</div>
+                                <div class="text-lg font-bold text-primary font-quicksand mt-0.5"
+                                     x-text="masteredCount + '/' + totalQuestionsCount"></div>
+                            </div>
+                        </div>
+
+                        <!-- Next Chunk Preview -->
+                        <template x-if="nextChunkPreview">
+                            <div class="rounded-2xl bg-stone-50 border border-stone-200/80 px-4 py-3 text-left max-w-sm mx-auto mb-6 flex items-center gap-3">
+                                <div class="w-9 h-9 rounded-xl bg-white border border-stone-200 flex items-center justify-center text-primary font-bold text-xs font-quicksand flex-shrink-0"
+                                     x-text="currentChunkNumber + 1"></div>
+                                <div class="min-w-0 flex-1">
+                                    <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 font-quicksand">Chặng tiếp theo</div>
+                                    <div class="text-sm font-bold text-slate-800 truncate" x-text="nextChunkPreview.sectionName"></div>
+                                </div>
+                            </div>
+                        </template>
+
                         <button @click="advanceToNextStudyChunk()"
                                 class="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-primary hover:bg-primary/95 text-white font-bold font-quicksand text-base shadow-lg shadow-primary/20 transition-all inline-flex items-center justify-center gap-2">
                             <span x-text="'Học tiếp chặng ' + (currentChunkNumber + 1)"></span>
@@ -265,39 +320,57 @@
 
                 <!-- Active Study Question Card -->
                 <template x-if="!studyChunkComplete && currentStudyShuffled">
-                    <div class="bento-card p-5 sm:p-8 border border-slate-100">
-                        <div class="flex items-center justify-between gap-2 mb-3">
-                            <span class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400 font-quicksand">
-                                <span x-text="'Tiến độ chặng ' + currentChunkMasteredCount + '/' + (currentChunk ? currentChunk.questionIds.length : 0)"></span>
-                            </span>
-                            <span x-show="isCurrentStudyRetry" class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold font-quicksand">
+                    <div class="bento-card p-4 sm:p-7">
+                        <!-- 10-Segment Micro-Progress Bar -->
+                        <div class="flex items-center gap-1 mb-4">
+                            <template :key="seg.id" x-for="seg in currentChunkSegments">
+                                <div class="h-1.5 flex-1 rounded-full transition-colors duration-300"
+                                     :class="seg.state === 'mastered' ? 'bg-emerald-500' : (seg.state === 'current' ? 'bg-primary' : (seg.state === 'retry' ? 'bg-amber-400' : 'bg-stone-200/90'))"></div>
+                            </template>
+                        </div>
+
+                        <div class="flex items-center justify-between gap-2 mb-2.5 min-h-[22px]">
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 font-quicksand"
+                                  x-text="'Câu trong chặng: ' + currentChunkMasteredCount + '/' + (currentChunk ? currentChunk.questionIds.length : 0)"></span>
+                            <span x-show="isCurrentStudyRetry"
+                                  class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold font-quicksand inline-flex items-center gap-1">
+                                <span class="material-symbols-outlined text-[13px]">replay</span>
                                 Câu làm lại
                             </span>
                         </div>
 
-                        <h2 class="text-base sm:text-xl font-bold text-slate-900 leading-snug mb-4 sm:mb-5 font-quicksand" x-text="currentStudyShuffled.question"></h2>
+                        <h2 class="text-[16px] sm:text-xl font-bold text-slate-900 leading-snug mb-4 font-quicksand"
+                            x-text="currentStudyShuffled.question"></h2>
 
+                        <!-- Compact Framed Image with Zoom Affordance -->
                         <template x-if="currentStudyShuffled.image">
-                            <div class="mb-5 flex justify-center">
-                                <img :src="currentStudyShuffled.image"
-                                     alt="Hình minh họa"
-                                     @click="openImageLightbox(currentStudyShuffled.image)"
-                                     @error="handleImageError($event)"
-                                     class="max-h-[260px] sm:max-h-[320px] w-auto rounded-2xl border border-slate-100 shadow-sm cursor-pointer hover:opacity-95 transition-opacity" />
+                            <div class="mb-4 flex justify-center">
+                                <div @click="openImageLightbox(currentStudyShuffled.image)"
+                                     class="relative inline-flex items-center justify-center bg-stone-50 rounded-2xl p-2 border border-stone-200/80 min-h-[170px] min-w-[170px] cursor-pointer group hover:border-primary/40 transition-colors">
+                                    <img :src="currentStudyShuffled.image"
+                                         alt="Hình minh họa"
+                                         @error="handleImageError($event)"
+                                         class="max-h-[205px] sm:max-h-[245px] w-auto rounded-xl object-contain" />
+                                    <span class="absolute bottom-3 right-3 px-2 py-1 rounded-full bg-slate-900/65 text-white text-[10px] font-bold inline-flex items-center gap-1 backdrop-blur-sm">
+                                        <span class="material-symbols-outlined text-[13px]">zoom_in</span>
+                                        Phóng to
+                                    </span>
+                                </div>
                             </div>
                         </template>
 
+                        <!-- Option Cards -->
                         <div class="space-y-2.5">
                             <template :key="opt.key" x-for="opt in currentStudyShuffled.options">
                                 <button @click="selectStudyAnswer(opt.key)"
                                         :disabled="studyAnsweredKey !== null"
                                         :class="getStudyOptionClass(opt, currentStudyShuffled, studyAnsweredKey)"
-                                        class="group w-full flex items-center justify-between gap-3 px-3.5 py-3 sm:px-4 sm:py-3.5 rounded-xl border-2 text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                                        class="group w-full flex items-center justify-between gap-3 px-3.5 py-3 sm:px-4 sm:py-3.5 rounded-2xl border-2 text-left transition-all active:scale-[0.995] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
                                     <div class="flex items-center gap-3 min-w-0 flex-1">
                                         <span :class="getStudyLetterClass(opt, currentStudyShuffled, studyAnsweredKey)"
                                               class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center font-bold text-sm uppercase flex-shrink-0 transition-colors"
                                               x-text="opt.displayKey || opt.key"></span>
-                                        <span class="text-sm sm:text-base font-medium leading-snug" x-text="opt.text"></span>
+                                        <span class="text-sm sm:text-[15px] font-medium leading-snug" x-text="opt.text"></span>
                                     </div>
                                     <template x-if="studyAnsweredKey !== null">
                                         <div class="flex-shrink-0">
@@ -309,36 +382,46 @@
                             </template>
                         </div>
 
-                        <!-- Explanation & Next Action -->
-                        <div x-show="studyAnsweredKey !== null" x-cloak class="mt-5 space-y-4">
-                            <div :class="studyLastAnswerCorrect ? 'bg-emerald-50 border-emerald-200 text-emerald-950' : 'bg-red-50 border-red-200 text-red-950'"
-                                 class="p-4 rounded-xl border text-left">
-                                <div class="font-bold text-sm mb-1 flex items-center gap-1.5"
-                                     :class="studyLastAnswerCorrect ? 'text-emerald-700' : 'text-error'">
-                                    <span class="material-symbols-outlined text-lg" x-text="studyLastAnswerCorrect ? 'check_circle' : 'info'"></span>
-                                    <span x-text="studyLastAnswerCorrect ? 'Chính xác' : 'Chưa đúng. Câu này sẽ quay lại ở cuối chặng.'"></span>
-                                </div>
-                                <p class="text-sm leading-relaxed text-slate-700" x-text="currentStudyShuffled.explanation"></p>
-                            </div>
-
-                            <button @click="nextStudyQuestion()"
-                                    :disabled="nextButtonCooldownActive"
-                                    class="w-full py-3.5 rounded-xl bg-primary hover:bg-primary/95 text-white font-bold font-quicksand text-base shadow-lg shadow-primary/20 transition-all disabled:opacity-55 disabled:cursor-wait flex items-center justify-center gap-2">
-                                <span x-text="nextButtonCooldownActive ? 'Đọc giải thích (' + Math.ceil(studyNextCooldownMs / 1000) + 's)...' : 'Tiếp tục'"></span>
-                                <span x-show="!nextButtonCooldownActive" class="material-symbols-outlined text-lg">arrow_forward</span>
-                            </button>
-                        </div>
+                        <p class="hidden sm:block text-[11px] text-slate-400 text-center mt-4 font-medium">
+                            Phím tắt: chọn nhanh bằng phím 1–4 hoặc A–D, nhấn Enter để tiếp tục.
+                        </p>
                     </div>
                 </template>
             </div>
+
+            <!-- Sticky Bottom Feedback Dock (Thumb-first on mobile & zero scroll to Next) -->
+            <template x-if="!studyChunkComplete && currentStudyShuffled && studyAnsweredKey !== null">
+                <div class="feedback-dock-enter fixed bottom-0 left-0 right-0 z-40 border-t backdrop-blur-md shadow-[0_-10px_32px_rgba(15,23,42,0.1)] px-3.5 sm:px-6 pt-3.5"
+                     :class="studyLastAnswerCorrect ? 'bg-emerald-50/95 border-emerald-200' : 'bg-rose-50/95 border-rose-200'">
+                    <div class="max-w-2xl mx-auto flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-5">
+                        <div class="flex-1 min-w-0">
+                            <div class="font-bold text-sm mb-0.5 flex items-center gap-1.5 font-quicksand"
+                                 :class="studyLastAnswerCorrect ? 'text-emerald-700' : 'text-error'">
+                                <span class="material-symbols-outlined text-[19px]" x-text="studyLastAnswerCorrect ? 'check_circle' : 'info'"></span>
+                                <span x-text="studyLastAnswerCorrect ? 'Chính xác' : 'Chưa đúng. Câu này sẽ quay lại cuối chặng.'"></span>
+                            </div>
+                            <p class="text-[13px] sm:text-sm leading-relaxed text-slate-700 max-h-[22vh] overflow-y-auto pr-1"
+                               x-text="currentStudyShuffled.explanation"></p>
+                        </div>
+
+                        <button @click="nextStudyQuestion()"
+                                :disabled="nextButtonCooldownActive"
+                                class="w-full sm:w-auto sm:min-w-[164px] py-3 sm:py-3.5 px-6 rounded-xl text-white font-bold font-quicksand text-base shadow-lg transition-all disabled:opacity-60 disabled:cursor-wait flex items-center justify-center gap-2 flex-shrink-0"
+                                :class="studyLastAnswerCorrect ? 'bg-emerald-600 hover:bg-emerald-700 shadow-emerald-600/20' : 'bg-primary hover:bg-primary/95 shadow-primary/20'">
+                            <span x-text="nextButtonCooldownActive ? 'Chờ ' + Math.ceil(studyNextCooldownMs / 1000) + 's...' : 'Tiếp tục'"></span>
+                            <span x-show="!nextButtonCooldownActive" class="material-symbols-outlined text-lg">arrow_forward</span>
+                        </button>
+                    </div>
+                </div>
+            </template>
         </main>
     </template>
 
-    <!-- 3. EXAM READY VIEW (Unlocks only when 100% mastered) -->
+    <!-- 3. EXAM READY VIEW -->
     <template x-if="currentView === 'exam_ready'">
-        <main class="flex-1 flex flex-col items-center justify-center px-4 pt-20 pb-10">
-            <div class="w-full max-w-md bento-card p-6 sm:p-9 text-center border border-slate-100">
-                <div class="w-16 h-16 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto mb-4">
+        <main class="flex-1 flex flex-col items-center justify-center px-4 pt-18 pb-10 min-h-[100dvh]">
+            <div class="w-full max-w-md bento-card p-6 sm:p-9 text-center">
+                <div class="milestone-pop w-16 h-16 rounded-full bg-emerald-50 text-emerald-600 ring-8 ring-emerald-50/70 flex items-center justify-center mx-auto mb-4">
                     <span class="material-symbols-outlined text-4xl">verified</span>
                 </div>
                 <h2 class="text-xl sm:text-2xl font-bold font-quicksand text-slate-900 mb-2">Đã sẵn sàng thi chính thức</h2>
@@ -353,19 +436,19 @@
         </main>
     </template>
 
-    <!-- 4. EXAM VIEW (Minimalist Focus, Compact Unanswered Jump) -->
+    <!-- 4. EXAM VIEW -->
     <template x-if="currentView === 'test'">
-        <main class="flex-1 pt-20 sm:pt-24 pb-10 px-3.5 sm:px-6">
+        <main class="flex-1 pt-[74px] sm:pt-20 pb-24 sm:pb-10 px-3.5 sm:px-6">
             <div class="max-w-2xl mx-auto">
-                <div class="flex items-center justify-between gap-2 mb-3 px-1">
+                <div class="flex items-center justify-between gap-2 mb-3">
                     <span class="px-3 py-1 rounded-full bg-secondary/10 text-secondary text-xs font-bold font-quicksand" x-text="'Câu ' + (testCurrentIndex + 1) + '/30'"></span>
                     <div class="flex items-center gap-2">
                         <button x-show="unansweredTestIndices.length > 0"
                                 @click="showUnansweredJump = !showUnansweredJump"
-                                class="px-3 py-1 rounded-full bg-white border border-slate-200 text-slate-600 text-xs font-bold font-quicksand hover:border-secondary">
+                                class="px-3 py-1 rounded-full bg-white border border-stone-200 text-slate-600 text-xs font-bold font-quicksand hover:border-secondary shadow-sm">
                             <span x-text="'Chưa làm (' + unansweredTestIndices.length + ')'"></span>
                         </button>
-                        <span class="px-3 py-1 rounded-full bg-white border border-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1"
+                        <span class="px-3 py-1 rounded-full bg-white border border-stone-200 text-slate-700 text-xs font-bold flex items-center gap-1 shadow-sm"
                               :class="testTimer < 300 && 'timer-warning border-error/40'">
                             <span class="material-symbols-outlined text-[15px]">timer</span>
                             <span x-text="formatTime(testTimer)"></span>
@@ -374,25 +457,31 @@
                 </div>
 
                 <!-- Compact Toggleable Unanswered Jump Strip -->
-                <div x-show="showUnansweredJump && unansweredTestIndices.length > 0" x-cloak class="bento-card p-3 mb-3 border border-slate-100 flex flex-wrap gap-1.5">
+                <div x-show="showUnansweredJump && unansweredTestIndices.length > 0" x-cloak class="bento-card p-3 mb-3 flex flex-wrap gap-1.5">
                     <template :key="idx" x-for="idx in unansweredTestIndices">
                         <button @click="jumpToTestQuestion(idx)"
-                                class="w-9 h-9 rounded-lg border border-slate-200 bg-slate-50 hover:border-secondary text-xs font-bold text-slate-700 transition-colors"
+                                class="w-9 h-9 rounded-lg border border-stone-200 bg-stone-50 hover:border-secondary text-xs font-bold text-slate-700 transition-colors"
                                 x-text="idx + 1"></button>
                     </template>
                 </div>
 
                 <template x-if="currentTestQuestion">
-                    <div class="bento-card p-5 sm:p-8 border border-slate-100">
-                        <h2 class="text-base sm:text-xl font-bold text-slate-900 leading-snug mb-4 sm:mb-5 font-quicksand" x-text="currentTestQuestion.question"></h2>
+                    <div class="bento-card p-4 sm:p-7">
+                        <h2 class="text-[16px] sm:text-xl font-bold text-slate-900 leading-snug mb-4 font-quicksand" x-text="currentTestQuestion.question"></h2>
 
                         <template x-if="currentTestQuestion.image">
-                            <div class="mb-5 flex justify-center">
-                                <img :src="currentTestQuestion.image"
-                                     alt="Hình minh họa"
-                                     @click="openImageLightbox(currentTestQuestion.image)"
-                                     @error="handleImageError($event)"
-                                     class="max-h-[260px] sm:max-h-[320px] w-auto rounded-2xl border border-slate-100 shadow-sm cursor-pointer hover:opacity-95 transition-opacity" />
+                            <div class="mb-4 flex justify-center">
+                                <div @click="openImageLightbox(currentTestQuestion.image)"
+                                     class="relative inline-flex items-center justify-center bg-stone-50 rounded-2xl p-2 border border-stone-200/80 min-h-[170px] min-w-[170px] cursor-pointer hover:border-secondary/40 transition-colors">
+                                    <img :src="currentTestQuestion.image"
+                                         alt="Hình minh họa"
+                                         @error="handleImageError($event)"
+                                         class="max-h-[205px] sm:max-h-[245px] w-auto rounded-xl object-contain" />
+                                    <span class="absolute bottom-3 right-3 px-2 py-1 rounded-full bg-slate-900/65 text-white text-[10px] font-bold inline-flex items-center gap-1 backdrop-blur-sm">
+                                        <span class="material-symbols-outlined text-[13px]">zoom_in</span>
+                                        Phóng to
+                                    </span>
+                                </div>
                             </div>
                         </template>
 
@@ -400,19 +489,20 @@
                             <template :key="opt.key" x-for="opt in currentTestQuestion.options">
                                 <button @click="selectTestAnswer(opt.key)"
                                         :class="testAnswers[currentTestQuestion.id] === opt.key ? 'border-secondary bg-secondary/5 text-slate-900' : 'border-slate-200 bg-white hover:border-slate-300 text-slate-700'"
-                                        class="w-full flex items-center gap-3 px-3.5 py-3 sm:px-4 sm:py-3.5 rounded-xl border-2 text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary">
-                                    <span :class="testAnswers[currentTestQuestion.id] === opt.key ? 'bg-secondary text-white' : 'bg-slate-100 text-slate-500'"
+                                        class="w-full flex items-center gap-3 px-3.5 py-3 sm:px-4 sm:py-3.5 rounded-2xl border-2 text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary">
+                                    <span :class="testAnswers[currentTestQuestion.id] === opt.key ? 'bg-secondary text-white' : 'bg-stone-100 text-slate-500'"
                                           class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center font-bold text-sm uppercase flex-shrink-0"
                                           x-text="opt.displayKey || opt.key"></span>
-                                    <span class="text-sm sm:text-base font-medium leading-snug flex-1 min-w-0" x-text="opt.text"></span>
+                                    <span class="text-sm sm:text-[15px] font-medium leading-snug flex-1 min-w-0" x-text="opt.text"></span>
                                 </button>
                             </template>
                         </div>
 
-                        <div class="flex items-center justify-between gap-3 mt-6 pt-4 border-t border-slate-100">
+                        <!-- Desktop inline nav -->
+                        <div class="hidden sm:flex items-center justify-between gap-3 mt-6 pt-4 border-t border-stone-100">
                             <button @click="prevTestQuestion()"
                                     :disabled="testCurrentIndex === 0"
-                                    class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 font-bold text-sm flex items-center gap-1.5 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed">
+                                    class="px-4 py-2.5 rounded-xl border border-stone-200 text-slate-600 font-bold text-sm flex items-center gap-1.5 hover:bg-stone-50 disabled:opacity-40 disabled:cursor-not-allowed">
                                 <span class="material-symbols-outlined text-base">arrow_back</span>
                                 Quay lại
                             </button>
@@ -425,15 +515,32 @@
                     </div>
                 </template>
             </div>
+
+            <!-- Mobile sticky exam nav -->
+            <div class="sm:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-stone-200 px-3.5 py-3 flex items-center justify-between gap-3"
+                 style="padding-bottom: max(0.75rem, env(safe-area-inset-bottom));">
+                <button @click="prevTestQuestion()"
+                        :disabled="testCurrentIndex === 0"
+                        class="px-4 py-2.5 rounded-xl border border-stone-200 text-slate-600 font-bold text-sm flex items-center gap-1 disabled:opacity-40">
+                    <span class="material-symbols-outlined text-base">arrow_back</span>
+                    Quay lại
+                </button>
+                <button @click="nextTestQuestion()"
+                        class="flex-1 py-2.5 px-5 rounded-xl bg-secondary text-white font-bold text-sm shadow-md shadow-secondary/20 flex items-center justify-center gap-1.5">
+                    <span x-text="testCurrentIndex === testQuestions.length - 1 ? 'Nộp bài thi' : 'Câu tiếp'"></span>
+                    <span class="material-symbols-outlined text-base">arrow_forward</span>
+                </button>
+            </div>
         </main>
     </template>
 
-    <!-- 5. MANDATORY REMEDIATION VIEW (Fix 100% Wrong Questions After Passing 20/30) -->
+    <!-- 5. MANDATORY REMEDIATION VIEW (Sticky Bottom Dock) -->
     <template x-if="currentView === 'remediation'">
-        <main class="flex-1 pt-20 sm:pt-24 pb-10 px-3.5 sm:px-6">
+        <main class="flex-1 pt-[74px] sm:pt-20 px-3.5 sm:px-6 transition-[padding] duration-200"
+              :class="remediationAnsweredKey !== null ? 'pb-64 sm:pb-56' : 'pb-10'">
             <div class="max-w-2xl mx-auto">
-                <div class="mb-4 px-4 py-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-sm font-medium flex items-center justify-between gap-2">
-                    <span x-text="'Chúc mừng đạt ' + resultScore + '/30. Sửa đúng hết câu chưa đúng để nhận chứng nhận.'"></span>
+                <div class="mb-3 px-4 py-2.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs sm:text-sm font-semibold flex items-center justify-between gap-2">
+                    <span x-text="'Đạt ' + resultScore + '/30. Sửa đúng hết câu sai để nhận chứng nhận.'"></span>
                     <span class="px-2.5 py-0.5 rounded-full bg-white border border-emerald-200 text-emerald-700 text-xs font-bold flex-shrink-0"
                           x-text="remediationMasteredIds.length + '/' + remediationWrongIds.length"></span>
                 </div>
@@ -443,19 +550,25 @@
                 </div>
 
                 <template x-if="currentRemediationShuffled">
-                    <div class="bento-card p-5 sm:p-8 border border-slate-100">
+                    <div class="bento-card p-4 sm:p-7">
                         <div class="text-[11px] font-bold uppercase tracking-wider text-amber-700 font-quicksand mb-2"
                              x-text="'Còn ' + remediationQueueIds.length + ' câu cần sửa đúng'"></div>
 
-                        <h2 class="text-base sm:text-xl font-bold text-slate-900 leading-snug mb-4 sm:mb-5 font-quicksand" x-text="currentRemediationShuffled.question"></h2>
+                        <h2 class="text-[16px] sm:text-xl font-bold text-slate-900 leading-snug mb-4 font-quicksand" x-text="currentRemediationShuffled.question"></h2>
 
                         <template x-if="currentRemediationShuffled.image">
-                            <div class="mb-5 flex justify-center">
-                                <img :src="currentRemediationShuffled.image"
-                                     alt="Hình minh họa"
-                                     @click="openImageLightbox(currentRemediationShuffled.image)"
-                                     @error="handleImageError($event)"
-                                     class="max-h-[260px] sm:max-h-[320px] w-auto rounded-2xl border border-slate-100 shadow-sm cursor-pointer" />
+                            <div class="mb-4 flex justify-center">
+                                <div @click="openImageLightbox(currentRemediationShuffled.image)"
+                                     class="relative inline-flex items-center justify-center bg-stone-50 rounded-2xl p-2 border border-stone-200/80 min-h-[170px] min-w-[170px] cursor-pointer">
+                                    <img :src="currentRemediationShuffled.image"
+                                         alt="Hình minh họa"
+                                         @error="handleImageError($event)"
+                                         class="max-h-[205px] sm:max-h-[245px] w-auto rounded-xl object-contain" />
+                                    <span class="absolute bottom-3 right-3 px-2 py-1 rounded-full bg-slate-900/65 text-white text-[10px] font-bold inline-flex items-center gap-1 backdrop-blur-sm">
+                                        <span class="material-symbols-outlined text-[13px]">zoom_in</span>
+                                        Phóng to
+                                    </span>
+                                </div>
                             </div>
                         </template>
 
@@ -464,12 +577,12 @@
                                 <button @click="selectRemediationAnswer(opt.key)"
                                         :disabled="remediationAnsweredKey !== null"
                                         :class="getStudyOptionClass(opt, currentRemediationShuffled, remediationAnsweredKey)"
-                                        class="group w-full flex items-center justify-between gap-3 px-3.5 py-3 sm:px-4 sm:py-3.5 rounded-xl border-2 text-left transition-all">
+                                        class="group w-full flex items-center justify-between gap-3 px-3.5 py-3 sm:px-4 sm:py-3.5 rounded-2xl border-2 text-left transition-all">
                                     <div class="flex items-center gap-3 min-w-0 flex-1">
                                         <span :class="getStudyLetterClass(opt, currentRemediationShuffled, remediationAnsweredKey)"
                                               class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center font-bold text-sm uppercase flex-shrink-0"
                                               x-text="opt.displayKey || opt.key"></span>
-                                        <span class="text-sm sm:text-base font-medium leading-snug" x-text="opt.text"></span>
+                                        <span class="text-sm sm:text-[15px] font-medium leading-snug" x-text="opt.text"></span>
                                     </div>
                                     <template x-if="remediationAnsweredKey !== null">
                                         <div class="flex-shrink-0">
@@ -480,37 +593,44 @@
                                 </button>
                             </template>
                         </div>
-
-                        <div x-show="remediationAnsweredKey !== null" x-cloak class="mt-5 space-y-4">
-                            <div :class="remediationLastAnswerCorrect ? 'bg-emerald-50 border-emerald-200 text-emerald-950' : 'bg-red-50 border-red-200 text-red-950'"
-                                 class="p-4 rounded-xl border text-left">
-                                <div class="font-bold text-sm mb-1 flex items-center gap-1.5"
-                                     :class="remediationLastAnswerCorrect ? 'text-emerald-700' : 'text-error'">
-                                    <span class="material-symbols-outlined text-lg" x-text="remediationLastAnswerCorrect ? 'check_circle' : 'info'"></span>
-                                    <span x-text="remediationLastAnswerCorrect ? 'Đã sửa đúng câu này.' : 'Chưa đúng. Câu này sẽ quay lại để bạn làm lại.'"></span>
-                                </div>
-                                <p class="text-sm leading-relaxed text-slate-700" x-text="currentRemediationShuffled.explanation"></p>
-                            </div>
-
-                            <button @click="nextRemediationQuestion()"
-                                    :disabled="remediationCooldownActive || remediationSubmitting"
-                                    class="w-full py-3.5 rounded-xl bg-primary hover:bg-primary/95 text-white font-bold font-quicksand text-base shadow-lg shadow-primary/20 transition-all disabled:opacity-55 flex items-center justify-center gap-2">
-                                <span x-text="remediationSubmitting ? 'Đang mở khóa chứng nhận...' : (remediationCooldownActive ? 'Đọc giải thích (' + Math.ceil(remediationNextCooldownMs / 1000) + 's)...' : (remediationQueueIds.length <= 1 && remediationLastAnswerCorrect ? 'Nhận chứng nhận' : 'Tiếp tục'))"></span>
-                                <span x-show="!remediationCooldownActive && !remediationSubmitting" class="material-symbols-outlined text-lg">arrow_forward</span>
-                            </button>
-                        </div>
                     </div>
                 </template>
             </div>
+
+            <!-- Sticky Bottom Remediation Dock -->
+            <template x-if="currentRemediationShuffled && remediationAnsweredKey !== null">
+                <div class="feedback-dock-enter fixed bottom-0 left-0 right-0 z-40 border-t backdrop-blur-md shadow-[0_-10px_32px_rgba(15,23,42,0.1)] px-3.5 sm:px-6 pt-3.5"
+                     :class="remediationLastAnswerCorrect ? 'bg-emerald-50/95 border-emerald-200' : 'bg-rose-50/95 border-rose-200'">
+                    <div class="max-w-2xl mx-auto flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-5">
+                        <div class="flex-1 min-w-0">
+                            <div class="font-bold text-sm mb-0.5 flex items-center gap-1.5 font-quicksand"
+                                 :class="remediationLastAnswerCorrect ? 'text-emerald-700' : 'text-error'">
+                                <span class="material-symbols-outlined text-[19px]" x-text="remediationLastAnswerCorrect ? 'check_circle' : 'info'"></span>
+                                <span x-text="remediationLastAnswerCorrect ? 'Đã sửa đúng câu này.' : 'Chưa đúng. Câu này sẽ quay lại để bạn làm lại.'"></span>
+                            </div>
+                            <p class="text-[13px] sm:text-sm leading-relaxed text-slate-700 max-h-[22vh] overflow-y-auto pr-1"
+                               x-text="currentRemediationShuffled.explanation"></p>
+                        </div>
+
+                        <button @click="nextRemediationQuestion()"
+                                :disabled="remediationCooldownActive || remediationSubmitting"
+                                class="w-full sm:w-auto sm:min-w-[180px] py-3 sm:py-3.5 px-6 rounded-xl text-white font-bold font-quicksand text-base shadow-lg transition-all disabled:opacity-60 flex items-center justify-center gap-2 flex-shrink-0"
+                                :class="remediationLastAnswerCorrect ? 'bg-emerald-600 hover:bg-emerald-700 shadow-emerald-600/20' : 'bg-primary hover:bg-primary/95 shadow-primary/20'">
+                            <span x-text="remediationSubmitting ? 'Đang mở khóa...' : (remediationCooldownActive ? 'Chờ ' + Math.ceil(remediationNextCooldownMs / 1000) + 's...' : (remediationQueueIds.length <= 1 && remediationLastAnswerCorrect ? 'Nhận chứng nhận' : 'Tiếp tục'))"></span>
+                            <span x-show="!remediationCooldownActive && !remediationSubmitting" class="material-symbols-outlined text-lg">arrow_forward</span>
+                        </button>
+                    </div>
+                </div>
+            </template>
         </main>
     </template>
 
     <!-- 6. RESULT & CERTIFICATE VIEW -->
     <template x-if="currentView === 'result'">
-        <main class="flex-1 pt-20 sm:pt-24 pb-16 px-3.5 sm:px-6">
+        <main class="flex-1 pt-20 pb-16 px-3.5 sm:px-6">
             <div class="max-w-4xl mx-auto space-y-6">
 
-                <!-- Certificate (Unlocked ONLY when isCertified === true) -->
+                <!-- Certificate -->
                 <div x-show="isCertified" class="certificate-container w-full overflow-hidden flex flex-col items-center">
                     <div id="certificate-scale-wrapper"
                          x-data="{
@@ -569,7 +689,7 @@
                 </div>
 
                 <!-- Summary Card -->
-                <div class="bento-card w-full max-w-xl mx-auto p-6 sm:p-8 text-center border border-slate-100">
+                <div class="bento-card w-full max-w-xl mx-auto p-6 sm:p-8 text-center">
                     <div :class="isCertified ? 'bg-emerald-50 text-emerald-600' : 'bg-red-50 text-error'"
                          class="w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-3">
                         <span class="material-symbols-outlined text-4xl" x-text="isCertified ? 'verified' : 'cancel'"></span>
@@ -596,19 +716,19 @@
                 <div x-show="!isCertified && resultWrongQuestions.length > 0" class="wrong-questions-section max-w-2xl mx-auto space-y-4">
                     <h3 class="text-base sm:text-lg font-bold font-quicksand text-slate-800">Xem lại các câu trả lời chưa đúng</h3>
                     <template :key="w.question.id" x-for="w in resultWrongQuestions">
-                        <div class="bento-card p-5 border border-slate-100 text-left">
+                        <div class="bento-card p-5 text-left">
                             <div class="text-xs font-bold text-slate-400 mb-1" x-text="'Câu ' + (w.index + 1)"></div>
                             <h4 class="text-base font-bold text-slate-800 mb-3 font-quicksand" x-text="w.question.question"></h4>
                             <div class="space-y-1.5 mb-3">
                                 <template :key="opt.key" x-for="opt in w.question.options">
-                                    <div :class="opt.key === w.question.correctAnswer ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : (opt.key === w.selectedAnswer ? 'bg-red-50 border-red-200 text-error' : 'bg-white border-slate-100 text-slate-500')"
+                                    <div :class="opt.key === w.question.correctAnswer ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : (opt.key === w.selectedAnswer ? 'bg-red-50 border-red-200 text-error' : 'bg-white border-stone-100 text-slate-500')"
                                          class="px-3 py-2 rounded-lg border text-sm font-medium flex items-center gap-2">
                                         <span class="font-bold uppercase" x-text="(opt.displayKey || opt.key) + ')'"></span>
                                         <span x-text="opt.text"></span>
                                     </div>
                                 </template>
                             </div>
-                            <p class="text-sm text-slate-600 bg-slate-50 rounded-lg p-3 leading-relaxed" x-text="w.question.explanation"></p>
+                            <p class="text-sm text-slate-600 bg-stone-50 rounded-lg p-3 leading-relaxed" x-text="w.question.explanation"></p>
                         </div>
                     </template>
                 </div>
@@ -616,8 +736,50 @@
         </main>
     </template>
 
+    <!-- Read-Only Roadmap Modal -->
+    <div class="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-5"
+         role="dialog" aria-modal="true" aria-label="Lộ trình học tập"
+         x-cloak x-show="showRoadmap" @keydown.escape.window="showRoadmap = false">
+        <div @click="showRoadmap = false" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm"></div>
+        <div class="relative bg-white rounded-t-3xl sm:rounded-3xl max-w-md w-full max-h-[80vh] flex flex-col shadow-2xl overflow-hidden">
+            <div class="px-5 py-4 border-b border-stone-100 flex items-center justify-between">
+                <div>
+                    <h3 class="text-lg font-bold font-quicksand text-slate-900">Lộ trình học tập</h3>
+                    <p class="text-xs text-slate-500" x-text="'Đã nắm ' + masteredCount + '/' + totalQuestionsCount + ' câu · Học lần lượt từng chặng'"></p>
+                </div>
+                <button @click="showRoadmap = false" aria-label="Đóng" class="w-8 h-8 rounded-full bg-stone-100 text-slate-600 flex items-center justify-center">
+                    <span class="material-symbols-outlined text-lg">close</span>
+                </button>
+            </div>
+            <div class="p-4 overflow-y-auto space-y-2">
+                <template :key="ch.number" x-for="ch in roadmapChunks">
+                    <div class="flex items-center gap-3 px-3.5 py-2.5 rounded-2xl border"
+                         :class="ch.status === 'done' ? 'bg-emerald-50/60 border-emerald-200/80' : (ch.status === 'active' ? 'bg-primary/5 border-primary/40' : 'bg-stone-50/70 border-stone-200/60 opacity-70')">
+                        <div class="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0"
+                             :class="ch.status === 'done' ? 'bg-emerald-500 text-white' : (ch.status === 'active' ? 'bg-primary text-white font-bold text-xs font-quicksand' : 'bg-stone-200 text-stone-500')">
+                            <span x-show="ch.status === 'done'" class="material-symbols-outlined text-[18px]">check</span>
+                            <span x-show="ch.status === 'active'" x-text="ch.number"></span>
+                            <span x-show="ch.status === 'locked'" class="material-symbols-outlined text-[16px]">lock</span>
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <div class="text-xs font-bold font-quicksand"
+                                 :class="ch.status === 'done' ? 'text-emerald-800' : (ch.status === 'active' ? 'text-primary' : 'text-slate-500')"
+                                 x-text="'Chặng ' + ch.number + '/' + totalChunks"></div>
+                            <div class="text-sm font-semibold text-slate-800 truncate" x-text="ch.sectionName"></div>
+                        </div>
+                        <span class="text-xs font-bold font-quicksand flex-shrink-0"
+                              :class="ch.status === 'done' ? 'text-emerald-700' : 'text-slate-500'"
+                              x-text="ch.mastered + '/' + ch.total"></span>
+                    </div>
+                </template>
+            </div>
+        </div>
+    </div>
+
     <!-- Guide Modal -->
-    <div class="fixed inset-0 z-[100] flex items-center justify-center p-5" x-cloak x-show="showGuide">
+    <div class="fixed inset-0 z-[100] flex items-center justify-center p-5"
+         role="dialog" aria-modal="true" aria-label="Quy trình đào tạo"
+         x-cloak x-show="showGuide" @keydown.escape.window="showGuide = false">
         <div @click="showGuide = false" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm"></div>
         <div class="relative bg-white rounded-3xl max-w-md w-full p-7 shadow-2xl">
             <h3 class="text-xl font-bold font-quicksand text-slate-900 mb-5 flex items-center gap-2.5">
@@ -643,7 +805,9 @@
     </div>
 
     <!-- Confirm Submit Modal -->
-    <div class="fixed inset-0 z-[100] flex items-center justify-center p-5" x-cloak x-show="showConfirmSubmit">
+    <div class="fixed inset-0 z-[100] flex items-center justify-center p-5"
+         role="dialog" aria-modal="true" aria-label="Xác nhận nộp bài"
+         x-cloak x-show="showConfirmSubmit" @keydown.escape.window="showConfirmSubmit = false">
         <div @click="showConfirmSubmit = false" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm"></div>
         <div class="relative bg-white rounded-3xl max-w-sm w-full p-7 text-center shadow-2xl">
             <span class="material-symbols-outlined text-warning text-4xl mb-2">report_problem</span>
@@ -651,7 +815,7 @@
             <p class="text-slate-500 text-sm mb-6"
                x-text="unansweredTestIndices.length > 0 ? 'Bạn còn ' + unansweredTestIndices.length + ' câu chưa chọn đáp án. Vẫn nộp bài?' : 'Bạn đã làm đủ 30/30 câu. Nộp bài ngay?'"></p>
             <div class="flex gap-3">
-                <button @click="showConfirmSubmit = false" class="flex-1 py-2.5 bg-slate-100 text-slate-700 rounded-xl font-bold text-sm">Quay lại</button>
+                <button @click="showConfirmSubmit = false" class="flex-1 py-2.5 bg-stone-100 text-slate-700 rounded-xl font-bold text-sm">Quay lại</button>
                 <button @click="submitTest()" class="flex-1 py-2.5 bg-primary text-white rounded-xl font-bold text-sm">Nộp bài</button>
             </div>
         </div>
@@ -659,6 +823,7 @@
 
     <!-- Image Lightbox Modal -->
     <div x-show="lightboxImage"
+         role="dialog" aria-modal="true" aria-label="Phóng to hình minh họa"
          x-cloak
          class="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm"
          @click="closeImageLightbox()"

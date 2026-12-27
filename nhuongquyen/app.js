@@ -67,7 +67,38 @@ function app() {
             return { ...q };
         }
         const DISPLAY_KEYS = ['a', 'b', 'c', 'd'];
-        const shuffled = fisherYatesShuffle(q.options.map(opt => ({ ...opt })));
+        const COMB_RE = /^(đáp\s+án|cả(?:\s+hai|\s+2)?(?:\s+ý)?)\s*([a-d])(\)?)\s*(và|&)\s*([a-d])(\)?)(.*)$/i;
+        const ALL_ABOVE_RE = /^(?:tất\s+cả|cả\s+(?:ba|3))(?=\s|$)/i;
+
+        const cloned = q.options.map(opt => ({ ...opt }));
+        const combIndices = [];
+        cloned.forEach((opt, i) => {
+            if (COMB_RE.test(String(opt.text || '').trim())) {
+                combIndices.push(i);
+            }
+        });
+
+        let shuffled;
+        if (combIndices.length === 1) {
+            const combOpt = cloned[combIndices[0]];
+            const combMatch = String(combOpt.text || '').trim().match(COMB_RE);
+            const r1 = combMatch[2].toLowerCase();
+            const r2 = combMatch[5].toLowerCase();
+            const others = cloned.filter((_, i) => i !== combIndices[0]);
+            const shuffledOthers = fisherYatesShuffle(others);
+            const idx1 = shuffledOthers.findIndex(o => String(o.key || '').toLowerCase() === r1);
+            const idx2 = shuffledOthers.findIndex(o => String(o.key || '').toLowerCase() === r2);
+            const maxRefIdx = Math.max(idx1, idx2);
+            const minInsert = Math.min(3, Math.max(0, maxRefIdx + 1));
+            const allowedSlots = [];
+            for (let s = minInsert; s <= 3; s++) allowedSlots.push(s);
+            const insertAt = allowedSlots[Math.floor(Math.random() * allowedSlots.length)];
+            shuffledOthers.splice(insertAt, 0, combOpt);
+            shuffled = shuffledOthers;
+        } else {
+            shuffled = fisherYatesShuffle(cloned);
+        }
+
         const oldToNew = {};
         shuffled.forEach((opt, idx) => {
             oldToNew[String(opt.key || '').toLowerCase()] = DISPLAY_KEYS[idx];
@@ -75,13 +106,13 @@ function app() {
         const mappedOptions = shuffled.map((opt, idx) => {
             const displayKey = DISPLAY_KEYS[idx];
             let text = String(opt.text || '');
-            const isAllAbove = /^(?:tất\s+cả|cả\s+(?:ba|3))\b/i.test(text) && !/đều\s+sai/i.test(text);
+            const isAllAbove = ALL_ABOVE_RE.test(text.trim()) && !/đều\s+sai/i.test(text);
             if (isAllAbove) {
-                if (idx < 3 && !/\bcòn\s+lại\b/i.test(text)) {
-                    text = text.replace(/\btrên\b/i, 'còn lại');
+                if (idx < 3 && !/còn\s+lại/i.test(text)) {
+                    text = text.replace(/(^|\s)trên(?=\s|$|[.,!?])/gi, '$1còn lại');
                 }
             } else {
-                const combMatch = text.match(/^(đáp\s+án|cả(?:\s+hai|\s+2)?(?:\s+ý)?)\s*([a-d])(\)?)\s*(và|&)\s*([a-d])(\)?)(.*)$/i);
+                const combMatch = text.trim().match(COMB_RE);
                 if (combMatch) {
                     const r1 = oldToNew[combMatch[2].toLowerCase()] || combMatch[2].toLowerCase();
                     const r2 = oldToNew[combMatch[5].toLowerCase()] || combMatch[5].toLowerCase();
@@ -176,6 +207,7 @@ function app() {
         gateError: '',
         gateLoading: false,
         showGuide: false,
+        showRoadmap: false,
         lightboxImage: null,
         showConfirmSubmit: false,
         showUnansweredJump: false,
@@ -196,6 +228,7 @@ function app() {
         // Linear Study State
         studyMasteredIds: [],
         studyRetryQueue: [],
+        chunkWrongIds: [],
         studyChunkIndex: 0,
         studyQueue: [],
         currentStudyShuffled: null,
@@ -321,7 +354,15 @@ function app() {
                 const lastKey = this.safeGetStorage(LAST_KEY_STORAGE);
                 if (lastKey) {
                     this.gateCodeInput = lastKey;
+                    const localSaved = this.loadLocalLearner(lastKey);
+                    if (localSaved && localSaved.learnerName && String(localSaved.learnerName).trim()) {
+                        this.submitGateCode(true);
+                    }
                 }
+            }
+
+            if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+                window.addEventListener('keydown', (e) => this.handleKeydown(e));
             }
 
             // Auto-retry pending quiz result if any
@@ -482,6 +523,51 @@ function app() {
             if (!ch) return 0;
             const mastered = new Set(this.studyMasteredIds);
             return ch.questionIds.filter(id => mastered.has(id)).length;
+        },
+        get currentChunkSegments() {
+            const ch = this.currentChunk;
+            if (!ch) return [];
+            const mastered = new Set(this.studyMasteredIds);
+            const retrySet = new Set(this.studyRetryQueue);
+            const activeId = this.currentStudyShuffled ? this.currentStudyShuffled.id : null;
+            return ch.questionIds.map(id => {
+                if (mastered.has(id)) return { id, state: 'mastered' };
+                if (id === activeId && !this.studyChunkComplete) return { id, state: 'current' };
+                if (retrySet.has(id)) return { id, state: 'retry' };
+                return { id, state: 'pending' };
+            });
+        },
+        get nextChunkPreview() {
+            return this.chunks[this.studyChunkIndex + 1] || null;
+        },
+        get chunkFirstTryCorrectCount() {
+            const ch = this.currentChunk;
+            if (!ch) return 0;
+            const wrongSet = new Set(this.chunkWrongIds);
+            return Math.max(0, ch.questionIds.length - ch.questionIds.filter(id => wrongSet.has(id)).length);
+        },
+        get roadmapChunks() {
+            const mastered = new Set(this.studyMasteredIds);
+            return this.chunks.map((ch, idx) => {
+                const doneCount = ch.questionIds.filter(id => mastered.has(id)).length;
+                const total = ch.questionIds.length;
+                let status = 'locked';
+                if (doneCount >= total) status = 'done';
+                else if (idx === this.studyChunkIndex || doneCount > 0) status = 'active';
+                return {
+                    number: idx + 1,
+                    sectionName: ch.sectionName,
+                    mastered: doneCount,
+                    total,
+                    status
+                };
+            });
+        },
+        get syncStatusLabel() {
+            if (this.syncStatus === 'synced') return 'Đã lưu';
+            if (this.syncStatus === 'syncing') return 'Đang lưu...';
+            if (this.syncStatus === 'offline') return 'Lưu trên máy';
+            return '';
         },
         get currentTestQuestion() {
             return this.testQuestions[this.testCurrentIndex] || null;
@@ -677,14 +763,18 @@ function app() {
 
         switchAccount() {
             this.clearTimers();
+            this.safeRemoveStorage(LAST_KEY_STORAGE);
+            this.showRoadmap = false;
             this.gateStep = 'code';
             this.gateError = '';
             this.studyNotice = '';
             this.learnerName = '';
             this.storeAddress = '';
             this.learnerKey = '';
+            this.gateCodeInput = '';
             this.studyMasteredIds = [];
             this.studyRetryQueue = [];
+            this.chunkWrongIds = [];
             this.studyQueue = [];
             this.studyChunkComplete = false;
             this.isCertified = false;
@@ -755,6 +845,7 @@ function app() {
                 return;
             }
             this.studyChunkIndex = firstIncompleteIdx;
+            this.chunkWrongIds = [];
             const ch = this.chunks[firstIncompleteIdx];
             const remaining = ch.questionIds.filter(id => !mastered.has(id));
             // Push saved retry IDs (within this chunk) toward the back so learner sees fresh items first
@@ -802,6 +893,9 @@ function app() {
             } else {
                 if (!this.studyRetryQueue.includes(q.id)) {
                     this.studyRetryQueue = [...this.studyRetryQueue, q.id];
+                }
+                if (!this.chunkWrongIds.includes(q.id)) {
+                    this.chunkWrongIds = [...this.chunkWrongIds, q.id];
                 }
                 this.startStudyCooldown(COOLDOWN_MS);
             }
@@ -1449,6 +1543,60 @@ function app() {
             if (this.examSyncTimeout) {
                 clearTimeout(this.examSyncTimeout);
                 this.examSyncTimeout = null;
+            }
+        },
+
+        handleKeydown(e) {
+            if (!e) return;
+            const tag = e.target && e.target.tagName ? String(e.target.tagName).toUpperCase() : '';
+            if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+            if (this.showGuide || this.showRoadmap || this.showConfirmSubmit || this.lightboxImage) return;
+
+            const key = String(e.key || '').toLowerCase();
+            const mapKeyToIdx = { '1': 0, '2': 1, '3': 2, '4': 3, a: 0, b: 1, c: 2, d: 3 };
+
+            if (this.currentView === 'study' && !this.studyChunkComplete && this.currentStudyShuffled) {
+                if (this.studyAnsweredKey === null && key in mapKeyToIdx) {
+                    const opt = this.currentStudyShuffled.options[mapKeyToIdx[key]];
+                    if (opt) {
+                        e.preventDefault();
+                        this.selectStudyAnswer(opt.key);
+                    }
+                } else if ((key === 'enter' || key === ' ') && this.studyAnsweredKey !== null && this.studyNextCooldownMs <= 0) {
+                    e.preventDefault();
+                    this.nextStudyQuestion();
+                }
+                return;
+            }
+
+            if (this.currentView === 'remediation' && this.currentRemediationShuffled) {
+                if (this.remediationAnsweredKey === null && key in mapKeyToIdx) {
+                    const opt = this.currentRemediationShuffled.options[mapKeyToIdx[key]];
+                    if (opt) {
+                        e.preventDefault();
+                        this.selectRemediationAnswer(opt.key);
+                    }
+                } else if ((key === 'enter' || key === ' ') && this.remediationAnsweredKey !== null && this.remediationNextCooldownMs <= 0 && !this.remediationSubmitting) {
+                    e.preventDefault();
+                    this.nextRemediationQuestion();
+                }
+                return;
+            }
+
+            if (this.currentView === 'test' && this.currentTestQuestion) {
+                if (key in mapKeyToIdx) {
+                    const opt = this.currentTestQuestion.options[mapKeyToIdx[key]];
+                    if (opt) {
+                        e.preventDefault();
+                        this.selectTestAnswer(opt.key);
+                    }
+                } else if (key === 'arrowright') {
+                    e.preventDefault();
+                    this.nextTestQuestion();
+                } else if (key === 'arrowleft') {
+                    e.preventDefault();
+                    this.prevTestQuestion();
+                }
             }
         },
 
