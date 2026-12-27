@@ -79,3 +79,8 @@ alter table public.franchise_exam_attempts force row level security;
 revoke all on table public.franchise_learner_progress from anon, authenticated;
 revoke all on table public.franchise_exam_attempts from anon, authenticated;
 revoke all on function public.set_franchise_updated_at() from public, anon, authenticated;
+
+grant usage on schema public to service_role;
+grant select, insert, update, delete on table public.franchise_learner_progress to service_role;
+grant select, insert, update, delete on table public.franchise_exam_attempts to service_role;
+grant usage, select on all sequences in schema public to service_role;
