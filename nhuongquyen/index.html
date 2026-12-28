@@ -110,9 +110,9 @@
         });
     </script>
     <script src="/nhuongquyen/questions.js?v=20261221_fix_t2" onerror="handleScriptError('questions.js')"></script>
-    <script src="/nhuongquyen/app.js?v=20261228_v4_2" onerror="handleScriptError('app.js')"></script>
+    <script src="/nhuongquyen/app.js?v=20261228_v4_2_1" onerror="handleScriptError('app.js')"></script>
     <script defer src="/nhuongquyen/alpine.min.js" onerror="handleScriptError('alpine.min.js')"></script>
-    <link rel="stylesheet" href="/nhuongquyen/styles.css?v=20261228_v4_2" />
+    <link rel="stylesheet" href="/nhuongquyen/styles.css?v=20261228_v4_2_1" />
 </head>
 <body class="bg-background text-slate-900 antialiased overflow-x-hidden" x-data="app()">
     <div id="app-container" class="min-h-[100dvh] flex flex-col w-full">
@@ -650,14 +650,14 @@
                             <span class="material-symbols-outlined text-[22px]">verified</span>
                         </div>
                         <div class="min-w-0">
-                            <h2 class="text-[16px] sm:text-[17px] font-bold text-slate-900 leading-snug">Đã hoàn thành và nhận chứng nhận</h2>
-                            <div class="text-[13.5px] font-medium text-emerald-700 tabular-nums"
+                            <h2 class="text-[15.5px] sm:text-[17px] font-bold text-slate-900 leading-snug" style="text-wrap: balance;">Đã hoàn thành nhận chứng nhận</h2>
+                            <div class="text-[13.5px] font-medium text-emerald-700 tabular-nums mt-0.5"
                                  x-text="'Điểm bài thi ' + resultScore + '/30 (tối thiểu 20/30)'"></div>
                         </div>
                     </div>
                     <button @click="downloadCertificate()"
                             :disabled="downloadingCertificate"
-                            class="w-full sm:w-auto h-10 px-5 rounded-xl bg-primary hover:bg-primary-hover text-white font-semibold text-[14px] shadow-sm flex items-center justify-center gap-2 flex-shrink-0 disabled:opacity-70 transition-colors">
+                            class="hidden sm:inline-flex h-10 px-5 rounded-xl bg-primary hover:bg-primary-hover text-white font-semibold text-[14px] shadow-sm items-center justify-center gap-2 flex-shrink-0 disabled:opacity-70 transition-colors">
                         <span x-show="!downloadingCertificate" class="material-symbols-outlined text-[18px]">download</span>
                         <span x-show="downloadingCertificate" class="w-4 h-4 rounded-full border-2 border-white border-t-transparent animate-spin"></span>
                         <span x-text="downloadingCertificate ? 'Đang tạo ảnh...' : 'Tải chứng nhận (PNG)'"></span>
@@ -685,7 +685,7 @@
 
                         <div id="certificate-print-area"
                              class="certificate-print-area w-[1131px] h-[800px] rounded-[4px] relative text-center flex flex-col justify-between select-none overflow-hidden"
-                             style="background-color: #FCF9F2; border: 2px solid #C95B0C; padding: 58px 86px 54px; box-shadow: 0 8px 30px rgba(15, 23, 42, 0.08);">
+                             style="background-color: #FCF9F2; border: 2px solid #C95B0C; padding: 50px 86px 52px; box-shadow: 0 8px 30px rgba(15, 23, 42, 0.08);">
 
                             <!-- Inner Architectural Hairline Frame -->
                             <div class="pointer-events-none"
@@ -700,12 +700,12 @@
                             <!-- Header Block -->
                             <div class="relative z-10 flex flex-col items-center">
                                 <img src="/nhuongquyen/logo.png?v=20260819_final" class="h-14 w-auto object-contain" alt="Logo Bánh Mì Má Hải" />
-                                <p class="uppercase font-semibold mt-6"
-                                   style="font-size: 13px; letter-spacing: 0.22em; color: #8A5A32;">
+                                <p class="uppercase font-semibold mt-5"
+                                   style="font-size: 13px; letter-spacing: 0.22em; color: #8A5A32; line-height: 1.4;">
                                     Tiêu chuẩn vận hành nhượng quyền
                                 </p>
-                                <h3 class="uppercase font-bold mt-2.5 leading-none"
-                                    style="font-size: 38px; letter-spacing: 0.16em; color: #C95B0C;">
+                                <h3 class="uppercase font-bold mt-2"
+                                    style="font-size: 38px; line-height: 1.38; letter-spacing: 0.14em; color: #C95B0C;">
                                     CHỨNG NHẬN ĐÀO TẠO
                                 </h3>
                                 <div style="width: 64px; height: 2px; background-color: #DFC5A4; margin-top: 20px;"></div>
@@ -714,18 +714,18 @@
                             <!-- Recipient & Citation Block -->
                             <div class="relative z-10 flex flex-col items-center justify-center flex-1 py-4">
                                 <p class="uppercase font-semibold"
-                                   style="font-size: 14px; letter-spacing: 0.14em; color: #64748B;">
+                                   style="font-size: 14px; letter-spacing: 0.14em; color: #64748B; line-height: 1.4;">
                                     Bánh Mì Má Hải trân trọng chứng nhận Anh/Chị
                                 </p>
                                 <h2 id="certificate-name"
                                     class="font-bold text-slate-900 uppercase"
                                     x-text="learnerName"
-                                    style="font-size: 54px; line-height: 1.2; letter-spacing: 0.03em; margin-top: 18px; max-width: 900px; white-space: nowrap; overflow: visible;"></h2>
+                                    style="font-size: 54px; line-height: 1.34; letter-spacing: 0.03em; margin-top: 16px; max-width: 900px; white-space: nowrap; overflow: visible;"></h2>
                                 <div x-show="storeAddress && storeAddress.trim()"
                                      id="certificate-address"
                                      class="font-medium text-slate-600 mx-auto"
                                      x-text="'Địa chỉ điểm bán: ' + storeAddress"
-                                     style="font-size: 19px; line-height: 1.35; margin-top: 12px; max-width: 900px; white-space: nowrap; overflow: visible;"></div>
+                                     style="font-size: 19px; line-height: 1.45; margin-top: 18px; max-width: 900px; white-space: nowrap; overflow: visible;"></div>
                                 <div style="width: 120px; height: 1px; background-color: #DFC5A4; margin: 22px auto;"></div>
                                 <p class="font-medium text-slate-700 mx-auto"
                                    style="font-size: 19px; line-height: 1.6; max-width: 780px; text-wrap: balance;">

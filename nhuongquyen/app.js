@@ -1667,7 +1667,7 @@ function app() {
             const MAX_WIDTH = 900;
             const nameSizes = [54, 48, 44, 40, 36];
             nameEl.style.whiteSpace = 'nowrap';
-            nameEl.style.lineHeight = '1.2';
+            nameEl.style.lineHeight = '1.34';
             let fitted = false;
             for (const size of nameSizes) {
                 nameEl.style.fontSize = `${size}px`;
@@ -1679,13 +1679,13 @@ function app() {
             if (!fitted) {
                 nameEl.style.fontSize = '38px';
                 nameEl.style.whiteSpace = 'normal';
-                nameEl.style.lineHeight = '1.22';
+                nameEl.style.lineHeight = '1.36';
             }
 
             if (addrEl && addrEl.scrollWidth > 0) {
                 const addrSizes = [19, 17, 15];
                 addrEl.style.whiteSpace = 'nowrap';
-                addrEl.style.lineHeight = '1.35';
+                addrEl.style.lineHeight = '1.45';
                 let addrFitted = false;
                 for (const size of addrSizes) {
                     addrEl.style.fontSize = `${size}px`;
