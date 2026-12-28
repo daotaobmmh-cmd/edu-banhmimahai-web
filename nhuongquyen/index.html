@@ -110,9 +110,9 @@
         });
     </script>
     <script src="/nhuongquyen/questions.js?v=20261221_fix_t2" onerror="handleScriptError('questions.js')"></script>
-    <script src="/nhuongquyen/app.js?v=20261228_v4_3_3" onerror="handleScriptError('app.js')"></script>
+    <script src="/nhuongquyen/app.js?v=20261228_v4_3_4" onerror="handleScriptError('app.js')"></script>
     <script defer src="/nhuongquyen/alpine.min.js" onerror="handleScriptError('alpine.min.js')"></script>
-    <link rel="stylesheet" href="/nhuongquyen/styles.css?v=20261228_v4_3_3" />
+    <link rel="stylesheet" href="/nhuongquyen/styles.css?v=20261228_v4_3_4" />
 </head>
 <body class="bg-background text-slate-900 overflow-x-hidden" x-data="app()">
     <div id="app-container" class="min-h-[100dvh] flex flex-col w-full">
@@ -137,14 +137,14 @@
 
             <button @click="showGuide = true"
                     aria-label="Hướng dẫn"
-                    class="h-8 px-2.5 rounded-lg bg-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900 inline-flex items-center gap-1 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
-                <span class="material-symbols-outlined text-[18px]">help</span>
+                    class="min-h-[40px] min-w-[40px] sm:min-h-[36px] sm:min-w-[36px] px-2.5 rounded-lg bg-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900 inline-flex items-center justify-center gap-1 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">help</span>
                 <span x-show="currentView === 'gate'">Hướng dẫn</span>
             </button>
 
             <template x-if="currentView !== 'gate'">
                 <button @click="switchAccount()"
-                        class="h-8 px-3 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-[13px] font-medium text-slate-700 transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                        class="min-h-[40px] sm:min-h-[36px] px-3 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-[13px] font-medium text-slate-700 transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
                     Đổi số / mã
                 </button>
             </template>
@@ -162,7 +162,7 @@
                     Đào tạo đối tác nhượng quyền
                 </h1>
                 <p class="text-[15px] leading-[1.55] text-slate-600 mt-2 mb-6" style="text-wrap: pretty;">
-                    Cảm ơn anh chị đã đồng hành cùng Bánh Mì Má Hải. Chúc anh chị khai trương hồng phát, buôn may bán đắt và vững bước thành công!
+                    Cảm ơn anh chị đã đồng hành cùng Bánh Mì Má&nbsp;Hải. Chúc anh chị khai trương hồng phát, buôn may bán đắt và vững bước thành công!
                 </p>
 
                 <!-- Step A: Partner Code or Phone -->
@@ -176,14 +176,16 @@
                                x-model="gateCodeInput"
                                @input="gateError = ''"
                                autocomplete="tel"
-                               placeholder="Ví dụ: 0901234567 hoặc 260123"
+                               placeholder="Ví dụ: 0901234567 hoặc MH2601"
                                class="w-full h-11 px-3.5 rounded-xl bg-white border border-slate-300 text-slate-900 font-normal text-[15px] tabular-nums placeholder:font-normal placeholder:text-slate-400 focus:border-primary focus:ring-2 focus:ring-primary/15 focus:outline-none transition-colors" />
                     </div>
 
-                    <p x-show="gateError" x-cloak class="text-[13px] font-medium text-error flex items-center gap-1.5">
-                        <span class="material-symbols-outlined text-[18px]">error</span>
-                        <span x-text="gateError"></span>
-                    </p>
+                    <template x-if="gateError">
+                        <p class="text-[13px] font-medium text-error flex items-center gap-1.5">
+                            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">error</span>
+                            <span x-text="gateError"></span>
+                        </p>
+                    </template>
 
                     <button type="submit"
                             :disabled="gateLoading"
@@ -217,18 +219,21 @@
                         <label for="profile-address-input" class="block text-[13px] font-medium text-slate-700 mb-1.5">
                             Địa chỉ điểm bán <span class="font-normal text-slate-400">(nếu có)</span>
                         </label>
-                        <input id="profile-address-input"
-                               type="text"
-                               x-model="storeAddress"
-                               @input="gateError = ''"
-                               placeholder="Ví dụ: Quận 12, TP. Hồ Chí Minh"
-                               class="w-full h-11 px-3.5 rounded-xl bg-white border border-slate-300 text-slate-900 font-normal text-[15px] placeholder:font-normal placeholder:text-slate-400 focus:border-primary focus:ring-2 focus:ring-primary/15 focus:outline-none transition-colors" />
+                        <textarea id="profile-address-input"
+                                  rows="2"
+                                  x-model="storeAddress"
+                                  @input="gateError = ''"
+                                  placeholder="Ví dụ: 245 Cách Mạng Tháng 8, Quận 3, TP. Hồ Chí Minh"
+                                  class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-900 font-normal text-[15px] leading-[1.45] placeholder:font-normal placeholder:text-slate-400 focus:border-primary focus:ring-2 focus:ring-primary/15 focus:outline-none transition-colors resize-none"></textarea>
+                        <p class="text-[12.5px] text-slate-500 mt-1.5">Họ tên và địa chỉ sẽ in trực tiếp lên chứng nhận của anh chị.</p>
                     </div>
 
-                    <p x-show="gateError" x-cloak class="text-[13px] font-medium text-error flex items-center gap-1.5">
-                        <span class="material-symbols-outlined text-[18px]">error</span>
-                        <span x-text="gateError"></span>
-                    </p>
+                    <template x-if="gateError">
+                        <p class="text-[13px] font-medium text-error flex items-center gap-1.5">
+                            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">error</span>
+                            <span x-text="gateError"></span>
+                        </p>
+                    </template>
 
                     <button type="submit"
                             class="w-full h-11 rounded-xl bg-primary hover:bg-primary-hover text-white font-semibold text-[15px] shadow-sm active:translate-y-[0.5px] transition-all flex items-center justify-center gap-2">
@@ -254,13 +259,13 @@
                 </div>
 
                 <!-- Consolidated Single-Row Orientation Strip -->
-                <div class="flex items-center justify-between gap-3 mb-3 px-0.5">
+                <div class="flex items-center justify-between gap-2 mb-2 px-0.5">
                     <button @click="showRoadmap = true"
-                            class="inline-flex items-center gap-1.5 text-[13px] font-medium text-slate-600 hover:text-primary transition-colors min-w-0">
-                        <span class="material-symbols-outlined text-[17px] text-primary flex-shrink-0">route</span>
+                            class="min-h-[44px] px-2 -ml-2 rounded-lg hover:bg-white/70 inline-flex items-center gap-1.5 text-[13px] font-medium text-slate-600 hover:text-primary transition-colors min-w-0">
+                        <span class="material-symbols-outlined text-[17px] text-primary flex-shrink-0" aria-hidden="true">route</span>
                         <span class="font-semibold text-slate-800 flex-shrink-0 tabular-nums" x-text="'Phần ' + currentChunkNumber + '/' + totalChunks"></span>
-                        <span class="text-slate-300 hidden sm:inline">/</span>
-                        <span class="truncate hidden sm:inline" x-text="currentChunk ? currentChunk.sectionName : ''"></span>
+                        <span class="text-slate-300">/</span>
+                        <span class="truncate max-w-[140px] sm:max-w-none" x-text="currentChunk ? currentChunk.sectionName : ''"></span>
                     </button>
 
                     <span class="text-[13px] font-semibold text-slate-600 tabular-nums flex-shrink-0"
@@ -275,18 +280,18 @@
                         </div>
                         <h1 class="text-[20px] sm:text-[22px] font-semibold text-slate-900 mb-1.5"
                             x-text="'Xong phần ' + currentChunkNumber + '/' + totalChunks"></h1>
-                        <p class="text-[15px] text-slate-500 mb-6 leading-[1.5]">
-                            Tuyệt vời! Bài học đã được lưu sẵn, anh chị cứ nghỉ ngơi hoặc học tiếp khi sẵn sàng nhé.
+                        <p class="text-[15px] text-slate-500 mb-6 leading-[1.5]" style="text-wrap: balance;">
+                            Tuyệt vời! Bài học đã được lưu sẵn, anh chị cứ nghỉ ngơi hoặc học tiếp khi sẵn&nbsp;sàng&nbsp;nhé.
                         </p>
 
                         <div class="max-w-[380px] mx-auto space-y-3 mb-6">
                             <div class="grid grid-cols-2 gap-3">
-                                <div class="rounded-xl bg-slate-50 border border-slate-200 p-3">
-                                    <div class="text-[13px] text-slate-500">Đúng ngay lần đầu</div>
+                                <div class="rounded-xl bg-slate-50 border border-slate-200 p-3 flex flex-col justify-between">
+                                    <div class="text-[13px] text-slate-500">Đúng lần đầu</div>
                                     <div class="text-[20px] font-semibold text-emerald-700 tabular-nums mt-0.5"
                                          x-text="chunkFirstTryCorrectCount + '/' + (currentChunk ? currentChunk.questionIds.length : 10)"></div>
                                 </div>
-                                <div class="rounded-xl bg-slate-50 border border-slate-200 p-3">
+                                <div class="rounded-xl bg-slate-50 border border-slate-200 p-3 flex flex-col justify-between">
                                     <div class="text-[13px] text-slate-500">Đã học xong</div>
                                     <div class="text-[20px] font-semibold text-slate-900 tabular-nums mt-0.5"
                                          x-text="masteredCount + '/' + totalQuestionsCount"></div>
@@ -556,23 +561,23 @@
                         <!-- Personalized Locked Archival Certificate Preview -->
                         <div class="relative mx-auto w-full max-w-[480px] aspect-[1.42] rounded-[4px] overflow-hidden mb-6 select-none shadow-sm"
                              style="background-color: #FCF9F2; border: 2px solid #C95B0C;">
-                            <div class="pointer-events-none" style="position: absolute; inset: 8px; border: 1px solid #DFC5A4; border-radius: 2px;"></div>
-                            <div class="pointer-events-none" style="position: absolute; top: 4px; left: 4px; width: 12px; height: 12px; border-top: 2px solid #C95B0C; border-left: 2px solid #C95B0C;"></div>
-                            <div class="pointer-events-none" style="position: absolute; top: 4px; right: 4px; width: 12px; height: 12px; border-top: 2px solid #C95B0C; border-right: 2px solid #C95B0C;"></div>
-                            <div class="pointer-events-none" style="position: absolute; bottom: 4px; left: 4px; width: 12px; height: 12px; border-bottom: 2px solid #C95B0C; border-left: 2px solid #C95B0C;"></div>
-                            <div class="pointer-events-none" style="position: absolute; bottom: 4px; right: 4px; width: 12px; height: 12px; border-bottom: 2px solid #C95B0C; border-right: 2px solid #C95B0C;"></div>
+                            <div class="relative blur-[1.2px] opacity-90 pointer-events-none flex flex-col justify-between h-full px-5 sm:px-6 pt-3 sm:pt-4 pb-11 sm:pb-14 text-center">
+                                <div class="pointer-events-none" style="position: absolute; inset: 8px; border: 1px solid #DFC5A4; border-radius: 2px;"></div>
+                                <div class="pointer-events-none" style="position: absolute; top: 4px; left: 4px; width: 12px; height: 12px; border-top: 2px solid #C95B0C; border-left: 2px solid #C95B0C;"></div>
+                                <div class="pointer-events-none" style="position: absolute; top: 4px; right: 4px; width: 12px; height: 12px; border-top: 2px solid #C95B0C; border-right: 2px solid #C95B0C;"></div>
+                                <div class="pointer-events-none" style="position: absolute; bottom: 4px; left: 4px; width: 12px; height: 12px; border-bottom: 2px solid #C95B0C; border-left: 2px solid #C95B0C;"></div>
+                                <div class="pointer-events-none" style="position: absolute; bottom: 4px; right: 4px; width: 12px; height: 12px; border-bottom: 2px solid #C95B0C; border-right: 2px solid #C95B0C;"></div>
 
-                            <div class="blur-[1.2px] opacity-90 pointer-events-none flex flex-col justify-between h-full px-6 pt-4 pb-14 text-center">
                                 <div class="flex flex-col items-center">
-                                    <img src="/nhuongquyen/logo.png?v=20260819_final" class="h-8 w-auto object-contain" alt="Logo Bánh Mì Má Hải" />
-                                    <div class="uppercase font-semibold mt-1.5" style="font-size: 7px; letter-spacing: 0.2em; color: #8A5A32;">Tiêu chuẩn vận hành nhượng quyền</div>
-                                    <div class="uppercase font-bold mt-1 leading-tight" style="font-size: 16px; letter-spacing: 0.14em; color: #C95B0C;">CHỨNG NHẬN ĐÀO TẠO</div>
+                                    <img src="/nhuongquyen/logo.png?v=20260819_final" class="h-6 sm:h-8 w-auto object-contain" alt="Logo Bánh Mì Má Hải" />
+                                    <div class="uppercase font-semibold mt-1 sm:mt-1.5" style="font-size: 7px; letter-spacing: 0.2em; color: #8A5A32;">Tiêu chuẩn vận hành nhượng quyền</div>
+                                    <div class="uppercase font-bold mt-1 leading-tight text-[13px] sm:text-[16px]" style="letter-spacing: 0.14em; color: #C95B0C;">CHỨNG NHẬN ĐÀO TẠO</div>
                                 </div>
 
-                                <div class="flex flex-col items-center justify-center flex-1 py-2">
+                                <div class="flex flex-col items-center justify-center flex-1 py-1.5 sm:py-2">
                                     <div class="uppercase font-semibold" style="font-size: 7px; letter-spacing: 0.14em; color: #64748B;">Bánh Mì Má Hải trân trọng chứng nhận</div>
-                                    <div class="font-bold text-slate-900 uppercase truncate max-w-full px-2 mt-1.5" style="font-size: 20px; letter-spacing: 0.03em;" x-text="learnerName"></div>
-                                    <div style="width: 48px; height: 1px; background-color: #DFC5A4; margin: 10px auto;"></div>
+                                    <div class="font-bold text-slate-900 uppercase truncate max-w-full px-2 mt-1 sm:mt-1.5 text-[15px] sm:text-[20px]" style="letter-spacing: 0.03em;" x-text="learnerName"></div>
+                                    <div style="width: 48px; height: 1px; background-color: #DFC5A4; margin: 8px auto;"></div>
                                     <div class="w-3/4 h-1.5 rounded-full bg-slate-300/60 mx-auto"></div>
                                     <div class="w-1/2 h-1.5 rounded-full bg-slate-300/50 mx-auto mt-1.5"></div>
                                 </div>
@@ -582,7 +587,7 @@
                                         <div class="font-semibold uppercase tracking-wider">Mã chứng nhận</div>
                                         <div class="font-bold text-slate-800 mt-0.5 tabular-nums">MH-2026-••••••••</div>
                                     </div>
-                                    <div class="w-7 h-7 rounded-full border border-[#C95B0C] bg-[#FFF7ED]"></div>
+                                    <div class="w-6 h-6 sm:w-7 sm:h-7 rounded-full border border-[#C95B0C] bg-[#FFF7ED]"></div>
                                     <div class="text-right" style="font-size: 7px;">
                                         <div class="uppercase font-semibold tracking-wider" style="color: #8A5A32;">Đơn vị cấp</div>
                                         <div class="font-bold uppercase mt-0.5" style="color: #C95B0C;">Bánh Mì Má Hải</div>
@@ -591,15 +596,15 @@
                             </div>
 
                             <!-- Sleek Lower-Band Frosted Lock Card (keeps recipient name peeking clearly above) -->
-                            <div class="absolute inset-0 flex items-end justify-center pb-4 sm:pb-5 px-3"
+                            <div class="absolute inset-0 flex items-end justify-center pb-2.5 sm:pb-5 px-3"
                                  style="background: linear-gradient(to top, rgba(252,249,242,0.88) 0%, rgba(252,249,242,0.28) 52%, rgba(252,249,242,0) 100%);">
-                                <div class="bg-white/95 backdrop-blur-sm border border-orange-200/90 shadow-md rounded-xl px-4 py-2.5 inline-flex items-center gap-3 text-left">
-                                    <div class="w-9 h-9 rounded-full bg-orange-50 border border-orange-200 text-primary flex items-center justify-center flex-shrink-0">
-                                        <span class="material-symbols-outlined text-[19px]">lock</span>
+                                <div class="bg-white/95 backdrop-blur-sm border border-orange-200/90 shadow-md rounded-xl px-3 py-1.5 sm:px-4 sm:py-2.5 inline-flex items-center gap-2.5 sm:gap-3 text-left">
+                                    <div class="w-7 h-7 sm:w-9 sm:h-9 rounded-full bg-orange-50 border border-orange-200 text-primary flex items-center justify-center flex-shrink-0">
+                                        <span class="material-symbols-outlined text-[16px] sm:text-[19px]" aria-hidden="true">lock</span>
                                     </div>
                                     <div class="min-w-0">
-                                        <div class="text-[13.5px] font-semibold text-slate-900 leading-tight whitespace-nowrap">Chứng nhận đang khóa</div>
-                                        <div class="text-[12.5px] font-medium text-primary mt-0.5 tabular-nums whitespace-nowrap"
+                                        <div class="text-[12.5px] sm:text-[13.5px] font-semibold text-slate-900 leading-tight whitespace-nowrap">Chứng nhận đang khóa</div>
+                                        <div class="text-[11.5px] sm:text-[12.5px] font-medium text-primary mt-0.5 tabular-nums whitespace-nowrap"
                                              x-text="'Còn ' + remediationWrongIds.length + ' câu sai để mở khóa'"></div>
                                     </div>
                                 </div>
@@ -880,8 +885,10 @@
                                 <template :key="opt.key" x-for="opt in w.question.options">
                                     <div :class="opt.key === w.question.correctAnswer ? 'bg-emerald-50 border-emerald-600 text-slate-900 font-medium' : (opt.key === w.selectedAnswer ? 'bg-red-50 border-red-600 text-red-700 font-medium' : 'bg-white border-slate-200 text-slate-600')"
                                          class="px-3 py-2 rounded-lg border text-[14px] flex items-center justify-between gap-2">
-                                        <div class="flex items-start gap-2 min-w-0 flex-1">
-                                            <span class="font-semibold uppercase flex-shrink-0" x-text="(opt.displayKey || opt.key) + ')'"></span>
+                                        <div class="flex items-start gap-2.5 min-w-0 flex-1">
+                                            <span :class="opt.key === w.question.correctAnswer ? 'bg-emerald-600 text-white' : (opt.key === w.selectedAnswer ? 'bg-red-600 text-white' : 'bg-slate-100 text-slate-700')"
+                                                  class="w-6 h-6 rounded-md flex items-center justify-center font-semibold text-[12px] leading-none uppercase flex-shrink-0"
+                                                  x-text="opt.displayKey || opt.key"></span>
                                             <span class="flex-1 min-w-0" x-text="opt.text"></span>
                                         </div>
                                         <span x-show="opt.key === w.question.correctAnswer"
@@ -894,6 +901,13 @@
                             <p class="text-[14px] text-slate-600 bg-slate-50 border border-slate-200 rounded-lg p-3 leading-[1.45]" x-text="w.question.explanation"></p>
                         </div>
                     </template>
+                    <div class="pt-2 text-center">
+                        <button @click="startTest()"
+                                class="w-full sm:w-auto min-h-[44px] h-11 px-8 rounded-xl bg-primary hover:bg-primary-hover text-white font-semibold text-[15px] shadow-sm transition-colors inline-flex items-center justify-center gap-2">
+                            <span>Làm lại bài kiểm tra (30 câu)</span>
+                            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">replay</span>
+                        </button>
+                    </div>
                 </div>
             </div>
         </main>
@@ -977,8 +991,8 @@
                   :class="unansweredTestIndices.length > 0 ? 'text-amber-500' : 'text-emerald-600'"
                   x-text="unansweredTestIndices.length > 0 ? 'report_problem' : 'task_alt'"></span>
             <h3 class="text-[18px] font-semibold text-slate-900 mb-1.5">Nộp bài ngay chứ?</h3>
-            <p class="text-slate-600 text-[14px] leading-[1.5] mb-6"
-               x-text="unansweredTestIndices.length > 0 ? 'Còn ' + unansweredTestIndices.length + ' câu anh chị chưa chọn đáp án. Câu bỏ trống sẽ không có điểm.' : 'Anh chị đã chọn đủ 30/30 câu rồi. Nộp bài ngay nhé?'"></p>
+            <p class="text-slate-600 text-[14px] leading-[1.5] mb-6" style="text-wrap: balance;"
+               x-text="unansweredTestIndices.length > 0 ? 'Còn ' + unansweredTestIndices.length + ' câu anh chị chưa chọn đáp án. Câu bỏ trống sẽ không có điểm.' : 'Anh chị đã chọn đủ 30/30 câu rồi. Nộp bài ngay\u00A0nhé?'"></p>
             <div class="flex gap-3">
                 <button @click="showConfirmSubmit = false"
                         class="flex-1 h-11 rounded-xl text-[14px] transition-colors"

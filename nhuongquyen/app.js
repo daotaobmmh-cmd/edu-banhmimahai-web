@@ -127,7 +127,11 @@ function app() {
                 text
             };
         });
-        return { ...q, options: mappedOptions };
+        let explanation = String(q.explanation || '');
+        if (explanation) {
+            explanation = explanation.replace(/(cả\s+(?:3|ba|2|hai)\s+[^.,!?;:]{2,28}?)\s+trên(?=\s|$|[.,!?])/gi, '$1 này');
+        }
+        return { ...q, options: mappedOptions, explanation };
     }
 
     function normalizeLearnerKeyClient(raw) {
@@ -527,6 +531,11 @@ function app() {
         get currentChunkDisplayNumber() {
             const ch = this.currentChunk;
             if (!ch) return 1;
+            const activeId = this.currentStudyShuffled ? this.currentStudyShuffled.id : null;
+            if (activeId) {
+                const idx = ch.questionIds.indexOf(activeId);
+                if (idx >= 0) return idx + 1;
+            }
             const total = ch.questionIds.length;
             const alreadyCountedCurrent = this.studyAnsweredKey !== null && this.studyLastAnswerCorrect === true ? 1 : 0;
             return Math.min(total, Math.max(1, this.currentChunkMasteredCount + 1 - alreadyCountedCurrent));
@@ -1890,10 +1899,14 @@ function app() {
             if (typeof document === 'undefined') return;
             const wrapper = document.getElementById('certificate-scale-wrapper');
             const parent = wrapper && wrapper.parentElement ? wrapper.parentElement : null;
-            const fallbackWidth = Math.min(((typeof window !== 'undefined' && window.innerWidth) || 1000) - 32, 1000);
+            const vw = (typeof window !== 'undefined' && window.innerWidth) || 1000;
+            const vh = (typeof window !== 'undefined' && window.innerHeight) || 900;
+            const fallbackWidth = Math.min(vw - 32, 1000);
             const rawWidth = (parent && parent.clientWidth > 0) ? parent.clientWidth : fallbackWidth;
             const availableWidth = Math.max(240, rawWidth - 16);
-            this.certScale = Math.min(availableWidth / 1131, 1);
+            const widthScale = availableWidth / 1131;
+            const maxHeightScale = vw >= 640 ? Math.max(0.55, (vh - 210) / 800) : 1;
+            this.certScale = Math.min(widthScale, maxHeightScale, 1);
         },
 
         attachCertResizeObserver() {
@@ -1905,7 +1918,13 @@ function app() {
                 this.certResizeObserver.disconnect();
                 this.certResizeObserver = null;
             }
-            this.certResizeObserver = new ResizeObserver(() => this.updateCertScale());
+            this.certResizeObserver = new ResizeObserver(() => {
+                if (typeof requestAnimationFrame === 'function') {
+                    requestAnimationFrame(() => this.updateCertScale());
+                } else {
+                    this.updateCertScale();
+                }
+            });
             this.certResizeObserver.observe(parent);
         },
 

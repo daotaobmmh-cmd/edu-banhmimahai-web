@@ -613,16 +613,38 @@ async function runTests() {
         assert.deepEqual([m[1].toLowerCase(), m[2].toLowerCase()].sort(), expectedPair);
       }
 
-      // 8c. chunkWrongIds tracking & auto-resume on init()
+      // 8c. Positional explanation sanitization + physical "trên" preservation
+      for (const id of ['theory-1', 'theory-7', 'theory-49']) {
+        instance.studyQueue = [id];
+        instance.loadCurrentStudyQuestion();
+        const expl = instance.currentStudyShuffled.explanation || '';
+        assert.ok(!/cả\s+3\s+[^.,!?;:]{2,28}?\s+trên(?=\s|$|[.,!?])/i.test(expl), `${id} left directional "trên" in explanation: "${expl}"`);
+        assert.ok(/này(?=\s|$|[.,!?])/i.test(expl), `${id} should rewrite directional "trên" to "này": "${expl}"`);
+      }
+      for (const [id, keep] of [['theory-53', 'trên xe'], ['practice-4', 'trên phiếu']]) {
+        instance.studyQueue = [id];
+        instance.loadCurrentStudyQuestion();
+        assert.ok((instance.currentStudyShuffled.explanation || '').includes(keep), `${id} must preserve physical "${keep}"`);
+      }
+
+      // 8d. chunkWrongIds tracking, non-stalling currentChunkDisplayNumber & auto-resume on init()
       instance.learnerKey = 'RESUME01';
       instance.learnerName = 'Đối Tác Reload';
       instance.studyMasteredIds = [];
       instance.studyRetryQueue = [];
       instance.initStudyQueueFromProgress();
       const firstId = instance.currentStudyShuffled.id;
+      assert.equal(instance.currentChunkDisplayNumber, 1, 'Q1 must display Câu 1/10');
       instance.selectStudyAnswer(pickWrongKey(instance.currentStudyShuffled));
       assert.deepEqual(instance.chunkWrongIds, [firstId]);
       assert.equal(instance.chunkFirstTryCorrectCount, 9);
+      instance.clearStudyCooldown();
+      instance.nextStudyQuestion();
+      assert.equal(instance.currentChunkDisplayNumber, 2, 'Q2 must display Câu 2/10 even after missing Q1');
+      // Navigate back to Q1 retry check via direct queue simulation
+      instance.studyQueue = [firstId];
+      instance.loadCurrentStudyQuestion();
+      assert.equal(instance.currentChunkDisplayNumber, 1, 'Retried Q1 must show Câu 1/10 matching bar segment #1');
       instance.saveLocalLearner();
 
       // Simulate reload using same localStorage
@@ -726,7 +748,7 @@ async function runTests() {
       for (const banned of ['Tiến độ tự động lưu', 'điểm sàn', 'Không thể tải tệp', 'máy chủ', 'Tải chứng nhận (PNG)', 'Phím tắt:']) {
         assert.ok(!combinedUi.includes(banned), `Legacy technical wording must be removed: ${banned}`);
       }
-      assert.ok(html.includes('Cảm ơn anh chị đã đồng hành cùng Bánh Mì Má Hải'), 'Gate must use warm welcome blessing copy with anh chị');
+      assert.ok(html.includes('Cảm ơn anh chị đã đồng hành cùng Bánh Mì Má&nbsp;Hải'), 'Gate must use warm welcome blessing copy with anh chị and non-breaking Má Hải');
       const htmlOutsideCert = html.replace(/id="certificate-print-area"[\s\S]*?<!-- Fail Summary Card/, '');
       assert.ok(!htmlOutsideCert.includes('Anh/Chị'), 'UI outside certificate must use natural anh chị phrasing');
       assert.ok(!appJsSrc.includes('Anh/Chị'), 'app.js messages must use natural anh chị phrasing');
@@ -754,16 +776,35 @@ async function runTests() {
       assert.equal(typeof instance.updateCertScale, 'function', 'updateCertScale must live on app()');
       assert.ok(appJsSrc.includes('ResizeObserver') && html.includes('overflow-x-clip px-2 py-2') && html.includes("transform: scale(' + certScale"), 'Certificate scale wrapper must use app()-level ResizeObserver and breathing padding to prevent border clipping');
       const prevGetById = global.document.getElementById;
+      const prevIW = global.window.innerWidth;
+      const prevIH = global.window.innerHeight;
       try {
+        global.window.innerWidth = 1280;
+        global.window.innerHeight = 800;
         global.document.getElementById = (id) => id === 'certificate-scale-wrapper' ? { parentElement: { clientWidth: 1000 } } : null;
         instance.updateCertScale();
-        assert.ok(Math.abs(instance.certScale - (984 / 1131)) < 0.0001, `Expected desktop certScale ~0.870, got ${instance.certScale}`);
+        assert.ok(Math.abs(instance.certScale - ((800 - 210) / 800)) < 0.0001, `Expected 1280x800 above-fold certScale 0.7375, got ${instance.certScale}`);
+        global.window.innerWidth = 1440;
+        global.window.innerHeight = 1080;
+        instance.updateCertScale();
+        assert.ok(Math.abs(instance.certScale - (984 / 1131)) < 0.0001, `Expected 1440x1080 certScale ~0.8700, got ${instance.certScale}`);
+        global.window.innerWidth = 390;
+        global.window.innerHeight = 844;
         global.document.getElementById = (id) => id === 'certificate-scale-wrapper' ? { parentElement: { clientWidth: 358 } } : null;
         instance.updateCertScale();
         assert.ok(Math.abs(instance.certScale - (342 / 1131)) < 0.0001, `Expected mobile certScale ~0.302, got ${instance.certScale}`);
       } finally {
         global.document.getElementById = prevGetById;
+        global.window.innerWidth = prevIW;
+        global.window.innerHeight = prevIH;
       }
+      assert.ok(html.includes('<template x-if="gateError">'), 'gateError must unmount via x-if to prevent leftover error icon text');
+      assert.ok(html.includes('placeholder="Ví dụ: 0901234567 hoặc MH2601"'), 'Gate placeholder must show alphanumeric example');
+      assert.ok(/<textarea\s+id="profile-address-input"/.test(html), 'Profile address input must be a textarea');
+      assert.ok(!stylesCss.includes('scrollbar-gutter: stable'), 'styles.css must drop scrollbar-gutter: stable to prevent modal backdrop right gap');
+      assert.ok(/showRoadmap = true"[\s\S]{0,120}min-h-\[44px\]/.test(html), 'Roadmap trigger button must enforce >= 44px touch height');
+      const wrongReviewBlock = html.slice(html.indexOf('wrong-questions-section'), html.indexOf('<!-- Read-Only Roadmap Modal -->'));
+      assert.ok(wrongReviewBlock.includes('Làm lại bài kiểm tra (30 câu)'), 'Fail review must include bottom retry button');
       assert.ok(html.includes('Chứng nhận đang khóa'), 'Locked Certificate Bridge must render');
       assert.ok(html.includes('Đáp án đúng'), 'Fail review must label Đáp án đúng');
       assert.ok(html.includes('Anh chị đã chọn'), 'Fail review must label Anh chị đã chọn');
