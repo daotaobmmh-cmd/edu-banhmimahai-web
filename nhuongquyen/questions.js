@@ -76,7 +76,7 @@ const QUESTIONS = [
       },
       {
         "key": "d",
-        "text": "Cả a) và b) đều đúng"
+        "text": "Cả A) và B) đều đúng"
       }
     ],
     "correctAnswer": "d",
@@ -177,7 +177,7 @@ const QUESTIONS = [
     "options": [
       {
         "key": "a",
-        "text": "Combo \"mua 1 tặng 1\": mua 1 ổ bánh mì tặng kèm 1 chai nước suối, nước ngọt, cà phê sáng,..."
+        "text": "Combo \"mua 1 tặng 1\": mua 1 ổ bánh mì tặng kèm 1 chai nước suối, nước ngọt, cà phê sáng..."
       },
       {
         "key": "b",
@@ -1404,7 +1404,7 @@ const QUESTIONS = [
       },
       {
         "key": "c",
-        "text": "Cả a) và b) đều đúng"
+        "text": "Cả A) và B) đều đúng"
       },
       {
         "key": "d",
@@ -1520,7 +1520,7 @@ const QUESTIONS = [
       },
       {
         "key": "d",
-        "text": "Đáp án a và b đều đúng"
+        "text": "Đáp án A và B đều đúng"
       }
     ],
     "correctAnswer": "d",
@@ -1885,7 +1885,7 @@ const QUESTIONS = [
       },
       {
         "key": "d",
-        "text": "Đáp án b và c đều đúng"
+        "text": "Đáp án B và C đều đúng"
       }
     ],
     "correctAnswer": "d",
@@ -2193,7 +2193,7 @@ const QUESTIONS = [
       },
       {
         "key": "d",
-        "text": "Cả a và b đều đúng"
+        "text": "Cả A và B đều đúng"
       }
     ],
     "correctAnswer": "d",
@@ -2501,7 +2501,7 @@ const QUESTIONS = [
       },
       {
         "key": "d",
-        "text": "Đáp án a và b đều đúng"
+        "text": "Đáp án A và B đều đúng"
       }
     ],
     "correctAnswer": "d",
@@ -2891,7 +2891,7 @@ const QUESTIONS = [
       },
       {
         "key": "c",
-        "text": "Đáp án a và d đều đúng."
+        "text": "Đáp án A và D đều đúng."
       },
       {
         "key": "d",
@@ -2945,7 +2945,7 @@ const QUESTIONS = [
       },
       {
         "key": "b",
-        "text": "Đáp án a và c đều đúng."
+        "text": "Đáp án A và C đều đúng."
       },
       {
         "key": "c",
@@ -2982,7 +2982,7 @@ const QUESTIONS = [
       },
       {
         "key": "d",
-        "text": "Đáp án b và c đều đúng."
+        "text": "Đáp án B và C đều đúng."
       }
     ],
     "correctAnswer": "d",
@@ -3090,7 +3090,7 @@ const QUESTIONS = [
       },
       {
         "key": "b",
-        "text": "Đáp án a và c đều đúng."
+        "text": "Đáp án A và C đều đúng."
       },
       {
         "key": "c",
@@ -3173,7 +3173,7 @@ const QUESTIONS = [
     "options": [
       {
         "key": "a",
-        "text": "Đáp án b và c đều đúng."
+        "text": "Đáp án B và C đều đúng."
       },
       {
         "key": "b",
@@ -3291,7 +3291,7 @@ const QUESTIONS = [
       },
       {
         "key": "b",
-        "text": "Đáp án c và d đều đúng."
+        "text": "Đáp án C và D đều đúng."
       },
       {
         "key": "c",
@@ -3357,7 +3357,7 @@ const QUESTIONS = [
       },
       {
         "key": "d",
-        "text": "Đáp án a và b đều đúng."
+        "text": "Đáp án A và B đều đúng."
       }
     ],
     "correctAnswer": "d",
@@ -3465,7 +3465,7 @@ const QUESTIONS = [
       },
       {
         "key": "b",
-        "text": "Đáp án a và c đều đúng."
+        "text": "Đáp án A và C đều đúng."
       },
       {
         "key": "c",
@@ -3515,7 +3515,7 @@ const QUESTIONS = [
     "stableId": "practice-25",
     "sectionNo": 2,
     "sectionName": "Thực hành trực quan",
-    "question": "Việc lồng túi giấy, khăn tấm và bọc nilong mang lại lợi ích gì?",
+    "question": "Việc lồng túi giấy, khăn tăm và bọc ni lông mang lại lợi ích gì?",
     "options": [
       {
         "key": "a",
@@ -3556,7 +3556,7 @@ const QUESTIONS = [
       },
       {
         "key": "c",
-        "text": "Đáp án a và b đều đúng."
+        "text": "Đáp án A và B đều đúng."
       },
       {
         "key": "d",

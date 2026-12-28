@@ -606,6 +606,8 @@ async function runTests() {
         );
         const m = combOpt.text.match(/([a-d])\)?\s*(?:và|&)\s*([a-d])/i);
         assert.ok(m, `theory-3 combined text broken: "${combOpt.text}"`);
+        assert.equal(m[1], m[1].toUpperCase(), `theory-3 first ref letter must be uppercase: "${combOpt.text}"`);
+        assert.equal(m[2], m[2].toUpperCase(), `theory-3 second ref letter must be uppercase: "${combOpt.text}"`);
         const expectedPair = [
           shuffled.options.find((o) => o.key === 'a').displayKey,
           shuffled.options.find((o) => o.key === 'b').displayKey,
@@ -805,6 +807,11 @@ async function runTests() {
       assert.ok(/showRoadmap = true"[\s\S]{0,120}min-h-\[44px\]/.test(html), 'Roadmap trigger button must enforce >= 44px touch height');
       const wrongReviewBlock = html.slice(html.indexOf('wrong-questions-section'), html.indexOf('<!-- Read-Only Roadmap Modal -->'));
       assert.ok(wrongReviewBlock.includes('Làm lại bài kiểm tra (30 câu)'), 'Fail review must include bottom retry button');
+      const p25 = questions.find((q) => q.id === 'practice-25');
+      assert.ok(p25 && p25.question.includes('khăn tăm') && p25.question.includes('ni lông'), 'practice-25 must use exact wording khăn tăm and ni lông');
+      assert.ok(!p25.question.includes('khăn tấm') && !p25.question.includes('nilong'), 'practice-25 must not retain old typos');
+      const t7 = questions.find((q) => q.id === 'theory-7');
+      assert.ok(t7 && !t7.options[0].text.includes(',...'), 'theory-7 option a must not contain ",..."');
       assert.ok(html.includes('Chứng nhận đang khóa'), 'Locked Certificate Bridge must render');
       assert.ok(html.includes('Đáp án đúng'), 'Fail review must label Đáp án đúng');
       assert.ok(html.includes('Anh chị đã chọn'), 'Fail review must label Anh chị đã chọn');

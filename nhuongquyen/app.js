@@ -117,7 +117,7 @@ function app() {
                     const r1 = oldToNew[combMatch[2].toLowerCase()] || combMatch[2].toLowerCase();
                     const r2 = oldToNew[combMatch[5].toLowerCase()] || combMatch[5].toLowerCase();
                     const [n1, n2] = [r1, r2].sort();
-                    text = `${combMatch[1]} ${n1}${combMatch[3]} ${combMatch[4]} ${n2}${combMatch[6]}${combMatch[7]}`;
+                    text = `${combMatch[1]} ${n1.toUpperCase()}${combMatch[3]} ${combMatch[4]} ${n2.toUpperCase()}${combMatch[6]}${combMatch[7]}`;
                 }
             }
             return {

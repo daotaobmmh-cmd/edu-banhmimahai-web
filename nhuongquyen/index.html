@@ -109,10 +109,10 @@
             }
         });
     </script>
-    <script src="/nhuongquyen/questions.js?v=20261221_fix_t2" onerror="handleScriptError('questions.js')"></script>
-    <script src="/nhuongquyen/app.js?v=20261228_v4_3_4" onerror="handleScriptError('app.js')"></script>
+    <script src="/nhuongquyen/questions.js?v=20261228_v4_3_5" onerror="handleScriptError('questions.js')"></script>
+    <script src="/nhuongquyen/app.js?v=20261228_v4_3_5" onerror="handleScriptError('app.js')"></script>
     <script defer src="/nhuongquyen/alpine.min.js" onerror="handleScriptError('alpine.min.js')"></script>
-    <link rel="stylesheet" href="/nhuongquyen/styles.css?v=20261228_v4_3_4" />
+    <link rel="stylesheet" href="/nhuongquyen/styles.css?v=20261228_v4_3_5" />
 </head>
 <body class="bg-background text-slate-900 overflow-x-hidden" x-data="app()">
     <div id="app-container" class="min-h-[100dvh] flex flex-col w-full">
@@ -869,8 +869,9 @@
                     </div>
 
                     <button @click="startTest()"
-                            class="w-full h-11 rounded-xl bg-primary hover:bg-primary-hover text-white font-semibold text-[15px] transition-colors">
-                        Làm lại bài kiểm tra (30 câu)
+                            class="w-full h-11 rounded-xl bg-primary hover:bg-primary-hover text-white font-semibold text-[15px] transition-colors inline-flex items-center justify-center gap-2">
+                        <span>Làm lại bài kiểm tra (30 câu)</span>
+                        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">replay</span>
                     </button>
                 </div>
 
