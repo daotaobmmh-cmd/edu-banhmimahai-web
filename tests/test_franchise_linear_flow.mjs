@@ -714,7 +714,7 @@ async function runTests() {
       for (const banned of ['Tiến độ tự động lưu', 'điểm sàn', 'Không thể tải tệp', 'máy chủ', 'Tải chứng nhận (PNG)', 'Phím tắt:']) {
         assert.ok(!combinedUi.includes(banned), `Legacy technical wording must be removed: ${banned}`);
       }
-      assert.ok(html.includes('Chào mừng Anh/Chị đồng hành cùng Bánh Mì Má Hải'), 'Gate must use warm welcome copy');
+      assert.ok(html.includes('Cảm ơn Anh/Chị đã đồng hành cùng Bánh Mì Má Hải'), 'Gate must use warm welcome blessing copy');
       assert.ok(html.includes('Lưu ảnh chứng nhận'), 'Download button must say Lưu ảnh chứng nhận');
 
       // v4.2.6 unified Be Vietnam Pro typography hygiene
