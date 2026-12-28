@@ -700,7 +700,13 @@ async function runTests() {
       assert.equal(blurred, true, 'clearActiveFocus must blur active BUTTON');
       delete global.document.activeElement;
 
-      console.log('  [PASS] 9. v4.2.2 formattedCertificateCode, nextChunkLabel, focus reset & certificate markup checks');
+      // v4.2.3 lookahead preload + x-if Lightbox assertions
+      const appJsSrc = fs.readFileSync(path.join(ROOT, 'nhuongquyen', 'app.js'), 'utf8');
+      assert.ok(!/this\.allQuestions\.forEach\([^}]*new Image\(\)/.test(appJsSrc), 'app.js must NOT eagerly preload all question images on init');
+      assert.equal(typeof instance.preloadUpcomingImages, 'function', 'preloadUpcomingImages must be defined');
+      assert.ok(html.includes('<template x-if="lightboxImage">'), 'Lightbox must use <template x-if="lightboxImage">');
+
+      console.log('  [PASS] 9. v4.2.3 certificate markup, focus reset, lookahead preload & Lightbox checks');
     } finally {
       ctx.restore();
     }

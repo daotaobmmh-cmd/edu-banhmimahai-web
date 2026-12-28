@@ -110,9 +110,9 @@
         });
     </script>
     <script src="/nhuongquyen/questions.js?v=20261221_fix_t2" onerror="handleScriptError('questions.js')"></script>
-    <script src="/nhuongquyen/app.js?v=20261228_v4_2_2" onerror="handleScriptError('app.js')"></script>
+    <script src="/nhuongquyen/app.js?v=20261228_v4_2_3" onerror="handleScriptError('app.js')"></script>
     <script defer src="/nhuongquyen/alpine.min.js" onerror="handleScriptError('alpine.min.js')"></script>
-    <link rel="stylesheet" href="/nhuongquyen/styles.css?v=20261228_v4_2_2" />
+    <link rel="stylesheet" href="/nhuongquyen/styles.css?v=20261228_v4_2_3" />
 </head>
 <body class="bg-background text-slate-900 antialiased overflow-x-hidden" x-data="app()">
     <div id="app-container" class="min-h-[100dvh] flex flex-col w-full">
@@ -915,21 +915,28 @@
     </div>
 
     <!-- Image Lightbox Modal -->
-    <div x-show="lightboxImage"
-         role="dialog" aria-modal="true" aria-label="Phóng to hình minh họa"
-         x-cloak
-         class="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm"
-         @click="closeImageLightbox()"
-         @keydown.escape.window="closeImageLightbox()">
-        <div class="relative max-w-[92vw] max-h-[90vh] flex items-center justify-center" @click.stop>
-            <img :src="lightboxImage" decoding="sync" alt="Phóng to hình minh họa" class="max-w-full max-h-[85vh] rounded-xl object-contain shadow-2xl border border-white/10" />
-            <button @click="closeImageLightbox()"
-                    class="absolute -top-11 right-0 flex items-center justify-center w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 text-white"
+    <template x-if="lightboxImage">
+        <div role="dialog" aria-modal="true" aria-label="Phóng to hình minh họa"
+             class="fixed inset-0 z-[110] flex items-center justify-center p-4 sm:p-6 bg-slate-950/85 backdrop-blur-sm"
+             @click="closeImageLightbox()"
+             @keydown.escape.window="closeImageLightbox()">
+            <button type="button"
+                    @click.stop="closeImageLightbox()"
+                    class="fixed top-4 right-4 z-[120] w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center backdrop-blur-sm transition-colors"
                     aria-label="Đóng">
-                <span class="material-symbols-outlined text-[22px]">close</span>
+                <span class="material-symbols-outlined text-[24px]">close</span>
             </button>
+            <div class="relative flex items-center justify-center max-w-[92vw] max-h-[88vh]" @click.stop>
+                <div x-show="lightboxLoading"
+                     class="w-12 h-12 rounded-full border-2 border-white/30 border-t-white animate-spin absolute"></div>
+                <img :src="lightboxImage"
+                     @load="lightboxLoading = false"
+                     @error="lightboxLoading = false"
+                     alt="Phóng to hình minh họa"
+                     class="max-w-[92vw] max-h-[85vh] w-auto h-auto rounded-xl object-contain bg-white shadow-2xl border border-white/15" />
+            </div>
         </div>
-    </div>
+    </template>
 
     </div>
 

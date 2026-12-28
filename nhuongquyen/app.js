@@ -209,6 +209,8 @@ function app() {
         showGuide: false,
         showRoadmap: false,
         lightboxImage: null,
+        lightboxLoading: false,
+        preloadedImages: {},
         showConfirmSubmit: false,
         showUnansweredJump: false,
         studyNotice: '',
@@ -301,16 +303,6 @@ function app() {
             });
             this.questionsById = map;
             this.chunks = buildStudyChunks(this.allQuestions);
-
-            // Preload question images softly
-            if (typeof Image !== 'undefined') {
-                this.allQuestions.forEach(q => {
-                    if (q.image) {
-                        const img = new Image();
-                        img.src = q.image;
-                    }
-                });
-            }
 
             // Watch certificate layout
             if (typeof this.$watch === 'function') {
@@ -901,6 +893,7 @@ function app() {
             }
             this.isCurrentStudyRetry = this.studyRetryQueue.includes(qId);
             this.currentStudyShuffled = shuffleQuestionOptionsForTest(rawQ);
+            this.preloadUpcomingImages(this.studyQueue.slice(0, 3));
         },
 
         selectStudyAnswer(optionKey) {
@@ -1141,6 +1134,7 @@ function app() {
             this.currentView = 'test';
 
             this.startExamTimer();
+            this.preloadUpcomingImages(this.testQuestions.slice(0, 3).map(q => q.id));
             this.saveLocalLearner();
             this.syncExamStateToServer(true);
             this.scrollToTop();
@@ -1174,6 +1168,7 @@ function app() {
         prevTestQuestion() {
             this.clearActiveFocus();
             this.testCurrentIndex = Math.max(0, this.testCurrentIndex - 1);
+            this.preloadUpcomingImages(this.testQuestions.slice(this.testCurrentIndex, this.testCurrentIndex + 3).map(q => q.id));
             this.scrollToTop();
         },
 
@@ -1181,6 +1176,7 @@ function app() {
             this.clearActiveFocus();
             if (this.testCurrentIndex < this.testQuestions.length - 1) {
                 this.testCurrentIndex++;
+                this.preloadUpcomingImages(this.testQuestions.slice(this.testCurrentIndex, this.testCurrentIndex + 3).map(q => q.id));
                 this.scrollToTop();
             } else {
                 this.showConfirmSubmit = true;
@@ -1192,6 +1188,7 @@ function app() {
                 this.clearActiveFocus();
                 this.testCurrentIndex = index;
                 this.showUnansweredJump = false;
+                this.preloadUpcomingImages(this.testQuestions.slice(this.testCurrentIndex, this.testCurrentIndex + 3).map(q => q.id));
                 this.scrollToTop();
             }
         },
@@ -1411,6 +1408,7 @@ function app() {
                 return;
             }
             this.currentRemediationShuffled = shuffleQuestionOptionsForTest(rawQ);
+            this.preloadUpcomingImages(this.remediationQueueIds.slice(0, 3));
         },
 
         selectRemediationAnswer(optionKey) {
@@ -1652,12 +1650,27 @@ function app() {
             }
         },
 
+        preloadUpcomingImages(questionIds) {
+            if (typeof Image === 'undefined' || !Array.isArray(questionIds)) return;
+            questionIds.slice(0, 3).forEach(id => {
+                const q = this.questionsById[id];
+                if (q && q.image && !this.preloadedImages[q.image]) {
+                    this.preloadedImages[q.image] = true;
+                    const img = new Image();
+                    img.src = q.image;
+                }
+            });
+        },
+
         openImageLightbox(src) {
+            if (!src) return;
+            this.lightboxLoading = true;
             this.lightboxImage = src;
         },
 
         closeImageLightbox() {
             this.lightboxImage = null;
+            this.lightboxLoading = false;
         },
 
         handleImageError(e) {
