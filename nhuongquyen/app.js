@@ -1694,7 +1694,7 @@ function app() {
 
             const canvas = document.createElement('canvas');
             canvas.id = 'confetti-overlay';
-            canvas.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:120;';
+            canvas.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:5;';
             canvas.width = Math.round(w * dpr);
             canvas.height = Math.round(h * dpr);
             document.body.appendChild(canvas);

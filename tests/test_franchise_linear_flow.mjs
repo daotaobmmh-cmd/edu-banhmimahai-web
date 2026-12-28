@@ -702,7 +702,7 @@ async function runTests() {
       assert.ok(certVisibleHtml.includes('#FCF9F2'), 'Certificate must use archival ivory #FCF9F2');
       assert.ok(certVisibleHtml.includes('Bánh Mì Má Hải</strong>.'), 'Trailing period must sit outside orange bold');
       assert.ok(certVisibleHtml.includes('margin-top: 28px;'), 'Heading divider must have 28px top margin');
-      assert.ok(certVisibleHtml.includes('margin: 40px auto 12px;'), 'Signature divider must have 40px auto 12px margin');
+      assert.ok(certVisibleHtml.includes('margin: 40px 0 12px auto;'), 'Signature divider must be right-aligned with 40px 0 12px auto margin');
       assert.ok(!certVisibleHtml.includes('Ban Đào Tạo'), 'Certificate MUST NOT display Ban Đào Tạo');
       assert.ok(!certVisibleHtml.includes('Vận Hành'), 'Certificate MUST NOT display Vận Hành');
       assert.ok(certVisibleHtml.includes('Đơn vị cấp chứng nhận'), 'Certificate must label Đơn vị cấp chứng nhận');
@@ -750,6 +750,7 @@ async function runTests() {
       instance.launchConfetti('soft');
       instance.launchConfetti('celebrate');
       instance.stopConfetti();
+      assert.ok(appJsSrc.includes('z-index:5;'), 'Confetti canvas must stay behind main cards at z-index:5');
       assert.ok(html.includes('Chứng nhận đang khóa'), 'Locked Certificate Bridge must render');
       assert.ok(html.includes('Đáp án đúng'), 'Fail review must label Đáp án đúng');
       assert.ok(html.includes('Anh chị đã chọn'), 'Fail review must label Anh chị đã chọn');

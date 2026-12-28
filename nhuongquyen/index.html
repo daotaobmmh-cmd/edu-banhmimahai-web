@@ -110,9 +110,9 @@
         });
     </script>
     <script src="/nhuongquyen/questions.js?v=20261221_fix_t2" onerror="handleScriptError('questions.js')"></script>
-    <script src="/nhuongquyen/app.js?v=20261228_v4_3_1" onerror="handleScriptError('app.js')"></script>
+    <script src="/nhuongquyen/app.js?v=20261228_v4_3_2" onerror="handleScriptError('app.js')"></script>
     <script defer src="/nhuongquyen/alpine.min.js" onerror="handleScriptError('alpine.min.js')"></script>
-    <link rel="stylesheet" href="/nhuongquyen/styles.css?v=20261228_v4_3_1" />
+    <link rel="stylesheet" href="/nhuongquyen/styles.css?v=20261228_v4_3_2" />
 </head>
 <body class="bg-background text-slate-900 overflow-x-hidden" x-data="app()">
     <div id="app-container" class="min-h-[100dvh] flex flex-col w-full">
@@ -242,7 +242,7 @@
 
     <!-- 2. LINEAR STUDY VIEW (Unified Type Scale + 2-Col Image Split + Floating Feedback Dock) -->
     <template x-if="currentView === 'study'">
-        <main class="flex-1 pt-[72px] sm:pt-[76px] px-4 sm:px-6 transition-[padding] duration-200"
+        <main class="relative z-10 flex-1 pt-[72px] sm:pt-[76px] px-4 sm:px-6 transition-[padding] duration-200"
               :class="studyAnsweredKey !== null && !studyChunkComplete ? 'pb-[240px] sm:pb-44' : 'pb-10'">
             <div class="mx-auto transition-[max-width] duration-200"
                  :class="!studyChunkComplete && currentStudyShuffled && currentStudyShuffled.image ? 'max-w-[660px] md:max-w-[880px]' : 'max-w-[660px]'">
@@ -414,7 +414,7 @@
 
     <!-- 3. EXAM READY VIEW -->
     <template x-if="currentView === 'exam_ready'">
-        <main class="flex-1 flex flex-col items-center justify-center px-4 pt-14 pb-8 min-h-[100dvh]">
+        <main class="relative z-10 flex-1 flex flex-col items-center justify-center px-4 pt-14 pb-8 min-h-[100dvh]">
             <div class="w-full max-w-[440px] surface-card p-6 sm:p-8 text-center">
                 <div class="milestone-pop w-14 h-14 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center mx-auto mb-4">
                     <span class="material-symbols-outlined text-[30px]">verified</span>
@@ -536,7 +536,7 @@
 
     <!-- 5. MANDATORY REMEDIATION VIEW -->
     <template x-if="currentView === 'remediation'">
-        <main class="flex-1 pt-[72px] sm:pt-[76px] px-4 sm:px-6 transition-[padding] duration-200"
+        <main class="relative z-10 flex-1 pt-[72px] sm:pt-[76px] px-4 sm:px-6 transition-[padding] duration-200"
               :class="!showRemediationIntro && remediationAnsweredKey !== null ? 'pb-[240px] sm:pb-44' : 'pb-12'">
 
             <!-- 5A. Locked Certificate Bridge (20..29/30 -> incentivize fixing remaining wrong Qs) -->
@@ -547,7 +547,8 @@
                             <span class="material-symbols-outlined text-[26px]">verified</span>
                         </div>
                         <h1 class="text-[20px] sm:text-[22px] font-semibold text-slate-900 mb-1.5"
-                            x-text="'Chúc mừng anh chị đạt ' + resultScore + '/30 câu!'"></h1>
+                            style="text-wrap: balance;"
+                            x-text="'Chúc mừng đạt ' + resultScore + '/30 câu!'"></h1>
                         <p class="text-[15px] text-slate-600 leading-[1.55] max-w-[440px] mx-auto mb-5"
                            style="text-wrap: pretty;"
                            x-text="'Chỉ còn 1 bước cuối: làm lại đúng ' + remediationWrongIds.length + ' câu sai để mở khóa chứng nhận dưới đây.'"></p>
@@ -719,7 +720,7 @@
 
     <!-- 6. RESULT & CERTIFICATE VIEW -->
     <template x-if="currentView === 'result'">
-        <main class="flex-1 pt-[72px] sm:pt-[76px] pb-16 px-4 sm:px-6">
+        <main class="relative z-10 flex-1 pt-[72px] sm:pt-[76px] pb-16 px-4 sm:px-6">
             <div class="max-w-[1000px] mx-auto space-y-5">
 
                 <!-- Compact Success Confirmation Banner (ABOVE certificate preview) -->
@@ -731,7 +732,7 @@
                         <div class="min-w-0">
                             <h2 class="text-[15.5px] sm:text-[17px] font-semibold text-slate-900 leading-snug" style="text-wrap: balance;">Chúc mừng đã hoàn thành!</h2>
                             <div class="text-[13.5px] font-medium text-emerald-700 tabular-nums mt-0.5"
-                                 x-text="'Kết quả: ' + resultScore + '/30 câu đúng (cần từ 20 câu)'"></div>
+                                 x-text="resultScore === 30 ? 'Đạt điểm tuyệt đối 30/30 câu' : 'Đạt ' + resultScore + '/30 câu và đã làm lại đúng hết câu sai'"></div>
                         </div>
                     </div>
                     <button @click="downloadCertificate()"
@@ -835,9 +836,9 @@
                                     </svg>
                                 </div>
 
-                                <div class="text-center" style="width: 280px;">
+                                <div class="text-right" style="width: 280px;">
                                     <div class="uppercase font-semibold" style="font-size: 11px; letter-spacing: 0.14em; color: #8A5A32; white-space: nowrap;">Đơn vị cấp chứng nhận</div>
-                                    <div style="width: 192px; height: 1px; background-color: #DFC5A4; margin: 40px auto 12px;"></div>
+                                    <div style="width: 192px; height: 1px; background-color: #DFC5A4; margin: 40px 0 12px auto;"></div>
                                     <div class="font-bold uppercase" style="font-size: 15px; letter-spacing: 0.14em; color: #C95B0C; white-space: nowrap;">Bánh Mì Má Hải</div>
                                 </div>
                             </div>
