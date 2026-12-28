@@ -99,12 +99,12 @@ def main() -> None:
         assert_true(bad not in app_noc, f"baohiem/app.js free of '{bad}'")
 
     assert_true(
-        "Chào Đồng nghiệp Quỳnh Trâm, tôi đăng ký" in app_noc,
-        "baohiem/app.js uses 'Tôi / Đồng nghiệp' registration greeting",
+        "Chào đồng nghiệp Quỳnh Trâm, tôi đăng ký" in app_noc,
+        "baohiem/app.js uses 'tôi / đồng nghiệp' registration greeting",
     )
     assert_true(
-        "Cảm ơn Đồng nghiệp!" in app_noc,
-        "baohiem/app.js uses 'Cảm ơn Đồng nghiệp!' closing",
+        "Cảm ơn đồng nghiệp!" in app_noc,
+        "baohiem/app.js uses 'Cảm ơn đồng nghiệp!' closing",
     )
 
     print("\n=== [3/5] Brand Token & Inline-Hex Check ===")
