@@ -255,6 +255,7 @@ function app() {
         examSyncTimeout: null,
 
         // Remediation Mode State (mandatory fix for wrong exam questions when 20 <= score < 30)
+        showRemediationIntro: false,
         remediationWrongIds: [],
         remediationQueueIds: [],
         remediationMasteredIds: [],
@@ -284,6 +285,7 @@ function app() {
         downloadingCertificate: false,
         resultSaved: false,
         certificateDownloadFailed: false,
+        confettiRafId: null,
         studySyncTimeout: null,
 
         init() {
@@ -803,6 +805,7 @@ function app() {
             this.isCertified = false;
             this.certifiedAt = '';
             this.certificateCode = '';
+            this.showRemediationIntro = false;
             this.remediationWrongIds = [];
             this.remediationQueueIds = [];
             this.remediationMasteredIds = [];
@@ -823,6 +826,7 @@ function app() {
                 return;
             }
             if (this.phase === 'remediation' && this.remediationQueueIds.length > 0) {
+                this.showRemediationIntro = this.remediationMasteredIds.length === 0;
                 this.currentView = 'remediation';
                 this.loadCurrentRemediationQuestion();
                 this.scrollToTop();
@@ -950,6 +954,7 @@ function app() {
                     this.currentView = 'exam_ready';
                     this.saveLocalLearner();
                     this.syncStudyToServer(true);
+                    this.launchConfetti('soft');
                     this.scrollToTop();
                     return;
                 }
@@ -959,6 +964,7 @@ function app() {
                 this.studyLastAnswerCorrect = null;
                 this.saveLocalLearner();
                 this.syncStudyToServer(true);
+                this.launchConfetti('soft');
                 this.scrollToTop();
                 return;
             }
@@ -1123,6 +1129,8 @@ function app() {
             this.studyNotice = '';
             this.showUnansweredJump = false;
             this.showConfirmSubmit = false;
+            this.showRemediationIntro = false;
+            this.stopConfetti();
             this.testAttemptId = this.generateAttemptId();
             this.resultSaved = false;
             this.certificateDownloadFailed = false;
@@ -1320,6 +1328,7 @@ function app() {
                 this.currentView = 'result';
                 this.saveLocalLearner();
                 this.scheduleCertLayout();
+                this.launchConfetti('celebrate');
                 this.scrollToTop();
                 return;
             }
@@ -1327,6 +1336,7 @@ function app() {
             if (finalPassedFloor && finalWrongIds.length > 0) {
                 this.isCertified = false;
                 this.phase = 'remediation';
+                this.showRemediationIntro = true;
                 this.remediationWrongIds = [...finalWrongIds];
                 this.remediationQueueIds = [...finalWrongIds];
                 this.remediationMasteredIds = [];
@@ -1336,6 +1346,7 @@ function app() {
                 this.loadCurrentRemediationQuestion();
                 this.saveLocalLearner();
                 this.syncExamStateToServer(true);
+                this.launchConfetti('soft');
                 this.scrollToTop();
                 return;
             }
@@ -1397,6 +1408,15 @@ function app() {
         },
 
         // ===== Mandatory Remediation Loop (20..29/30 -> Fix 100% Wrong -> Certificate) =====
+        startRemediationQuestions() {
+            this.clearActiveFocus();
+            this.showRemediationIntro = false;
+            if (!this.currentRemediationShuffled && this.remediationQueueIds.length > 0) {
+                this.loadCurrentRemediationQuestion();
+            }
+            this.scrollToTop();
+        },
+
         loadCurrentRemediationQuestion() {
             this.clearRemediationCooldown();
             this.clearActiveFocus();
@@ -1488,10 +1508,12 @@ function app() {
                             this.certifiedAt = data.certifiedAt || new Date().toISOString();
                             this.certificateCode = data.certificateCode || this.testAttemptId;
                             this.phase = 'certified';
+                            this.showRemediationIntro = false;
                             this.currentView = 'result';
                             this.saveLocalLearner();
                             this.remediationSubmitting = false;
                             this.scheduleCertLayout();
+                            this.launchConfetti('celebrate');
                             this.scrollToTop();
                             return;
                         }
@@ -1541,10 +1563,12 @@ function app() {
             this.certifiedAt = new Date().toISOString();
             this.certificateCode = this.testAttemptId;
             this.phase = 'certified';
+            this.showRemediationIntro = false;
             this.currentView = 'result';
             this.saveLocalLearner();
             this.remediationSubmitting = false;
             this.scheduleCertLayout();
+            this.launchConfetti('celebrate');
             this.scrollToTop();
         },
 
@@ -1584,6 +1608,7 @@ function app() {
                 clearTimeout(this.examSyncTimeout);
                 this.examSyncTimeout = null;
             }
+            this.stopConfetti();
         },
 
         handleKeydown(e) {
@@ -1609,7 +1634,7 @@ function app() {
                 return;
             }
 
-            if (this.currentView === 'remediation' && this.currentRemediationShuffled) {
+            if (this.currentView === 'remediation' && !this.showRemediationIntro && this.currentRemediationShuffled) {
                 if (this.remediationAnsweredKey === null && key in mapKeyToIdx) {
                     const opt = this.currentRemediationShuffled.options[mapKeyToIdx[key]];
                     if (opt) {
@@ -1641,6 +1666,119 @@ function app() {
         },
 
         // ===== Utility / Media / Certificate =====
+        stopConfetti() {
+            if (this.confettiRafId !== null && typeof cancelAnimationFrame === 'function') {
+                cancelAnimationFrame(this.confettiRafId);
+            }
+            this.confettiRafId = null;
+            if (typeof document !== 'undefined' && typeof document.getElementById === 'function') {
+                const existing = document.getElementById('confetti-overlay');
+                if (existing && existing.parentElement) {
+                    existing.parentElement.removeChild(existing);
+                }
+            }
+        },
+
+        launchConfetti(mode = 'soft') {
+            if (typeof window === 'undefined' || typeof document === 'undefined' || typeof requestAnimationFrame !== 'function') {
+                return;
+            }
+            if (typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                return;
+            }
+            this.stopConfetti();
+
+            const w = window.innerWidth || 1280;
+            const h = window.innerHeight || 800;
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+            const canvas = document.createElement('canvas');
+            canvas.id = 'confetti-overlay';
+            canvas.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:120;';
+            canvas.width = Math.round(w * dpr);
+            canvas.height = Math.round(h * dpr);
+            document.body.appendChild(canvas);
+
+            const ctx = canvas.getContext('2d');
+            if (!ctx) {
+                this.stopConfetti();
+                return;
+            }
+            ctx.scale(dpr, dpr);
+
+            const colors = ['#E07412', '#F59E0B', '#10B981', '#FBBF24', '#FB923C', '#FDE68A'];
+            const particles = [];
+
+            const addBurst = (originX, originY, count, baseAngle, spread, minSpeed, maxSpeed) => {
+                for (let i = 0; i < count; i++) {
+                    const angle = baseAngle + (Math.random() - 0.5) * spread;
+                    const speed = minSpeed + Math.random() * (maxSpeed - minSpeed);
+                    particles.push({
+                        x: originX,
+                        y: originY,
+                        vx: Math.cos(angle) * speed,
+                        vy: Math.sin(angle) * speed,
+                        w: 6 + Math.random() * 5,
+                        h: 3.5 + Math.random() * 4,
+                        color: colors[Math.floor(Math.random() * colors.length)],
+                        rot: Math.random() * Math.PI * 2,
+                        vrot: (Math.random() - 0.5) * 0.28,
+                        tilt: Math.random() * Math.PI * 2,
+                        vtilt: 0.08 + Math.random() * 0.14,
+                        wobble: Math.random() * Math.PI * 2
+                    });
+                }
+            };
+
+            const isCelebrate = mode === 'celebrate';
+            const duration = isCelebrate ? 2800 : 2000;
+            const fadeMs = isCelebrate ? 700 : 600;
+
+            if (isCelebrate) {
+                addBurst(w * 0.12, h * 0.78, 36, -Math.PI * 0.34, 0.85, 11, 20);
+                addBurst(w * 0.88, h * 0.78, 36, -Math.PI * 0.66, 0.85, 11, 20);
+                addBurst(w * 0.5, h * 0.18, 24, Math.PI * 0.5, Math.PI * 1.15, 3.5, 10);
+            } else {
+                addBurst(w * 0.5, h * 0.28, 44, -Math.PI * 0.5, Math.PI * 1.15, 5.5, 13.5);
+            }
+
+            const start = Date.now();
+            const tick = () => {
+                const elapsed = Date.now() - start;
+                if (elapsed >= duration || !canvas.parentElement) {
+                    this.stopConfetti();
+                    return;
+                }
+                ctx.clearRect(0, 0, w, h);
+                const alpha = elapsed > duration - fadeMs
+                    ? Math.max(0, (duration - elapsed) / fadeMs)
+                    : 1;
+                ctx.globalAlpha = alpha;
+
+                for (let i = 0; i < particles.length; i++) {
+                    const p = particles[i];
+                    p.vx *= 0.985;
+                    p.vy = p.vy * 0.985 + 0.34;
+                    p.wobble += 0.12;
+                    p.x += p.vx + Math.sin(p.wobble) * 0.8;
+                    p.y += p.vy;
+                    p.rot += p.vrot;
+                    p.tilt += p.vtilt;
+
+                    ctx.save();
+                    ctx.translate(p.x, p.y);
+                    ctx.rotate(p.rot);
+                    ctx.fillStyle = p.color;
+                    const scaleY = Math.max(0.22, Math.abs(Math.cos(p.tilt)));
+                    ctx.fillRect(-p.w / 2, (-p.h * scaleY) / 2, p.w, p.h * scaleY);
+                    ctx.restore();
+                }
+
+                this.confettiRafId = requestAnimationFrame(tick);
+            };
+            this.confettiRafId = requestAnimationFrame(tick);
+        },
+
         clearActiveFocus() {
             if (typeof document !== 'undefined' && document.activeElement && document.activeElement.tagName === 'BUTTON' && typeof document.activeElement.blur === 'function') {
                 document.activeElement.blur();
@@ -1761,6 +1899,7 @@ function app() {
 
         async downloadCertificate() {
             if (this.downloadingCertificate) return;
+            this.stopConfetti();
             this.downloadingCertificate = true;
             this.certificateDownloadFailed = false;
 

@@ -110,9 +110,9 @@
         });
     </script>
     <script src="/nhuongquyen/questions.js?v=20261221_fix_t2" onerror="handleScriptError('questions.js')"></script>
-    <script src="/nhuongquyen/app.js?v=20261228_v4_2_9" onerror="handleScriptError('app.js')"></script>
+    <script src="/nhuongquyen/app.js?v=20261228_v4_3" onerror="handleScriptError('app.js')"></script>
     <script defer src="/nhuongquyen/alpine.min.js" onerror="handleScriptError('alpine.min.js')"></script>
-    <link rel="stylesheet" href="/nhuongquyen/styles.css?v=20261228_v4_2_9" />
+    <link rel="stylesheet" href="/nhuongquyen/styles.css?v=20261228_v4_3" />
 </head>
 <body class="bg-background text-slate-900 overflow-x-hidden" x-data="app()">
     <div id="app-container" class="min-h-[100dvh] flex flex-col w-full">
@@ -537,7 +537,83 @@
     <!-- 5. MANDATORY REMEDIATION VIEW -->
     <template x-if="currentView === 'remediation'">
         <main class="flex-1 pt-[72px] sm:pt-[76px] px-4 sm:px-6 transition-[padding] duration-200"
-              :class="remediationAnsweredKey !== null ? 'pb-[240px] sm:pb-44' : 'pb-10'">
+              :class="!showRemediationIntro && remediationAnsweredKey !== null ? 'pb-[240px] sm:pb-44' : 'pb-12'">
+
+            <!-- 5A. Locked Certificate Bridge (20..29/30 -> incentivize fixing remaining wrong Qs) -->
+            <template x-if="showRemediationIntro">
+                <div class="max-w-[580px] mx-auto">
+                    <div class="surface-card p-6 sm:p-8 text-center">
+                        <div class="milestone-pop w-12 h-12 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center mx-auto mb-3.5">
+                            <span class="material-symbols-outlined text-[26px]">verified</span>
+                        </div>
+                        <h1 class="text-[20px] sm:text-[22px] font-semibold text-slate-900 mb-1.5"
+                            x-text="'Chúc mừng anh chị đạt ' + resultScore + '/30 câu!'"></h1>
+                        <p class="text-[15px] text-slate-600 leading-[1.55] max-w-[440px] mx-auto mb-5"
+                           style="text-wrap: pretty;"
+                           x-text="'Chỉ còn 1 bước cuối: làm lại đúng ' + remediationWrongIds.length + ' câu sai để mở khóa chứng nhận dưới đây.'"></p>
+
+                        <!-- Personalized Locked Archival Certificate Preview -->
+                        <div class="relative mx-auto w-full max-w-[480px] aspect-[1.42] rounded-[4px] overflow-hidden mb-6 select-none shadow-sm"
+                             style="background-color: #FCF9F2; border: 2px solid #C95B0C;">
+                            <div class="pointer-events-none" style="position: absolute; inset: 8px; border: 1px solid #DFC5A4; border-radius: 2px;"></div>
+                            <div class="pointer-events-none" style="position: absolute; top: 4px; left: 4px; width: 12px; height: 12px; border-top: 2px solid #C95B0C; border-left: 2px solid #C95B0C;"></div>
+                            <div class="pointer-events-none" style="position: absolute; top: 4px; right: 4px; width: 12px; height: 12px; border-top: 2px solid #C95B0C; border-right: 2px solid #C95B0C;"></div>
+                            <div class="pointer-events-none" style="position: absolute; bottom: 4px; left: 4px; width: 12px; height: 12px; border-bottom: 2px solid #C95B0C; border-left: 2px solid #C95B0C;"></div>
+                            <div class="pointer-events-none" style="position: absolute; bottom: 4px; right: 4px; width: 12px; height: 12px; border-bottom: 2px solid #C95B0C; border-right: 2px solid #C95B0C;"></div>
+
+                            <div class="blur-[2.2px] opacity-85 pointer-events-none flex flex-col justify-between h-full px-6 py-5 text-center">
+                                <div class="flex flex-col items-center">
+                                    <img src="/nhuongquyen/logo.png?v=20260819_final" class="h-7 w-auto object-contain" alt="Logo Bánh Mì Má Hải" />
+                                    <div class="uppercase font-semibold mt-2" style="font-size: 7px; letter-spacing: 0.2em; color: #8A5A32;">Tiêu chuẩn vận hành nhượng quyền</div>
+                                    <div class="uppercase font-bold mt-1 leading-tight" style="font-size: 16px; letter-spacing: 0.14em; color: #C95B0C;">CHỨNG NHẬN ĐÀO TẠO</div>
+                                </div>
+
+                                <div class="flex flex-col items-center justify-center flex-1 py-2">
+                                    <div class="uppercase font-semibold" style="font-size: 7px; letter-spacing: 0.14em; color: #64748B;">Bánh Mì Má Hải trân trọng chứng nhận</div>
+                                    <div class="font-bold text-slate-900 uppercase truncate max-w-full px-2 mt-1.5" style="font-size: 18px; letter-spacing: 0.03em;" x-text="learnerName"></div>
+                                    <div style="width: 48px; height: 1px; background-color: #DFC5A4; margin: 8px auto;"></div>
+                                    <div class="w-3/4 h-1.5 rounded-full bg-slate-300/60 mx-auto"></div>
+                                    <div class="w-1/2 h-1.5 rounded-full bg-slate-300/50 mx-auto mt-1.5"></div>
+                                </div>
+
+                                <div class="flex items-end justify-between w-full px-2">
+                                    <div class="text-left" style="font-size: 7px; color: #8A5A32;">
+                                        <div class="font-semibold uppercase tracking-wider">Mã chứng nhận</div>
+                                        <div class="font-bold text-slate-800 mt-0.5 tabular-nums">MH-2026-••••••••</div>
+                                    </div>
+                                    <div class="w-7 h-7 rounded-full border border-[#C95B0C] bg-[#FFF7ED]"></div>
+                                    <div class="text-right" style="font-size: 7px;">
+                                        <div class="uppercase font-semibold tracking-wider" style="color: #8A5A32;">Đơn vị cấp</div>
+                                        <div class="font-bold uppercase mt-0.5" style="color: #C95B0C;">Bánh Mì Má Hải</div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Crisp Centered Frosted Lock Overlay -->
+                            <div class="absolute inset-0 flex items-center justify-center p-4" style="background-color: rgba(252, 249, 242, 0.28);">
+                                <div class="bg-white/95 backdrop-blur-sm border border-orange-200/90 shadow-lg rounded-2xl px-5 py-3.5 max-w-[260px] text-center">
+                                    <div class="w-10 h-10 rounded-full bg-orange-50 border border-orange-200 text-primary flex items-center justify-center mx-auto mb-2">
+                                        <span class="material-symbols-outlined text-[22px]">lock</span>
+                                    </div>
+                                    <div class="text-[14px] font-semibold text-slate-900">Chứng nhận đang khóa</div>
+                                    <div class="text-[13px] font-medium text-primary mt-0.5 tabular-nums"
+                                         x-text="'Còn ' + remediationWrongIds.length + ' câu sai để mở khóa'"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <button @click="startRemediationQuestions()"
+                                class="w-full sm:w-auto h-11 px-7 rounded-xl bg-primary hover:bg-primary-hover text-white font-semibold text-[15px] shadow-sm transition-colors inline-flex items-center justify-center gap-2">
+                            <span x-text="'Làm lại ' + remediationWrongIds.length + ' câu sai để mở chứng nhận'"></span>
+                            <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
+                        </button>
+                    </div>
+                </div>
+            </template>
+
+            <!-- 5B. Active Remediation Questions -->
+            <template x-if="!showRemediationIntro">
+            <div>
             <div class="mx-auto transition-[max-width] duration-200"
                  :class="currentRemediationShuffled && currentRemediationShuffled.image ? 'max-w-[660px] md:max-w-[880px]' : 'max-w-[660px]'">
                 <div class="mb-3 px-4 py-2.5 rounded-xl bg-amber-50/80 border border-amber-200/90 text-slate-800 text-[13px] font-medium flex items-center justify-between gap-3">
@@ -633,6 +709,8 @@
                     </div>
                 </div>
             </template>
+            </div>
+            </template>
         </main>
     </template>
 
@@ -727,7 +805,7 @@
                                 <div style="width: 120px; height: 1px; background-color: #DFC5A4; margin: 22px auto;"></div>
                                 <p class="font-medium text-slate-700 mx-auto"
                                    style="font-size: 19px; line-height: 1.6; max-width: 780px; text-wrap: balance;">
-                                    Đã hoàn thành chương trình đào tạo và đạt tiêu chuẩn vận hành xe bánh mì chả cá thuộc hệ thống nhượng quyền thương hiệu&nbsp;<strong class="font-bold" style="color: #C95B0C; white-space: nowrap;">Bánh Mì Má Hải</strong>.
+                                    Đã hoàn thành chương trình đào tạo và đạt tiêu chuẩn vận hành xe bánh&nbsp;mì chả cá thuộc hệ thống nhượng quyền thương hiệu&nbsp;<strong class="font-bold" style="color: #C95B0C; white-space: nowrap;">Bánh Mì Má Hải</strong>.
                                 </p>
                             </div>
 
@@ -804,9 +882,15 @@
                             <div class="space-y-1.5 mb-3">
                                 <template :key="opt.key" x-for="opt in w.question.options">
                                     <div :class="opt.key === w.question.correctAnswer ? 'bg-emerald-50 border-emerald-600 text-slate-900 font-medium' : (opt.key === w.selectedAnswer ? 'bg-red-50 border-red-600 text-red-700 font-medium' : 'bg-white border-slate-200 text-slate-600')"
-                                         class="px-3 py-2 rounded-lg border text-[14px] flex items-start gap-2">
-                                        <span class="font-semibold uppercase flex-shrink-0" x-text="(opt.displayKey || opt.key) + ')'"></span>
-                                        <span x-text="opt.text"></span>
+                                         class="px-3 py-2 rounded-lg border text-[14px] flex items-center justify-between gap-2">
+                                        <div class="flex items-start gap-2 min-w-0 flex-1">
+                                            <span class="font-semibold uppercase flex-shrink-0" x-text="(opt.displayKey || opt.key) + ')'"></span>
+                                            <span class="flex-1 min-w-0" x-text="opt.text"></span>
+                                        </div>
+                                        <span x-show="opt.key === w.question.correctAnswer"
+                                              class="flex-shrink-0 text-[12px] font-semibold text-emerald-700 bg-emerald-100/80 px-2 py-0.5 rounded-md whitespace-nowrap">Đáp án đúng</span>
+                                        <span x-show="opt.key === w.selectedAnswer && opt.key !== w.question.correctAnswer"
+                                              class="flex-shrink-0 text-[12px] font-semibold text-red-700 bg-red-100/80 px-2 py-0.5 rounded-md whitespace-nowrap">Anh chị đã chọn</span>
                                     </div>
                                 </template>
                             </div>

@@ -267,7 +267,11 @@ async function runTests() {
       assert.equal(instance.resultScore, 25);
       assert.equal(instance.isCertified, false);
       assert.equal(instance.currentView, 'remediation');
+      assert.equal(instance.showRemediationIntro, true, '20..29/30 must show Locked Certificate Bridge first');
       assert.equal(instance.remediationWrongIds.length, 5);
+
+      instance.startRemediationQuestions();
+      assert.equal(instance.showRemediationIntro, false, 'Clicking CTA must dismiss bridge into remediation questions');
 
       // Fail first remediation question once
       const remFirstId = instance.currentRemediationShuffled.id;
@@ -740,7 +744,18 @@ async function runTests() {
       const clearInputMatches = html.match(/@input="gateError = ''"/g) || [];
       assert.equal(clearInputMatches.length, 3, 'All 3 gate/profile inputs must clear gateError on @input');
 
-      console.log('  [PASS] 9. v4.2.9 certificate, preload, copy, typography, roadmap & @input checks');
+      // v4.3 locked certificate bridge, confetti safety & QA review badges
+      assert.equal(typeof instance.launchConfetti, 'function', 'launchConfetti must be defined');
+      assert.equal(typeof instance.stopConfetti, 'function', 'stopConfetti must be defined');
+      instance.launchConfetti('soft');
+      instance.launchConfetti('celebrate');
+      instance.stopConfetti();
+      assert.ok(html.includes('Chứng nhận đang khóa'), 'Locked Certificate Bridge must render');
+      assert.ok(html.includes('Đáp án đúng'), 'Fail review must label Đáp án đúng');
+      assert.ok(html.includes('Anh chị đã chọn'), 'Fail review must label Anh chị đã chọn');
+      assert.ok(html.includes('xe bánh&nbsp;mì chả cá'), 'Certificate must keep bánh mì together with &nbsp;');
+
+      console.log('  [PASS] 9. v4.3 certificate, preload, copy, typography, locked bridge, confetti & badges');
     } finally {
       ctx.restore();
     }
