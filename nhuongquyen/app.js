@@ -574,8 +574,8 @@ function app() {
         },
         get syncStatusLabel() {
             if (this.syncStatus === 'synced') return 'Đã lưu';
-            if (this.syncStatus === 'syncing') return 'Đang lưu';
-            if (this.syncStatus === 'offline') return 'Lưu tạm';
+            if (this.syncStatus === 'syncing') return 'Đang lưu...';
+            if (this.syncStatus === 'offline') return 'Lưu trên máy';
             return '';
         },
         get currentTestQuestion() {
@@ -613,7 +613,7 @@ function app() {
             this.gateError = '';
             const norm = normalizeLearnerKeyClient(this.gateCodeInput);
             if (!norm) {
-                this.gateError = 'Vui lòng nhập Mã đối tác hoặc Số điện thoại hợp lệ (4 đến 24 ký tự chữ hoặc số).';
+                this.gateError = 'Anh/Chị vui lòng nhập đúng mã đối tác hoặc số điện thoại (từ 4 đến 24 chữ hoặc số).';
                 return;
             }
 
@@ -764,11 +764,11 @@ function app() {
             this.gateError = '';
             const name = this.learnerName.trim();
             if (!name || name.length > 100) {
-                this.gateError = 'Vui lòng nhập họ và tên đối tác (từ 1 đến 100 ký tự).';
+                this.gateError = 'Anh/Chị vui lòng nhập họ và tên để in lên chứng nhận.';
                 return;
             }
             if (this.storeAddress.trim().length > 200) {
-                this.gateError = 'Địa chỉ điểm bán tối đa 200 ký tự.';
+                this.gateError = 'Địa chỉ điểm bán hơi dài, Anh/Chị vui lòng ghi gọn lại nhé.';
                 return;
             }
             this.learnerName = name;
@@ -1105,7 +1105,7 @@ function app() {
                 return;
             }
             if (!this.isStudyComplete) {
-                this.studyNotice = `Cần ôn xong toàn bộ ${this.allQuestions.length} câu hỏi trước khi mở khóa bài thi (hiện đạt ${this.studyMasteredIds.length}/${this.allQuestions.length}).`;
+                this.studyNotice = `Anh/Chị ôn xong hết ${this.allQuestions.length} câu rồi hãy làm bài kiểm tra nhé (đã xong ${this.studyMasteredIds.length}/${this.allQuestions.length} câu).`;
                 this.initStudyQueueFromProgress();
                 this.phase = 'study';
                 this.currentView = 'study';
@@ -1377,12 +1377,12 @@ function app() {
                     return data;
                 }
                 this.resultSendingStatus = 'error';
-                this.resultErrorMessage = (data && data.error) || 'Chưa thể lưu kết quả thi.';
+                this.resultErrorMessage = (data && data.error) || 'Chưa lưu được kết quả do mạng yếu.';
                 return null;
             } catch (err) {
                 clearTimeout(timer);
                 this.resultSendingStatus = 'error';
-                this.resultErrorMessage = 'Không thể kết nối đến máy chủ.';
+                this.resultErrorMessage = 'Mạng đang chập chờn, chưa gửi được kết quả.';
                 return null;
             } finally {
                 this.isSubmittingResult = false;
@@ -1494,21 +1494,21 @@ function app() {
                                 id => !data.remainingWrongIds.includes(id)
                             );
                             this.loadCurrentRemediationQuestion();
-                            this.remediationError = 'Vẫn còn câu chưa chính xác, vui lòng trả lời lại.';
+                            this.remediationError = 'Vẫn còn câu chưa đúng, Anh/Chị chọn lại nhé.';
                             this.remediationSubmitting = false;
                             return;
                         }
                     }
                     // Transient error when DB is active -> prompt retry
                     if (this.syncStatus === 'synced') {
-                        this.remediationError = 'Chưa thể xác nhận chứng nhận lên máy chủ. Vui lòng bấm thử lại.';
+                        this.remediationError = 'Mạng đang chập chờn, chưa cấp chứng nhận được. Anh/Chị bấm thử lại nhé.';
                         this.remediationSubmitting = false;
                         return;
                     }
                 } catch (e) {
                     clearTimeout(timer);
                     if (this.syncStatus === 'synced') {
-                        this.remediationError = 'Mất kết nối máy chủ. Vui lòng bấm thử lại.';
+                        this.remediationError = 'Mạng bị gián đoạn. Anh/Chị kiểm tra lại sóng rồi bấm thử lại nhé.';
                         this.remediationSubmitting = false;
                         return;
                     }
@@ -1791,7 +1791,7 @@ function app() {
             } catch (err) {
                 console.error('Error generating certificate image:', err);
                 this.certificateDownloadFailed = true;
-                alert('Chưa tạo được ảnh chứng nhận. Hệ thống sẽ mở chế độ In để bạn lưu bản PDF thay thế.');
+                alert('Chưa lưu ảnh về máy được. Hệ thống sẽ mở mục In để Anh/Chị lưu chứng nhận nhé.');
                 window.print();
             } finally {
                 this.downloadingCertificate = false;

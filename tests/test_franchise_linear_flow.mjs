@@ -709,7 +709,15 @@ async function runTests() {
       assert.equal(typeof instance.preloadUpcomingImages, 'function', 'preloadUpcomingImages must be defined');
       assert.ok(html.includes('<template x-if="lightboxImage">'), 'Lightbox must use <template x-if="lightboxImage">');
 
-      console.log('  [PASS] 9. v4.2.3 certificate markup, focus reset, lookahead preload & Lightbox checks');
+      // v4.2.5 partner-friendly copy hygiene assertions
+      const combinedUi = html + '\n' + appJsSrc;
+      for (const banned of ['Tiến độ tự động lưu', 'điểm sàn', 'Không thể tải tệp', 'máy chủ', 'Tải chứng nhận (PNG)', 'Phím tắt:']) {
+        assert.ok(!combinedUi.includes(banned), `Legacy technical wording must be removed: ${banned}`);
+      }
+      assert.ok(html.includes('Bài học luôn được lưu sẵn'), 'Gate must use warm partner-friendly copy');
+      assert.ok(html.includes('Lưu ảnh chứng nhận'), 'Download button must say Lưu ảnh chứng nhận');
+
+      console.log('  [PASS] 9. v4.2.5 certificate markup, focus reset, preload, Lightbox & partner copy checks');
     } finally {
       ctx.restore();
     }

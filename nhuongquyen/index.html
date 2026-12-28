@@ -4,7 +4,7 @@
     <meta charset="utf-8"/>
     <meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport"/>
     <title>Bánh Mì Má Hải · Đào Tạo Đối Tác Nhượng Quyền</title>
-    <meta name="description" content="Trang đào tạo và sát hạch trực tuyến dành cho đối tác nhượng quyền Bánh Mì Má Hải trước khai trương." />
+    <meta name="description" content="Trang ôn tập và nhận chứng nhận dành cho đối tác nhượng quyền Bánh Mì Má Hải trước khai trương." />
     <meta name="keywords" content="Bánh Mì Má Hải, Đào tạo nhượng quyền, Sát hạch nhượng quyền, Đối tác nhượng quyền" />
     <link rel="canonical" href="https://daotao.banhmimahai.vn/nhuongquyen/" />
 
@@ -12,7 +12,7 @@
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://daotao.banhmimahai.vn/nhuongquyen/" />
     <meta property="og:title" content="Bánh Mì Má Hải · Đào Tạo Đối Tác Nhượng Quyền" />
-    <meta property="og:description" content="Nhập mã đối tác hoặc số điện thoại để ôn tập và nhận chứng nhận vận hành Bánh Mì Má Hải." />
+    <meta property="og:description" content="Nhập mã đối tác hoặc số điện thoại để ôn tập và nhận chứng nhận Bánh Mì Má Hải." />
     <meta property="og:image" content="https://daotao.banhmimahai.vn/nhuongquyen/images/og-banner-2026.png" />
     <meta property="og:image:url" content="https://daotao.banhmimahai.vn/nhuongquyen/images/og-banner-2026.png" />
     <meta property="og:image:secure_url" content="https://daotao.banhmimahai.vn/nhuongquyen/images/og-banner-2026.png" />
@@ -29,7 +29,7 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:url" content="https://daotao.banhmimahai.vn/nhuongquyen/" />
     <meta name="twitter:title" content="Bánh Mì Má Hải · Đào Tạo Đối Tác Nhượng Quyền" />
-    <meta name="twitter:description" content="Nhập mã đối tác hoặc số điện thoại để ôn tập và nhận chứng nhận vận hành Bánh Mì Má Hải." />
+    <meta name="twitter:description" content="Nhập mã đối tác hoặc số điện thoại để ôn tập và nhận chứng nhận Bánh Mì Má Hải." />
     <meta name="twitter:image" content="https://daotao.banhmimahai.vn/nhuongquyen/images/og-banner-2026.png" />
     <link rel="shortcut icon" href="/nhuongquyen/favicon.png?v=20260819_final" type="image/png" />
     <link rel="icon" href="/nhuongquyen/favicon.png?v=20260819_final" type="image/png" />
@@ -100,7 +100,7 @@
                 fallback.classList.remove('hidden');
                 fallback.style.display = 'flex';
                 const details = document.getElementById('error-details');
-                if (details) details.textContent = 'Không thể tải tệp ' + name + '. Vui lòng tải lại trang.';
+                if (details) details.textContent = 'Chưa tải xong trang. Anh/Chị vui lòng bấm Tải lại trang nhé.';
             }
         }
         document.addEventListener('alpine:init', function() {
@@ -110,9 +110,9 @@
         });
     </script>
     <script src="/nhuongquyen/questions.js?v=20261221_fix_t2" onerror="handleScriptError('questions.js')"></script>
-    <script src="/nhuongquyen/app.js?v=20261228_v4_2_4" onerror="handleScriptError('app.js')"></script>
+    <script src="/nhuongquyen/app.js?v=20261228_v4_2_5" onerror="handleScriptError('app.js')"></script>
     <script defer src="/nhuongquyen/alpine.min.js" onerror="handleScriptError('alpine.min.js')"></script>
-    <link rel="stylesheet" href="/nhuongquyen/styles.css?v=20261228_v4_2_4" />
+    <link rel="stylesheet" href="/nhuongquyen/styles.css?v=20261228_v4_2_5" />
 </head>
 <body class="bg-background text-slate-900 antialiased overflow-x-hidden" x-data="app()">
     <div id="app-container" class="min-h-[100dvh] flex flex-col w-full">
@@ -144,8 +144,8 @@
 
             <template x-if="currentView !== 'gate'">
                 <button @click="switchAccount()"
-                        class="h-8 px-3 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-[13px] font-medium text-slate-700 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
-                    Đổi mã
+                        class="h-8 px-3 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-[13px] font-medium text-slate-700 transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                    Đổi số / mã
                 </button>
             </template>
         </div>
@@ -162,7 +162,7 @@
                     Đào tạo đối tác nhượng quyền
                 </h1>
                 <p class="text-[15px] leading-[1.5] text-slate-500 mt-2 mb-6">
-                    Tiến độ tự động lưu. Thoát ra vào lại vẫn học tiếp đúng câu đang làm dở.
+                    Bài học luôn được lưu sẵn. Bận việc cứ thoát ra, lúc nào rảnh vào lại học tiếp đúng chỗ cũ.
                 </p>
 
                 <!-- Step A: Partner Code or Phone -->
@@ -175,7 +175,7 @@
                                type="text"
                                x-model="gateCodeInput"
                                autocomplete="tel"
-                               placeholder="Ví dụ 0901234567 hoặc 260123"
+                               placeholder="Ví dụ: 0901234567 hoặc 260123"
                                class="w-full h-11 px-3.5 rounded-xl bg-white border border-slate-300 text-slate-900 font-normal text-[15px] tabular-nums placeholder:font-normal placeholder:text-slate-400 focus:border-primary focus:ring-2 focus:ring-primary/15 focus:outline-none transition-colors" />
                     </div>
 
@@ -188,7 +188,7 @@
                             :disabled="gateLoading"
                             class="w-full h-11 rounded-xl bg-primary hover:bg-primary-hover text-white font-semibold text-[15px] shadow-sm active:translate-y-[0.5px] transition-all disabled:opacity-60 flex items-center justify-center gap-2">
                         <span x-show="gateLoading" class="w-4 h-4 rounded-full border-2 border-white border-t-transparent animate-spin"></span>
-                        <span x-text="gateLoading ? 'Đang kiểm tra...' : 'Vào học ngay'"></span>
+                        <span x-text="gateLoading ? 'Đang mở bài...' : 'Vào học ngay'"></span>
                         <span x-show="!gateLoading" class="material-symbols-outlined text-[18px]">arrow_forward</span>
                     </button>
                 </form>
@@ -196,29 +196,29 @@
                 <!-- Step B: First-time Name Capture -->
                 <form x-show="gateStep === 'profile'" x-cloak @submit.prevent="submitGateProfile()" class="space-y-4">
                     <div class="px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-[13px]">
-                        <span class="text-slate-600 tabular-nums">Mã của bạn: <strong class="text-slate-900 font-semibold" x-text="learnerKey"></strong></span>
+                        <span class="text-slate-600 tabular-nums">Mã vừa nhập: <strong class="text-slate-900 font-semibold" x-text="learnerKey"></strong></span>
                         <button type="button" @click="gateStep = 'code'; gateError = ''" class="text-primary font-medium hover:underline">Sửa</button>
                     </div>
 
                     <div>
                         <label for="profile-name-input" class="block text-[13px] font-medium text-slate-700 mb-1.5">
-                            Họ và tên đối tác <span class="text-error">*</span>
+                            Họ và tên <span class="text-error">*</span>
                         </label>
                         <input id="profile-name-input"
                                type="text"
                                x-model="learnerName"
-                               placeholder="Tên hiển thị trên chứng nhận"
+                               placeholder="Ghi đầy đủ họ tên để in lên chứng nhận"
                                class="w-full h-11 px-3.5 rounded-xl bg-white border border-slate-300 text-slate-900 font-normal text-[15px] placeholder:font-normal placeholder:text-slate-400 focus:border-primary focus:ring-2 focus:ring-primary/15 focus:outline-none transition-colors" />
                     </div>
 
                     <div>
                         <label for="profile-address-input" class="block text-[13px] font-medium text-slate-700 mb-1.5">
-                            Địa chỉ điểm bán <span class="font-normal text-slate-400">(không bắt buộc)</span>
+                            Địa chỉ điểm bán <span class="font-normal text-slate-400">(nếu có)</span>
                         </label>
                         <input id="profile-address-input"
                                type="text"
                                x-model="storeAddress"
-                               placeholder="Ví dụ Quận 12, TP. Hồ Chí Minh"
+                               placeholder="Ví dụ: Quận 12, TP. Hồ Chí Minh"
                                class="w-full h-11 px-3.5 rounded-xl bg-white border border-slate-300 text-slate-900 font-normal text-[15px] placeholder:font-normal placeholder:text-slate-400 focus:border-primary focus:ring-2 focus:ring-primary/15 focus:outline-none transition-colors" />
                     </div>
 
@@ -255,8 +255,8 @@
                     <button @click="showRoadmap = true"
                             class="inline-flex items-center gap-1.5 text-[13px] font-medium text-slate-600 hover:text-primary transition-colors min-w-0">
                         <span class="material-symbols-outlined text-[17px] text-primary flex-shrink-0">route</span>
-                        <span class="font-semibold text-slate-800 flex-shrink-0 tabular-nums" x-text="'Chặng ' + currentChunkNumber + '/' + totalChunks"></span>
-                        <span class="text-slate-300 hidden sm:inline">·</span>
+                        <span class="font-semibold text-slate-800 flex-shrink-0 tabular-nums" x-text="'Phần ' + currentChunkNumber + '/' + totalChunks"></span>
+                        <span class="text-slate-300 hidden sm:inline">/</span>
                         <span class="truncate hidden sm:inline" x-text="currentChunk ? currentChunk.sectionName : ''"></span>
                     </button>
 
@@ -271,20 +271,20 @@
                             <span class="material-symbols-outlined text-[32px]">check</span>
                         </div>
                         <h1 class="text-[20px] sm:text-[22px] font-bold tracking-[-0.02em] text-slate-900 mb-1.5"
-                            x-text="'Hoàn thành chặng ' + currentChunkNumber + '/' + totalChunks"></h1>
+                            x-text="'Xong phần ' + currentChunkNumber + '/' + totalChunks"></h1>
                         <p class="text-[15px] text-slate-500 mb-6 leading-[1.5]">
-                            Tiến độ đã lưu tự động. Bạn có thể nghỉ hoặc học tiếp ngay.
+                            Bài học đã được lưu lại. Anh/Chị có thể nghỉ ngơi hoặc học tiếp ngay.
                         </p>
 
                         <div class="max-w-[380px] mx-auto space-y-3 mb-6">
                             <div class="grid grid-cols-2 gap-3">
                                 <div class="rounded-xl bg-slate-50 border border-slate-200 p-3">
-                                    <div class="text-[13px] text-slate-500">Đúng lần đầu</div>
+                                    <div class="text-[13px] text-slate-500">Đúng ngay lần đầu</div>
                                     <div class="text-[20px] font-bold text-emerald-700 tabular-nums mt-0.5"
                                          x-text="chunkFirstTryCorrectCount + '/' + (currentChunk ? currentChunk.questionIds.length : 10)"></div>
                                 </div>
                                 <div class="rounded-xl bg-slate-50 border border-slate-200 p-3">
-                                    <div class="text-[13px] text-slate-500">Tổng tiến độ</div>
+                                    <div class="text-[13px] text-slate-500">Đã học xong</div>
                                     <div class="text-[20px] font-bold text-slate-900 tabular-nums mt-0.5"
                                          x-text="masteredCount + '/' + totalQuestionsCount"></div>
                                 </div>
@@ -292,7 +292,7 @@
 
                             <template x-if="nextChunkPreview">
                                 <div class="rounded-xl bg-slate-50 border border-slate-200 px-4 py-3 text-left">
-                                    <div class="text-[13px] text-slate-500 tabular-nums" x-text="'Chặng ' + (currentChunkNumber + 1) + ' tiếp theo'"></div>
+                                    <div class="text-[13px] text-slate-500 tabular-nums" x-text="'Phần ' + (currentChunkNumber + 1) + ' tiếp theo'"></div>
                                     <div class="text-[15px] font-semibold text-slate-900 mt-0.5 leading-snug" x-text="nextChunkLabel"></div>
                                 </div>
                             </template>
@@ -300,7 +300,7 @@
 
                         <button @click="advanceToNextStudyChunk()"
                                 class="w-full sm:w-auto h-11 px-8 rounded-xl bg-primary hover:bg-primary-hover text-white font-semibold text-[15px] shadow-sm transition-all inline-flex items-center justify-center gap-2">
-                            <span x-text="'Học tiếp chặng ' + (currentChunkNumber + 1)"></span>
+                            <span x-text="'Học tiếp phần ' + (currentChunkNumber + 1)"></span>
                             <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
                         </button>
                     </div>
@@ -346,7 +346,7 @@
                                             @click="openImageLightbox(currentStudyShuffled?.image)"
                                             class="mt-1.5 w-full text-[13px] font-medium text-slate-500 hover:text-primary inline-flex items-center justify-center gap-1 transition-colors">
                                         <span class="material-symbols-outlined text-[15px]">zoom_in</span>
-                                        <span>Bấm ảnh để phóng to</span>
+                                        <span>Bấm vào ảnh để xem rõ hơn</span>
                                     </button>
                                 </div>
                             </template>
@@ -373,11 +373,6 @@
                                 </template>
                             </div>
                         </div>
-
-                        <p class="hidden sm:block text-[13px] text-slate-400 text-center mt-5">
-                            Phím tắt: 1–4 hoặc A–D để chọn, Enter để tiếp tục
-                        </p>
-                    </div>
                 </template>
             </div>
 
@@ -395,7 +390,7 @@
                             <div class="text-[15px] font-semibold flex items-center gap-1.5"
                                  :class="studyLastAnswerCorrect ? 'text-emerald-700' : 'text-red-700'">
                                 <span class="material-symbols-outlined text-[19px]" x-text="studyLastAnswerCorrect ? 'check_circle' : 'info'"></span>
-                                <span x-text="studyLastAnswerCorrect ? 'Chính xác' : 'Chưa đúng. Câu này sẽ quay lại cuối chặng.'"></span>
+                                <span x-text="studyLastAnswerCorrect ? 'Đúng rồi!' : 'Chưa đúng rồi. Cuối phần mình làm lại câu này nhé.'"></span>
                             </div>
                             <p class="text-[13.5px] sm:text-[14px] leading-[1.45] text-slate-600 mt-1 max-h-[18vh] overflow-y-auto pr-1"
                                x-text="currentStudyShuffled?.explanation || ''"></p>
@@ -421,12 +416,12 @@
                 <div class="milestone-pop w-14 h-14 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center mx-auto mb-4">
                     <span class="material-symbols-outlined text-[30px]">verified</span>
                 </div>
-                <h1 class="text-[20px] sm:text-[22px] font-bold tracking-[-0.02em] text-slate-900 mb-2">Đã sẵn sàng thi chính thức</h1>
+                <h1 class="text-[20px] sm:text-[22px] font-bold tracking-[-0.02em] text-slate-900 mb-2">Sẵn sàng làm bài kiểm tra</h1>
                 <p class="text-[15px] text-slate-500 mb-6 leading-[1.5]"
-                   x-text="'Bạn đã ôn xong ' + totalQuestionsCount + '/' + totalQuestionsCount + ' câu. Bài thi gồm 30 câu trong 30 phút, cần đạt từ 20/30 rồi sửa hết câu sai để nhận chứng nhận.'"></p>
+                   x-text="'Anh/Chị đã ôn xong cả ' + totalQuestionsCount + ' câu. Bài kiểm tra gồm 30 câu trong 30 phút, đúng từ 20 câu trở lên và làm lại hết câu sai là nhận ngay chứng nhận.'"></p>
                 <button @click="startTest()"
                         class="w-full h-11 rounded-xl bg-primary hover:bg-primary-hover text-white font-semibold text-[15px] shadow-sm transition-colors flex items-center justify-center gap-2">
-                    <span>Bắt đầu bài thi 30 câu</span>
+                    <span>Bắt đầu làm bài (30 câu)</span>
                     <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
                 </button>
             </div>
@@ -444,7 +439,7 @@
                         <button x-show="unansweredTestIndices.length > 0"
                                 @click="showUnansweredJump = !showUnansweredJump"
                                 class="h-8 px-2.5 rounded-lg bg-white border border-slate-200 text-slate-600 text-[13px] font-medium hover:border-secondary tabular-nums">
-                            <span x-text="'Chưa làm (' + unansweredTestIndices.length + ')'"></span>
+                            <span x-text="'Chưa chọn (' + unansweredTestIndices.length + ')'"></span>
                         </button>
                         <span class="h-8 px-2.5 rounded-lg bg-white border border-slate-200 text-slate-700 text-[13px] font-semibold inline-flex items-center gap-1 tabular-nums"
                               :class="testTimer < 300 && 'timer-warning border-red-300'">
@@ -481,7 +476,7 @@
                                             @click="openImageLightbox(currentTestQuestion.image)"
                                             class="mt-1.5 w-full text-[13px] font-medium text-slate-500 hover:text-secondary inline-flex items-center justify-center gap-1">
                                         <span class="material-symbols-outlined text-[15px]">zoom_in</span>
-                                        <span>Bấm ảnh để phóng to</span>
+                                        <span>Bấm vào ảnh để xem rõ hơn</span>
                                     </button>
                                 </div>
                             </template>
@@ -506,11 +501,11 @@
                                     :disabled="testCurrentIndex === 0"
                                     class="h-10 px-4 rounded-xl border border-slate-200 text-slate-700 font-medium text-[15px] flex items-center gap-1.5 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed">
                                 <span class="material-symbols-outlined text-[18px]">arrow_back</span>
-                                Quay lại
+                                Câu trước
                             </button>
                             <button @click="nextTestQuestion()"
                                     class="h-10 px-6 rounded-xl bg-primary hover:bg-primary-hover text-white font-semibold text-[15px] shadow-sm flex items-center gap-1.5 transition-colors">
-                                <span x-text="testCurrentIndex === testQuestions.length - 1 ? 'Nộp bài thi' : 'Câu tiếp'"></span>
+                                <span x-text="testCurrentIndex === testQuestions.length - 1 ? 'Nộp bài' : 'Câu tiếp'"></span>
                                 <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
                             </button>
                         </div>
@@ -525,11 +520,11 @@
                         :disabled="testCurrentIndex === 0"
                         class="h-11 px-4 rounded-xl border border-slate-200 text-slate-700 font-medium text-[15px] flex items-center gap-1 disabled:opacity-40">
                     <span class="material-symbols-outlined text-[18px]">arrow_back</span>
-                    Quay lại
+                    Câu trước
                 </button>
                 <button @click="nextTestQuestion()"
                         class="flex-1 h-11 px-5 rounded-xl bg-primary hover:bg-primary-hover text-white font-semibold text-[15px] flex items-center justify-center gap-1.5 transition-colors">
-                    <span x-text="testCurrentIndex === testQuestions.length - 1 ? 'Nộp bài thi' : 'Câu tiếp'"></span>
+                    <span x-text="testCurrentIndex === testQuestions.length - 1 ? 'Nộp bài' : 'Câu tiếp'"></span>
                     <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
                 </button>
             </div>
@@ -543,7 +538,7 @@
             <div class="mx-auto transition-[max-width] duration-200"
                  :class="currentRemediationShuffled && currentRemediationShuffled.image ? 'max-w-[660px] md:max-w-[880px]' : 'max-w-[660px]'">
                 <div class="mb-3 px-4 py-2.5 rounded-xl bg-amber-50/80 border border-amber-200/90 text-slate-800 text-[13px] font-medium flex items-center justify-between gap-3">
-                    <span x-text="'Đạt ' + resultScore + '/30 · Hoàn thành các câu sai để nhận chứng nhận'"></span>
+                    <span x-text="'Anh/Chị đạt ' + resultScore + '/30 câu. Làm lại đúng các câu sai để nhận chứng nhận.'"></span>
                     <span class="font-semibold text-amber-800 tabular-nums flex-shrink-0"
                           x-text="remediationMasteredIds.length + '/' + remediationWrongIds.length"></span>
                 </div>
@@ -555,7 +550,7 @@
                 <template x-if="currentRemediationShuffled">
                     <div class="surface-card p-5 sm:p-7">
                         <div class="text-[13px] font-medium text-amber-800 mb-2">
-                            Sửa lại câu chưa đúng để mở khóa chứng nhận
+                            Làm lại câu chưa đúng lúc nãy
                         </div>
 
                         <h2 class="text-[17px] sm:text-[19px] font-semibold text-slate-900 leading-[1.45] mb-4 sm:mb-5" x-text="currentRemediationShuffled?.question || ''"></h2>
@@ -574,7 +569,7 @@
                                             @click="openImageLightbox(currentRemediationShuffled?.image)"
                                             class="mt-1.5 w-full text-[13px] font-medium text-slate-500 hover:text-primary inline-flex items-center justify-center gap-1">
                                         <span class="material-symbols-outlined text-[15px]">zoom_in</span>
-                                        <span>Bấm ảnh để phóng to</span>
+                                        <span>Bấm vào ảnh để xem rõ hơn</span>
                                     </button>
                                 </div>
                             </template>
@@ -619,7 +614,7 @@
                             <div class="text-[15px] font-semibold flex items-center gap-1.5"
                                  :class="remediationLastAnswerCorrect ? 'text-emerald-700' : 'text-red-700'">
                                 <span class="material-symbols-outlined text-[19px]" x-text="remediationLastAnswerCorrect ? 'check_circle' : 'info'"></span>
-                                <span x-text="remediationLastAnswerCorrect ? 'Đã sửa đúng câu này.' : 'Chưa đúng. Câu này sẽ quay lại để làm lại.'"></span>
+                                <span x-text="remediationLastAnswerCorrect ? 'Đúng rồi!' : 'Chưa đúng rồi, lát nữa mình làm lại câu này nhé.'"></span>
                             </div>
                             <p class="text-[13.5px] sm:text-[14px] leading-[1.45] text-slate-600 mt-1 max-h-[18vh] overflow-y-auto pr-1"
                                x-text="currentRemediationShuffled?.explanation || ''"></p>
@@ -629,7 +624,7 @@
                                 :disabled="remediationCooldownActive || remediationSubmitting"
                                 class="w-full sm:w-auto sm:min-w-[168px] h-11 px-6 rounded-xl font-semibold text-[15px] shadow-sm transition-colors flex items-center justify-center gap-1.5 flex-shrink-0"
                                 :class="remediationCooldownActive || remediationSubmitting ? 'bg-slate-200 text-slate-700 border border-slate-300 cursor-wait' : (remediationLastAnswerCorrect ? 'bg-emerald-600 hover:bg-emerald-700 text-white' : 'bg-primary hover:bg-primary-hover text-white')">
-                            <span x-text="remediationSubmitting ? 'Đang mở khóa...' : (remediationCooldownActive ? 'Chờ ' + Math.ceil(remediationNextCooldownMs / 1000) + 's...' : (remediationQueueIds.length <= 1 && remediationLastAnswerCorrect ? 'Nhận chứng nhận' : 'Tiếp tục'))"></span>
+                            <span x-text="remediationSubmitting ? 'Đang tạo chứng nhận...' : (remediationCooldownActive ? 'Chờ ' + Math.ceil(remediationNextCooldownMs / 1000) + 's...' : (remediationQueueIds.length <= 1 && remediationLastAnswerCorrect ? 'Nhận chứng nhận' : 'Tiếp tục'))"></span>
                             <span x-show="!remediationCooldownActive && !remediationSubmitting" class="material-symbols-outlined text-[18px]">arrow_forward</span>
                         </button>
                     </div>
@@ -650,9 +645,9 @@
                             <span class="material-symbols-outlined text-[22px]">verified</span>
                         </div>
                         <div class="min-w-0">
-                            <h2 class="text-[15.5px] sm:text-[17px] font-bold text-slate-900 leading-snug" style="text-wrap: balance;">Đã hoàn thành nhận chứng nhận</h2>
+                            <h2 class="text-[15.5px] sm:text-[17px] font-bold text-slate-900 leading-snug" style="text-wrap: balance;">Chúc mừng đã hoàn thành!</h2>
                             <div class="text-[13.5px] font-medium text-emerald-700 tabular-nums mt-0.5"
-                                 x-text="'Điểm bài thi ' + resultScore + '/30 (tối thiểu 20/30)'"></div>
+                                 x-text="'Kết quả: ' + resultScore + '/30 câu đúng (cần từ 20 câu)'"></div>
                         </div>
                     </div>
                     <button @click="downloadCertificate()"
@@ -660,13 +655,13 @@
                             class="hidden sm:inline-flex h-10 px-5 rounded-xl bg-primary hover:bg-primary-hover text-white font-semibold text-[14px] shadow-sm items-center justify-center gap-2 flex-shrink-0 disabled:opacity-70 transition-colors">
                         <span x-show="!downloadingCertificate" class="material-symbols-outlined text-[18px]">download</span>
                         <span x-show="downloadingCertificate" class="w-4 h-4 rounded-full border-2 border-white border-t-transparent animate-spin"></span>
-                        <span x-text="downloadingCertificate ? 'Đang tạo ảnh...' : 'Tải chứng nhận (PNG)'"></span>
+                        <span x-text="downloadingCertificate ? 'Đang lưu ảnh...' : 'Lưu ảnh chứng nhận'"></span>
                     </button>
                 </div>
 
                 <div x-show="isCertified && resultSendingStatus === 'error'" x-cloak class="p-3 rounded-xl bg-red-50 border border-red-200 text-[13px] font-medium text-red-700 flex items-center justify-center gap-2 flex-wrap">
-                    <span x-text="resultErrorMessage || 'Chưa lưu được kết quả.'"></span>
-                    <button @click="postQuizResult()" class="px-3 py-1 bg-red-600 text-white rounded-lg text-[13px] font-medium">Thử lưu lại</button>
+                    <span x-text="resultErrorMessage || 'Chưa lưu được kết quả do mạng yếu.'"></span>
+                    <button @click="postQuizResult()" class="px-3 py-1 bg-red-600 text-white rounded-lg text-[13px] font-medium">Thử lại</button>
                 </div>
 
                 <!-- Archival Ivory Certificate (1131×800, double border + L-corners + SVG seal, NO Mã đối tác) -->
@@ -771,7 +766,7 @@
                                 class="w-full h-11 px-6 rounded-xl bg-primary hover:bg-primary-hover text-white font-semibold text-[15px] shadow-sm flex items-center justify-center gap-2 disabled:opacity-70">
                             <span x-show="!downloadingCertificate" class="material-symbols-outlined text-[18px]">download</span>
                             <span x-show="downloadingCertificate" class="w-4 h-4 rounded-full border-2 border-white border-t-transparent animate-spin"></span>
-                            <span x-text="downloadingCertificate ? 'Đang tạo ảnh...' : 'Tải chứng nhận (PNG)'"></span>
+                            <span x-text="downloadingCertificate ? 'Đang lưu ảnh...' : 'Lưu ảnh chứng nhận'"></span>
                         </button>
                     </div>
                 </div>
@@ -781,24 +776,24 @@
                     <div class="w-14 h-14 rounded-full bg-red-50 border border-red-200 text-red-600 flex items-center justify-center mx-auto mb-3">
                         <span class="material-symbols-outlined text-[30px]">cancel</span>
                     </div>
-                    <h2 class="text-[20px] font-bold text-slate-900 mb-1">Chưa đạt điểm sàn</h2>
+                    <h2 class="text-[20px] font-bold text-slate-900 mb-1">Chưa đủ điểm đạt</h2>
                     <div class="text-red-700 font-semibold text-[15px] mb-5 tabular-nums"
-                         x-text="'Điểm bài thi ' + resultScore + '/30 (tối thiểu 20/30)'"></div>
+                         x-text="'Kết quả: ' + resultScore + '/30 câu đúng (cần từ 20 câu trở lên)'"></div>
 
                     <div x-show="resultSendingStatus === 'error'" x-cloak class="mb-4 p-3 rounded-xl bg-red-50 border border-red-200 text-[13px] font-medium text-red-700 flex items-center justify-center gap-2 flex-wrap">
-                        <span x-text="resultErrorMessage || 'Chưa lưu được kết quả.'"></span>
-                        <button @click="postQuizResult()" class="px-3 py-1 bg-red-600 text-white rounded-lg text-[13px] font-medium">Thử lưu lại</button>
+                        <span x-text="resultErrorMessage || 'Chưa lưu được kết quả do mạng yếu.'"></span>
+                        <button @click="postQuizResult()" class="px-3 py-1 bg-red-600 text-white rounded-lg text-[13px] font-medium">Thử lại</button>
                     </div>
 
                     <button @click="startTest()"
                             class="w-full h-11 rounded-xl bg-primary hover:bg-primary-hover text-white font-semibold text-[15px] transition-colors">
-                        Thi lại đề mới (30 câu)
+                        Làm lại bài kiểm tra (30 câu)
                     </button>
                 </div>
 
                 <!-- Wrong Questions Review (Only when score < 20) -->
                 <div x-show="!isCertified && resultWrongQuestions.length > 0" class="wrong-questions-section max-w-[660px] mx-auto space-y-4">
-                    <h3 class="text-[17px] font-semibold text-slate-900">Xem lại các câu trả lời chưa đúng</h3>
+                    <h3 class="text-[17px] font-semibold text-slate-900">Xem lại các câu chưa đúng</h3>
                     <template :key="w.question.id" x-for="w in resultWrongQuestions">
                         <div class="surface-card p-5 text-left">
                             <div class="text-[13px] font-medium text-slate-500 mb-1 tabular-nums" x-text="'Câu ' + (w.index + 1)"></div>
@@ -822,14 +817,14 @@
 
     <!-- Read-Only Roadmap Modal -->
     <div class="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-5"
-         role="dialog" aria-modal="true" aria-label="Lộ trình học tập"
+         role="dialog" aria-modal="true" aria-label="Danh sách bài học"
          x-cloak x-show="showRoadmap" @keydown.escape.window="showRoadmap = false">
         <div @click="showRoadmap = false" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm"></div>
         <div class="relative bg-white rounded-t-2xl sm:rounded-2xl max-w-md w-full max-h-[80vh] flex flex-col shadow-xl border border-slate-200 overflow-hidden">
             <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
                 <div>
-                    <h3 class="text-[17px] font-bold text-slate-900">Lộ trình học tập</h3>
-                    <p class="text-[13px] text-slate-500 tabular-nums" x-text="'Đã nắm ' + masteredCount + '/' + totalQuestionsCount + ' câu · Học lần lượt từng chặng'"></p>
+                    <h3 class="text-[17px] font-bold text-slate-900">Danh sách bài học</h3>
+                    <p class="text-[13px] text-slate-500 tabular-nums" x-text="'Đã xong ' + masteredCount + '/' + totalQuestionsCount + ' câu, học lần lượt từng phần'"></p>
                 </div>
                 <button @click="showRoadmap = false" aria-label="Đóng" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-600 flex items-center justify-center">
                     <span class="material-symbols-outlined text-[20px]">close</span>
@@ -848,7 +843,7 @@
                         <div class="flex-1 min-w-0">
                             <div class="text-[13px] font-semibold tabular-nums"
                                  :class="ch.status === 'done' ? 'text-emerald-800' : (ch.status === 'active' ? 'text-primary' : 'text-slate-600')"
-                                 x-text="'Chặng ' + ch.number + '/' + totalChunks"></div>
+                                 x-text="'Phần ' + ch.number + '/' + totalChunks"></div>
                             <div class="text-[14px] text-slate-700 leading-snug" x-text="ch.sectionName"></div>
                         </div>
                         <span class="text-[13px] font-semibold tabular-nums flex-shrink-0"
@@ -862,26 +857,26 @@
 
     <!-- Guide Modal -->
     <div class="fixed inset-0 z-[100] flex items-center justify-center p-5"
-         role="dialog" aria-modal="true" aria-label="Quy trình đào tạo"
+         role="dialog" aria-modal="true" aria-label="Cách học và nhận chứng nhận"
          x-cloak x-show="showGuide" @keydown.escape.window="showGuide = false">
         <div @click="showGuide = false" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm"></div>
         <div class="relative bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200">
             <h3 class="text-[19px] font-bold text-slate-900 mb-5 flex items-center gap-2">
                 <span class="material-symbols-outlined text-primary text-[22px]">auto_stories</span>
-                Quy trình đào tạo
+                Cách học và nhận chứng nhận
             </h3>
             <div class="space-y-4 text-[14px] leading-[1.5] text-slate-600">
                 <div class="flex gap-3">
                     <span class="w-6 h-6 rounded-full bg-orange-50 border border-orange-200 text-primary font-semibold flex items-center justify-center flex-shrink-0 text-[13px] tabular-nums">1</span>
-                    <p><strong class="text-slate-900 font-semibold">Vào bằng mã đối tác / SĐT:</strong> Hệ thống tự động lưu tiến độ để thoát ra vào lại vẫn học tiếp đúng chỗ.</p>
+                    <p><strong class="text-slate-900 font-semibold">Vào bằng mã đối tác hoặc số điện thoại:</strong> Bài học luôn được lưu tự động. Anh/Chị bận việc thoát ra, lúc nào rảnh vào lại vẫn học tiếp đúng chỗ cũ.</p>
                 </div>
                 <div class="flex gap-3">
                     <span class="w-6 h-6 rounded-full bg-orange-50 border border-orange-200 text-primary font-semibold flex items-center justify-center flex-shrink-0 text-[13px] tabular-nums">2</span>
-                    <p><strong class="text-slate-900 font-semibold">Ôn tập lần lượt:</strong> Hoàn thành toàn bộ <span class="tabular-nums" x-text="totalQuestionsCount"></span> câu theo từng chặng nhỏ. Câu sai sẽ quay lại cuối chặng.</p>
+                    <p><strong class="text-slate-900 font-semibold">Ôn tập từng phần ngắn:</strong> Ôn lần lượt <span class="tabular-nums" x-text="totalQuestionsCount"></span> câu chia thành các phần nhỏ. Câu chọn nhầm sẽ hỏi lại cuối phần để nhớ kỹ hơn.</p>
                 </div>
                 <div class="flex gap-3">
                     <span class="w-6 h-6 rounded-full bg-orange-50 border border-orange-200 text-primary font-semibold flex items-center justify-center flex-shrink-0 text-[13px] tabular-nums">3</span>
-                    <p><strong class="text-slate-900 font-semibold">Thi và nhận chứng nhận:</strong> Thi 30 câu trong 30 phút (đạt từ 20/30). Sửa đúng toàn bộ câu sai để mở khóa chứng nhận.</p>
+                    <p><strong class="text-slate-900 font-semibold">Làm bài và nhận chứng nhận:</strong> Làm bài 30 câu trong 30 phút (đạt từ 20 câu). Làm lại đúng hết câu sai là nhận ngay chứng nhận.</p>
                 </div>
             </div>
             <button @click="showGuide = false" class="w-full h-11 mt-6 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-semibold text-[15px] transition-colors">Đã hiểu</button>
@@ -890,25 +885,25 @@
 
     <!-- Confirm Submit Modal -->
     <div class="fixed inset-0 z-[100] flex items-center justify-center p-5"
-         role="dialog" aria-modal="true" aria-label="Xác nhận nộp bài"
+         role="dialog" aria-modal="true" aria-label="Nộp bài ngay chứ?"
          x-cloak x-show="showConfirmSubmit" @keydown.escape.window="showConfirmSubmit = false">
         <div @click="showConfirmSubmit = false" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm"></div>
         <div class="relative bg-white rounded-2xl max-w-[380px] w-full p-6 text-center shadow-xl border border-slate-200">
             <span class="material-symbols-outlined text-[36px] mb-2"
                   :class="unansweredTestIndices.length > 0 ? 'text-amber-500' : 'text-emerald-600'"
                   x-text="unansweredTestIndices.length > 0 ? 'report_problem' : 'task_alt'"></span>
-            <h3 class="text-[18px] font-bold text-slate-900 mb-1.5">Xác nhận nộp bài</h3>
+            <h3 class="text-[18px] font-bold text-slate-900 mb-1.5">Nộp bài ngay chứ?</h3>
             <p class="text-slate-600 text-[14px] leading-[1.5] mb-6"
-               x-text="unansweredTestIndices.length > 0 ? 'Bạn còn ' + unansweredTestIndices.length + ' câu chưa chọn đáp án. Các câu chưa chọn sẽ tính 0 điểm.' : 'Bạn đã làm đủ 30/30 câu. Nộp bài ngay?'"></p>
+               x-text="unansweredTestIndices.length > 0 ? 'Còn ' + unansweredTestIndices.length + ' câu Anh/Chị chưa chọn đáp án. Câu bỏ trống sẽ không có điểm.' : 'Anh/Chị đã chọn đủ 30/30 câu rồi. Nộp bài ngay nhé?'"></p>
             <div class="flex gap-3">
                 <button @click="showConfirmSubmit = false"
                         class="flex-1 h-11 rounded-xl text-[14px] transition-colors"
                         :class="unansweredTestIndices.length > 0 ? 'bg-slate-900 hover:bg-slate-800 text-white font-semibold' : 'bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium'"
-                        x-text="unansweredTestIndices.length > 0 ? 'Quay lại làm tiếp' : 'Quay lại'"></button>
+                        x-text="unansweredTestIndices.length > 0 ? 'Quay lại làm tiếp' : 'Xem lại'"></button>
                 <button @click="submitTest()"
                         class="flex-1 h-11 rounded-xl text-[14px] transition-colors"
                         :class="unansweredTestIndices.length > 0 ? 'border border-red-300 bg-white hover:bg-red-50 text-red-700 font-medium' : 'bg-primary hover:bg-primary-hover text-white font-semibold'"
-                        x-text="unansweredTestIndices.length > 0 ? 'Vẫn nộp bài' : 'Nộp bài'"></button>
+                        x-text="unansweredTestIndices.length > 0 ? 'Nộp luôn' : 'Nộp bài'"></button>
             </div>
         </div>
     </div>
@@ -944,8 +939,8 @@
         <div class="w-12 h-12 bg-red-50 border border-red-200 text-red-600 rounded-full flex items-center justify-center mb-4">
             <span class="material-symbols-outlined text-[26px]">error</span>
         </div>
-        <h3 class="text-[18px] font-bold text-slate-900 mb-2">Không thể tải nội dung đào tạo</h3>
-        <p id="error-details" class="text-slate-500 text-[14px] max-w-sm mb-6">Đã xảy ra sự cố khi khởi chạy. Vui lòng tải lại trang.</p>
+        <h3 class="text-[18px] font-bold text-slate-900 mb-2">Chưa mở được trang học</h3>
+        <p id="error-details" class="text-slate-500 text-[14px] max-w-sm mb-6">Mạng đang chập chờn nên trang chưa tải xong. Anh/Chị bấm Tải lại trang nhé.</p>
         <button onclick="window.location.reload(true)" class="h-10 px-6 rounded-xl bg-primary text-white font-semibold text-[15px]">
             Tải lại trang
         </button>
