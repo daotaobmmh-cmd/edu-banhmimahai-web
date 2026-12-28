@@ -1019,7 +1019,7 @@
     document.getElementById('select-modal-maps').setAttribute('href', getMapsUrl(f));
 
     // Keep exact official BHXH name inside the registration message for insurance filing accuracy
-    const msg = `Chào chị Quỳnh Trâm, em đăng ký đổi nơi khám Bảo hiểm y tế ban đầu Quý I/2027 sang: ${officialName(f)} (Mã bệnh viện: ${f.code}). Em cảm ơn chị ạ!`;
+    const msg = `Chào Đồng nghiệp Quỳnh Trâm, tôi đăng ký đổi nơi khám Bảo hiểm y tế ban đầu Quý I/2027 sang: ${officialName(f)} (Mã bệnh viện: ${f.code}). Cảm ơn Đồng nghiệp!`;
     document.getElementById('registration-message').value = msg;
 
     document.getElementById('select-modal').classList.add('is-open');
@@ -1031,7 +1031,7 @@
     if (!ta) return;
     const ok = await copyText(ta.value);
     if (ok) {
-      showToast('Đã copy tin nhắn gửi chị Quỳnh Trâm!');
+      showToast('Đã copy tin nhắn gửi Đồng nghiệp Quỳnh Trâm!');
       if (btn) {
         const old = btn.innerHTML;
         btn.innerHTML = '<span class="material-symbols-outlined text-[19px]">check</span><span>Đã copy tin nhắn!</span>';

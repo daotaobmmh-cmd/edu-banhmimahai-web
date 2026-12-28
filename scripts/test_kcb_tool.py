@@ -81,10 +81,31 @@ def main() -> None:
     app_js = APP_JS.read_text(encoding="utf-8")
     # Strip JS comments before checking visible strings
     app_noc = re.sub(r"/\*.*?\*/|//[^\n]*", "", app_js, flags=re.S)
-    forbidden_ui = ["API key", "server", "P./Xã", "BR-VT", "HCNS", "VP 3/2", "Mã BV:"]
+    forbidden_ui = [
+        "API key",
+        "server",
+        "P./Xã",
+        "BR-VT",
+        "HCNS",
+        "VP 3/2",
+        "Mã BV:",
+        "chị Quỳnh Trâm",
+        "chị <strong>Lê Hoàng Quỳnh Trâm",
+        "em đăng ký",
+        "Em cảm ơn chị",
+    ]
     for bad in forbidden_ui:
         assert_true(bad not in html, f"baohiem/index.html free of '{bad}'")
         assert_true(bad not in app_noc, f"baohiem/app.js free of '{bad}'")
+
+    assert_true(
+        "Chào Đồng nghiệp Quỳnh Trâm, tôi đăng ký" in app_noc,
+        "baohiem/app.js uses 'Tôi / Đồng nghiệp' registration greeting",
+    )
+    assert_true(
+        "Cảm ơn Đồng nghiệp!" in app_noc,
+        "baohiem/app.js uses 'Cảm ơn Đồng nghiệp!' closing",
+    )
 
     print("\n=== [3/5] Brand Token & Inline-Hex Check ===")
     inline_hex = re.findall(r'style="[^"]*#[0-9a-fA-F]{3,8}', html)
