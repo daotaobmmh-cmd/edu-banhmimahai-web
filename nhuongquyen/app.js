@@ -885,6 +885,7 @@ function app() {
 
         loadCurrentStudyQuestion() {
             this.clearStudyCooldown();
+            this.clearActiveFocus();
             this.studyAnsweredKey = null;
             this.studyLastAnswerCorrect = null;
             if (this.studyQueue.length === 0) {
@@ -967,6 +968,7 @@ function app() {
         },
 
         advanceToNextStudyChunk() {
+            this.clearActiveFocus();
             this.studyChunkComplete = false;
             this.initStudyQueueFromProgress();
             if (this.isStudyComplete) {
@@ -1170,11 +1172,13 @@ function app() {
         },
 
         prevTestQuestion() {
+            this.clearActiveFocus();
             this.testCurrentIndex = Math.max(0, this.testCurrentIndex - 1);
             this.scrollToTop();
         },
 
         nextTestQuestion() {
+            this.clearActiveFocus();
             if (this.testCurrentIndex < this.testQuestions.length - 1) {
                 this.testCurrentIndex++;
                 this.scrollToTop();
@@ -1185,6 +1189,7 @@ function app() {
 
         jumpToTestQuestion(index) {
             if (index >= 0 && index < this.testQuestions.length) {
+                this.clearActiveFocus();
                 this.testCurrentIndex = index;
                 this.showUnansweredJump = false;
                 this.scrollToTop();
@@ -1390,6 +1395,7 @@ function app() {
         // ===== Mandatory Remediation Loop (20..29/30 -> Fix 100% Wrong -> Certificate) =====
         loadCurrentRemediationQuestion() {
             this.clearRemediationCooldown();
+            this.clearActiveFocus();
             this.remediationAnsweredKey = null;
             this.remediationLastAnswerCorrect = null;
             this.remediationError = '';
@@ -1630,6 +1636,12 @@ function app() {
         },
 
         // ===== Utility / Media / Certificate =====
+        clearActiveFocus() {
+            if (typeof document !== 'undefined' && document.activeElement && document.activeElement.tagName === 'BUTTON' && typeof document.activeElement.blur === 'function') {
+                document.activeElement.blur();
+            }
+        },
+
         scrollToTop() {
             if (typeof this.$nextTick === 'function') {
                 this.$nextTick(() => {

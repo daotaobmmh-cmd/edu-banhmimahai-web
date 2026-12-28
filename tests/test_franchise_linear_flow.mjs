@@ -688,8 +688,19 @@ async function runTests() {
       assert.ok(!certVisibleHtml.includes('Mã đối tác'), 'Certificate MUST NOT display Mã đối tác');
       assert.ok(certVisibleHtml.includes('formattedCertificateCode'), 'Certificate must render formattedCertificateCode');
       assert.ok(certVisibleHtml.includes('#FCF9F2'), 'Certificate must use archival ivory #FCF9F2');
+      assert.ok(certVisibleHtml.includes('Bánh Mì Má Hải</strong>.'), 'Trailing period must sit outside orange bold');
+      assert.ok(certVisibleHtml.includes('margin-top: 28px;'), 'Heading divider must have 28px top margin');
+      assert.ok(certVisibleHtml.includes('margin: 26px auto 10px;'), 'Signature divider must have 26px auto 10px margin');
 
-      console.log('  [PASS] 9. v4.2 formattedCertificateCode, nextChunkLabel & certificate markup checks');
+      // clearActiveFocus() handles undefined activeElement and blurs BUTTON activeElement
+      instance.clearActiveFocus();
+      let blurred = false;
+      global.document.activeElement = { tagName: 'BUTTON', blur: () => { blurred = true; } };
+      instance.clearActiveFocus();
+      assert.equal(blurred, true, 'clearActiveFocus must blur active BUTTON');
+      delete global.document.activeElement;
+
+      console.log('  [PASS] 9. v4.2.2 formattedCertificateCode, nextChunkLabel, focus reset & certificate markup checks');
     } finally {
       ctx.restore();
     }

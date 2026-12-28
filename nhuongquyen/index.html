@@ -110,9 +110,9 @@
         });
     </script>
     <script src="/nhuongquyen/questions.js?v=20261221_fix_t2" onerror="handleScriptError('questions.js')"></script>
-    <script src="/nhuongquyen/app.js?v=20261228_v4_2_1" onerror="handleScriptError('app.js')"></script>
+    <script src="/nhuongquyen/app.js?v=20261228_v4_2_2" onerror="handleScriptError('app.js')"></script>
     <script defer src="/nhuongquyen/alpine.min.js" onerror="handleScriptError('alpine.min.js')"></script>
-    <link rel="stylesheet" href="/nhuongquyen/styles.css?v=20261228_v4_2_1" />
+    <link rel="stylesheet" href="/nhuongquyen/styles.css?v=20261228_v4_2_2" />
 </head>
 <body class="bg-background text-slate-900 antialiased overflow-x-hidden" x-data="app()">
     <div id="app-container" class="min-h-[100dvh] flex flex-col w-full">
@@ -699,7 +699,7 @@
 
                             <!-- Header Block -->
                             <div class="relative z-10 flex flex-col items-center">
-                                <img src="/nhuongquyen/logo.png?v=20260819_final" class="h-14 w-auto object-contain" alt="Logo Bánh Mì Má Hải" />
+                                <img src="/nhuongquyen/logo.png?v=20260819_final" class="h-14 w-auto object-contain" style="image-rendering: -webkit-optimize-contrast;" alt="Logo Bánh Mì Má Hải" />
                                 <p class="uppercase font-semibold mt-5"
                                    style="font-size: 13px; letter-spacing: 0.22em; color: #8A5A32; line-height: 1.4;">
                                     Tiêu chuẩn vận hành nhượng quyền
@@ -708,7 +708,7 @@
                                     style="font-size: 38px; line-height: 1.38; letter-spacing: 0.14em; color: #C95B0C;">
                                     CHỨNG NHẬN ĐÀO TẠO
                                 </h3>
-                                <div style="width: 64px; height: 2px; background-color: #DFC5A4; margin-top: 20px;"></div>
+                                <div style="width: 64px; height: 2px; background-color: #DFC5A4; margin-top: 28px;"></div>
                             </div>
 
                             <!-- Recipient & Citation Block -->
@@ -729,7 +729,7 @@
                                 <div style="width: 120px; height: 1px; background-color: #DFC5A4; margin: 22px auto;"></div>
                                 <p class="font-medium text-slate-700 mx-auto"
                                    style="font-size: 19px; line-height: 1.6; max-width: 780px; text-wrap: balance;">
-                                    Đã hoàn thành chương trình đào tạo và đạt tiêu chuẩn vận hành xe bánh mì chả cá thuộc hệ thống nhượng quyền thương hiệu&nbsp;<strong class="font-bold" style="color: #C95B0C; white-space: nowrap;">Bánh Mì Má Hải.</strong>
+                                    Đã hoàn thành chương trình đào tạo và đạt tiêu chuẩn vận hành xe bánh mì chả cá thuộc hệ thống nhượng quyền thương hiệu&nbsp;<strong class="font-bold" style="color: #C95B0C; white-space: nowrap;">Bánh Mì Má Hải</strong>.
                                 </p>
                             </div>
 
@@ -758,7 +758,7 @@
 
                                 <div class="text-center" style="width: 280px;">
                                     <div class="uppercase font-semibold" style="font-size: 11px; letter-spacing: 0.14em; color: #8A5A32; white-space: nowrap;">Đại diện đào tạo</div>
-                                    <div style="width: 192px; height: 1px; background-color: #DFC5A4; margin: 44px auto 10px;"></div>
+                                    <div style="width: 192px; height: 1px; background-color: #DFC5A4; margin: 26px auto 10px;"></div>
                                     <div class="font-semibold text-slate-800" style="font-size: 15px; white-space: nowrap;">Ban Đào Tạo &amp; Vận Hành</div>
                                     <div class="font-bold uppercase mt-0.5" style="font-size: 13px; letter-spacing: 0.16em; color: #C95B0C; white-space: nowrap;">Bánh Mì Má Hải</div>
                                 </div>
@@ -922,7 +922,7 @@
          @click="closeImageLightbox()"
          @keydown.escape.window="closeImageLightbox()">
         <div class="relative max-w-[92vw] max-h-[90vh] flex items-center justify-center" @click.stop>
-            <img :src="lightboxImage" alt="Phóng to hình minh họa" class="max-w-full max-h-[85vh] rounded-xl object-contain shadow-2xl border border-white/10" />
+            <img :src="lightboxImage" decoding="sync" alt="Phóng to hình minh họa" class="max-w-full max-h-[85vh] rounded-xl object-contain shadow-2xl border border-white/10" />
             <button @click="closeImageLightbox()"
                     class="absolute -top-11 right-0 flex items-center justify-center w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 text-white"
                     aria-label="Đóng">
