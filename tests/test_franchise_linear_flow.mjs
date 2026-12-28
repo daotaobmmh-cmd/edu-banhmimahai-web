@@ -635,6 +635,14 @@ async function runTests() {
         await new Promise((r) => setTimeout(r, 20));
         assert.equal(ctx2.instance.currentView, 'study', 'Reload with saved session must auto-resume straight to study');
         assert.equal(ctx2.instance.learnerName, 'Đối Tác Reload');
+        assert.ok(ctx2.instance.chunkWrongIds.includes(firstId), 'Reload must preserve chunkWrongIds across F5');
+        assert.equal(ctx2.instance.chunkFirstTryCorrectCount, 9, 'Đúng ngay lần đầu must remain 9/10 after F5');
+
+        // Advancing to Chunk 2 clears chunkWrongIds from Chunk 1
+        ctx2.instance.studyMasteredIds = questions.slice(0, 10).map((q) => q.id);
+        ctx2.instance.studyRetryQueue = [];
+        ctx2.instance.advanceToNextStudyChunk();
+        assert.deepEqual(ctx2.instance.chunkWrongIds, [], 'Chunk 2 must start with clean chunkWrongIds');
 
         ctx2.instance.switchAccount();
         assert.equal(ctx2.ls.getItem('nhuongquyen:v2:lastKey'), null, 'switchAccount must clear lastKey');
@@ -726,7 +734,13 @@ async function runTests() {
       assert.ok(!/<body[^>]*antialiased/.test(html), 'body must drop antialiased for crisp 1x Windows ClearType');
       assert.ok(!html.includes('tracking-[-0.02em]'), 'UI headings must drop negative tracking');
 
-      console.log('  [PASS] 9. v4.2.6 certificate markup, focus reset, preload, Lightbox, copy & typography checks');
+      // v4.2.9 live-clear @input + distinct roadmap titles
+      assert.ok(!instance.roadmapChunks[0].sectionName.endsWith('(phần tiếp theo)'), 'Chunk 1 roadmap title must NOT append (phần tiếp theo)');
+      assert.ok(instance.roadmapChunks[1].sectionName.endsWith('(phần tiếp theo)'), 'Chunk 2 roadmap title MUST append (phần tiếp theo)');
+      const clearInputMatches = html.match(/@input="gateError = ''"/g) || [];
+      assert.equal(clearInputMatches.length, 3, 'All 3 gate/profile inputs must clear gateError on @input');
+
+      console.log('  [PASS] 9. v4.2.9 certificate, preload, copy, typography, roadmap & @input checks');
     } finally {
       ctx.restore();
     }

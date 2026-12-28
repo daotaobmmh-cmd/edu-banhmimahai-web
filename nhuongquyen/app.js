@@ -421,6 +421,7 @@ function app() {
                 phase: this.phase,
                 studyMasteredIds: this.studyMasteredIds,
                 studyRetryQueue: this.studyRetryQueue,
+                chunkWrongIds: this.chunkWrongIds,
                 studyChunkIndex: this.studyChunkIndex,
                 activeExamState: this.buildActiveExamSnapshot(),
                 latestAttemptId: this.testAttemptId,
@@ -563,9 +564,12 @@ function app() {
                 let status = 'locked';
                 if (doneCount >= total) status = 'done';
                 else if (idx === this.studyChunkIndex || doneCount > 0) status = 'active';
+                const displayName = (idx > 0 && this.chunks[idx - 1].sectionName === ch.sectionName)
+                    ? `${ch.sectionName} (phần tiếp theo)`
+                    : ch.sectionName;
                 return {
                     number: idx + 1,
-                    sectionName: ch.sectionName,
+                    sectionName: displayName,
                     mastered: doneCount,
                     total,
                     status
@@ -690,6 +694,8 @@ function app() {
             const serverRetry = serverData ? uniqueIds(serverData.studyRetryQueue, validSet) : [];
             const masteredSet = new Set(this.studyMasteredIds);
             this.studyRetryQueue = uniqueIds([...serverRetry, ...localRetry], validSet).filter(id => !masteredSet.has(id));
+            const localChunkWrong = localData ? uniqueIds(localData.chunkWrongIds, validSet) : [];
+            this.chunkWrongIds = uniqueIds([...localChunkWrong, ...this.studyRetryQueue], validSet);
 
             // Certified state wins from either source
             const serverCertified = Boolean(serverData && (serverData.phase === 'certified' || serverData.certifiedAt));
@@ -863,8 +869,9 @@ function app() {
                 return;
             }
             this.studyChunkIndex = firstIncompleteIdx;
-            this.chunkWrongIds = [];
             const ch = this.chunks[firstIncompleteIdx];
+            const chIdSet = new Set(ch.questionIds);
+            this.chunkWrongIds = uniqueIds([...this.chunkWrongIds, ...this.studyRetryQueue], chIdSet);
             const remaining = ch.questionIds.filter(id => !mastered.has(id));
             // Push saved retry IDs (within this chunk) toward the back so learner sees fresh items first
             const retrySet = new Set(this.studyRetryQueue.filter(id => remaining.includes(id)));

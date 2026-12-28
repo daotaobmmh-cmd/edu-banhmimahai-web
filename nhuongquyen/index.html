@@ -110,9 +110,9 @@
         });
     </script>
     <script src="/nhuongquyen/questions.js?v=20261221_fix_t2" onerror="handleScriptError('questions.js')"></script>
-    <script src="/nhuongquyen/app.js?v=20261228_v4_2_8" onerror="handleScriptError('app.js')"></script>
+    <script src="/nhuongquyen/app.js?v=20261228_v4_2_9" onerror="handleScriptError('app.js')"></script>
     <script defer src="/nhuongquyen/alpine.min.js" onerror="handleScriptError('alpine.min.js')"></script>
-    <link rel="stylesheet" href="/nhuongquyen/styles.css?v=20261228_v4_2_8" />
+    <link rel="stylesheet" href="/nhuongquyen/styles.css?v=20261228_v4_2_9" />
 </head>
 <body class="bg-background text-slate-900 overflow-x-hidden" x-data="app()">
     <div id="app-container" class="min-h-[100dvh] flex flex-col w-full">
@@ -174,6 +174,7 @@
                         <input id="gate-code-input"
                                type="text"
                                x-model="gateCodeInput"
+                               @input="gateError = ''"
                                autocomplete="tel"
                                placeholder="Ví dụ: 0901234567 hoặc 260123"
                                class="w-full h-11 px-3.5 rounded-xl bg-white border border-slate-300 text-slate-900 font-normal text-[15px] tabular-nums placeholder:font-normal placeholder:text-slate-400 focus:border-primary focus:ring-2 focus:ring-primary/15 focus:outline-none transition-colors" />
@@ -207,6 +208,7 @@
                         <input id="profile-name-input"
                                type="text"
                                x-model="learnerName"
+                               @input="gateError = ''"
                                placeholder="Ghi đầy đủ họ tên để in lên chứng nhận"
                                class="w-full h-11 px-3.5 rounded-xl bg-white border border-slate-300 text-slate-900 font-normal text-[15px] placeholder:font-normal placeholder:text-slate-400 focus:border-primary focus:ring-2 focus:ring-primary/15 focus:outline-none transition-colors" />
                     </div>
@@ -218,6 +220,7 @@
                         <input id="profile-address-input"
                                type="text"
                                x-model="storeAddress"
+                               @input="gateError = ''"
                                placeholder="Ví dụ: Quận 12, TP. Hồ Chí Minh"
                                class="w-full h-11 px-3.5 rounded-xl bg-white border border-slate-300 text-slate-900 font-normal text-[15px] placeholder:font-normal placeholder:text-slate-400 focus:border-primary focus:ring-2 focus:ring-primary/15 focus:outline-none transition-colors" />
                     </div>
