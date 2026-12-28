@@ -714,10 +714,16 @@ async function runTests() {
       for (const banned of ['Tiến độ tự động lưu', 'điểm sàn', 'Không thể tải tệp', 'máy chủ', 'Tải chứng nhận (PNG)', 'Phím tắt:']) {
         assert.ok(!combinedUi.includes(banned), `Legacy technical wording must be removed: ${banned}`);
       }
-      assert.ok(html.includes('Bài học luôn được lưu sẵn'), 'Gate must use warm partner-friendly copy');
+      assert.ok(html.includes('Chào mừng Anh/Chị đồng hành cùng Bánh Mì Má Hải'), 'Gate must use warm welcome copy');
       assert.ok(html.includes('Lưu ảnh chứng nhận'), 'Download button must say Lưu ảnh chứng nhận');
 
-      console.log('  [PASS] 9. v4.2.5 certificate markup, focus reset, preload, Lightbox & partner copy checks');
+      // v4.2.6 unified Be Vietnam Pro typography hygiene
+      const stylesCss = fs.readFileSync(path.join(ROOT, 'nhuongquyen', 'styles.css'), 'utf8');
+      assert.ok(!stylesCss.includes("font-feature-settings: 'cv02'"), 'styles.css must drop Inter cv02..cv11 feature settings');
+      assert.ok(!/<body[^>]*antialiased/.test(html), 'body must drop antialiased for crisp 1x Windows ClearType');
+      assert.ok(!html.includes('tracking-[-0.02em]'), 'UI headings must drop negative tracking');
+
+      console.log('  [PASS] 9. v4.2.6 certificate markup, focus reset, preload, Lightbox, copy & typography checks');
     } finally {
       ctx.restore();
     }
