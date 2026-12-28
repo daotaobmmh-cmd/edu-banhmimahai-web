@@ -1,4 +1,4 @@
-/* Bánh Mì Má Hải Minimalist Linear Training UI Styles (v3) */
+/* Bánh Mì Má Hải Unified Be Vietnam Pro Design System (v4) */
 
 @media (min-width: 768px) {
     html {
@@ -7,8 +7,22 @@
     }
 }
 
+html, body, h1, h2, h3, h4, h5, h6, button, input, textarea, select {
+    font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
 html {
-    background-color: #FAF7F2;
+    background-color: #F8F7F4;
+}
+
+body {
+    background-color: #F8F7F4;
+    color: #0F172A;
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+}
+
+.tabular-nums {
+    font-variant-numeric: tabular-nums;
 }
 
 html::-webkit-scrollbar {
@@ -16,28 +30,16 @@ html::-webkit-scrollbar {
 }
 
 html::-webkit-scrollbar-track {
-    background: #FAF7F2;
+    background: #F8F7F4;
 }
 
 html::-webkit-scrollbar-thumb {
-    background: rgba(120, 113, 108, 0.24);
+    background: rgba(100, 116, 139, 0.25);
     border-radius: 999px;
 }
 
 html::-webkit-scrollbar-thumb:hover {
-    background: rgba(120, 113, 108, 0.4);
-}
-
-body {
-    font-family: 'Be Vietnam Pro', sans-serif;
-    background-color: #FAF7F2;
-    background-image: radial-gradient(circle at 18% 0%, rgba(232, 130, 30, 0.06), transparent 42%),
-                      radial-gradient(circle at 88% 12%, rgba(0, 173, 239, 0.05), transparent 36%);
-    background-attachment: fixed;
-}
-
-h1, h2, h3, h4, h5, h6, .font-quicksand {
-    font-family: 'Quicksand', sans-serif;
+    background: rgba(100, 116, 139, 0.42);
 }
 
 .material-symbols-outlined {
@@ -48,26 +50,26 @@ h1, h2, h3, h4, h5, h6, .font-quicksand {
     vertical-align: middle;
 }
 
-.bento-card {
+.surface-card {
     background: #FFFFFF;
-    border-radius: 22px;
-    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03), 0 12px 32px -12px rgba(15, 23, 42, 0.08);
-    border: 1px solid rgba(226, 232, 240, 0.85);
-}
-
-.progress-bar-fill {
-    transition: width 360ms cubic-bezier(0.22, 1, 0.36, 1), background-color 240ms ease;
-    border-radius: 0 999px 999px 0;
+    border-radius: 18px;
+    border: 1px solid #E2E8F0;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
 }
 
 .feedback-dock-enter {
-    animation: dockSlideUp 220ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
-    padding-bottom: max(1rem, env(safe-area-inset-bottom));
+    animation: dockSlideUp 190ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@media (max-width: 639px) {
+    .feedback-dock-inner {
+        padding-bottom: max(1rem, env(safe-area-inset-bottom));
+    }
 }
 
 @keyframes dockSlideUp {
     from {
-        transform: translateY(20px);
+        transform: translateY(14px);
         opacity: 0;
     }
     to {
@@ -77,12 +79,12 @@ h1, h2, h3, h4, h5, h6, .font-quicksand {
 }
 
 .milestone-pop {
-    animation: milestonePop 420ms cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    animation: milestonePop 340ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 @keyframes milestonePop {
     0% {
-        transform: scale(0.75);
+        transform: scale(0.86);
         opacity: 0;
     }
     100% {
@@ -92,7 +94,7 @@ h1, h2, h3, h4, h5, h6, .font-quicksand {
 }
 
 .timer-warning {
-    color: #EC1C24 !important;
+    color: #DC2626 !important;
     animation: pulse 1s infinite;
 }
 

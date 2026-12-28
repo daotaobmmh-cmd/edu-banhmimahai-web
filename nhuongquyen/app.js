@@ -565,8 +565,8 @@ function app() {
         },
         get syncStatusLabel() {
             if (this.syncStatus === 'synced') return 'Đã lưu';
-            if (this.syncStatus === 'syncing') return 'Đang lưu...';
-            if (this.syncStatus === 'offline') return 'Lưu trên máy';
+            if (this.syncStatus === 'syncing') return 'Lưu...';
+            if (this.syncStatus === 'offline') return 'Lưu tạm';
             return '';
         },
         get currentTestQuestion() {
@@ -1017,32 +1017,32 @@ function app() {
             }
         },
 
-        // Study Option Styling
+        // Study Option Styling (Unified emerald-600 / red-600 + WCAG AA unselected contrast)
         getStudyOptionClass(option, q, answeredKey) {
             if (!q) return '';
             if (answeredKey === null || answeredKey === undefined) {
-                return 'border-slate-200 bg-white hover:border-primary/50 hover:bg-primary/5';
+                return 'border-slate-200 bg-white text-slate-800 hover:border-primary/60 hover:bg-orange-50/40';
             }
             if (option.key === q.correctAnswer) {
-                return 'border-emerald-400 bg-emerald-50 text-emerald-950';
+                return 'border-emerald-600 bg-emerald-50/70 text-slate-900 font-medium';
             }
             if (option.key === answeredKey) {
-                return 'border-error/60 bg-red-50 text-error';
+                return 'border-red-600 bg-red-50/70 text-red-700 font-medium';
             }
-            return 'border-slate-100 bg-slate-50/70 text-slate-400';
+            return 'border-slate-200 bg-white text-slate-600 opacity-75';
         },
         getStudyLetterClass(option, q, answeredKey) {
             if (!q) return '';
             if (answeredKey === null || answeredKey === undefined) {
-                return 'bg-slate-100 text-slate-600 group-hover:bg-primary group-hover:text-white';
+                return 'bg-slate-100 text-slate-700 group-hover:bg-primary group-hover:text-white';
             }
             if (option.key === q.correctAnswer) {
                 return 'bg-emerald-600 text-white';
             }
             if (option.key === answeredKey) {
-                return 'bg-error text-white';
+                return 'bg-red-600 text-white';
             }
-            return 'bg-slate-200/70 text-slate-400';
+            return 'bg-slate-100 text-slate-600';
         },
 
         // ===== Official Exam Mode (Hard-Locked Until Study Complete) =====
