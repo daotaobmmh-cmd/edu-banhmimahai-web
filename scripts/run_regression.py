@@ -86,6 +86,28 @@ def run_regression_suite():
             overall_status = "failed"
         results.append(test4)
 
+    # Test 5: KCB Forensic Manifest & Parity Audit
+    kcb_audit_script = os.path.join(SCRIPTS_DIR, "audit_kcb_forensic.py")
+    if os.path.exists(kcb_audit_script):
+        proc = subprocess.run(
+            [sys.executable, kcb_audit_script, "--verify-manifest-only"],
+            cwd=BASE_DIR,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            check=False,
+        )
+        ok5 = proc.returncode == 0
+        test5 = {
+            "name": "KCB Forensic Manifest & Parity Audit",
+            "target": "scripts/audit_kcb_forensic.py",
+            "status": "passed" if ok5 else "failed",
+            "errors": [] if ok5 else [(proc.stderr or proc.stdout or f"exit {proc.returncode}").strip()],
+        }
+        if not ok5:
+            overall_status = "failed"
+        results.append(test5)
+
     # Build report output
     report = {
         "timestamp": datetime.datetime.now(datetime.timezone.utc).isoformat(),
