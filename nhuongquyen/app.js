@@ -484,6 +484,10 @@ function app() {
         get masteredCount() {
             return this.studyMasteredIds.length;
         },
+        get displayMasteredCount() {
+            const alreadyCountedCurrent = this.studyAnsweredKey !== null && this.studyLastAnswerCorrect === true ? 1 : 0;
+            return Math.max(0, this.studyMasteredIds.length - alreadyCountedCurrent);
+        },
         get isStudyComplete() {
             return this.allQuestions.length > 0 && this.studyMasteredIds.length >= this.allQuestions.length;
         },
@@ -523,6 +527,13 @@ function app() {
             if (!ch) return 0;
             const mastered = new Set(this.studyMasteredIds);
             return ch.questionIds.filter(id => mastered.has(id)).length;
+        },
+        get currentChunkDisplayNumber() {
+            const ch = this.currentChunk;
+            if (!ch) return 1;
+            const total = ch.questionIds.length;
+            const alreadyCountedCurrent = this.studyAnsweredKey !== null && this.studyLastAnswerCorrect === true ? 1 : 0;
+            return Math.min(total, Math.max(1, this.currentChunkMasteredCount + 1 - alreadyCountedCurrent));
         },
         get currentChunkSegments() {
             const ch = this.currentChunk;
@@ -565,7 +576,7 @@ function app() {
         },
         get syncStatusLabel() {
             if (this.syncStatus === 'synced') return 'Đã lưu';
-            if (this.syncStatus === 'syncing') return 'Lưu...';
+            if (this.syncStatus === 'syncing') return 'Đang lưu';
             if (this.syncStatus === 'offline') return 'Lưu tạm';
             return '';
         },

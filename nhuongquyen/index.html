@@ -112,9 +112,9 @@
         });
     </script>
     <script src="/nhuongquyen/questions.js?v=20261221_fix_t2" onerror="handleScriptError('questions.js')"></script>
-    <script src="/nhuongquyen/app.js?v=20261228_v4" onerror="handleScriptError('app.js')"></script>
+    <script src="/nhuongquyen/app.js?v=20261228_v4_1" onerror="handleScriptError('app.js')"></script>
     <script defer src="/nhuongquyen/alpine.min.js" onerror="handleScriptError('alpine.min.js')"></script>
-    <link rel="stylesheet" href="/nhuongquyen/styles.css?v=20261228_v4" />
+    <link rel="stylesheet" href="/nhuongquyen/styles.css?v=20261228_v4_1" />
 </head>
 <body class="bg-background text-slate-900 antialiased overflow-x-hidden" x-data="app()">
     <div id="app-container" class="min-h-[100dvh] flex flex-col w-full">
@@ -139,7 +139,7 @@
 
             <button @click="showGuide = true"
                     aria-label="Hướng dẫn"
-                    class="h-8 px-2.5 rounded-lg text-slate-600 hover:bg-slate-100 hover:text-slate-900 inline-flex items-center gap-1 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                    class="h-8 px-2.5 rounded-lg bg-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900 inline-flex items-center gap-1 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
                 <span class="material-symbols-outlined text-[18px]">help</span>
                 <span x-show="currentView === 'gate'">Hướng dẫn</span>
             </button>
@@ -263,7 +263,7 @@
                     </button>
 
                     <span class="text-[13px] font-semibold text-slate-600 tabular-nums flex-shrink-0"
-                          x-text="masteredCount + '/' + totalQuestionsCount + ' câu'"></span>
+                          x-text="displayMasteredCount + '/' + totalQuestionsCount + ' câu'"></span>
                 </div>
 
                 <!-- Chunk Complete Milestone Card -->
@@ -320,7 +320,7 @@
                         <!-- Single Calm Meta Line -->
                         <div class="flex items-center justify-between gap-2 mb-3">
                             <span class="text-[13px] font-medium text-slate-500 tabular-nums"
-                                  x-text="'Câu ' + Math.min(currentChunkMasteredCount + 1, currentChunk ? currentChunk.questionIds.length : 10) + '/' + (currentChunk ? currentChunk.questionIds.length : 10)"></span>
+                                  x-text="'Câu ' + currentChunkDisplayNumber + '/' + (currentChunk ? currentChunk.questionIds.length : 10)"></span>
                             <span x-show="isCurrentStudyRetry"
                                   class="px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[13px] font-medium inline-flex items-center gap-1">
                                 <span class="material-symbols-outlined text-[15px]">replay</span>
@@ -357,14 +357,14 @@
                                             :disabled="studyAnsweredKey !== null"
                                             :class="getStudyOptionClass(opt, currentStudyShuffled, studyAnsweredKey)"
                                             class="group w-full flex items-center justify-between gap-3 px-3.5 py-3 rounded-xl border text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
-                                        <div class="flex items-start gap-3 min-w-0 flex-1">
+                                        <div class="flex items-center gap-3 min-w-0 flex-1">
                                             <span :class="getStudyLetterClass(opt, currentStudyShuffled, studyAnsweredKey)"
-                                                  class="w-7 h-7 mt-0.5 rounded-lg flex items-center justify-center font-semibold text-[13px] uppercase flex-shrink-0 transition-colors"
+                                                  class="w-7 h-7 rounded-lg flex items-center justify-center font-semibold text-[13px] leading-none uppercase flex-shrink-0 transition-colors"
                                                   x-text="opt.displayKey || opt.key"></span>
                                             <span class="text-[15px] leading-[1.45] flex-1 min-w-0" x-text="opt.text"></span>
                                         </div>
                                         <template x-if="studyAnsweredKey !== null">
-                                            <div class="flex-shrink-0">
+                                            <div class="flex-shrink-0 flex items-center">
                                                 <span x-show="opt.key === currentStudyShuffled.correctAnswer" class="material-symbols-outlined text-emerald-600 text-[20px]">check_circle</span>
                                                 <span x-show="opt.key === studyAnsweredKey && opt.key !== currentStudyShuffled.correctAnswer" class="material-symbols-outlined text-red-600 text-[20px]">cancel</span>
                                             </div>
@@ -384,11 +384,13 @@
             <!-- Floating Card Feedback Dock (Desktop) / Non-Clipping Sheet (Mobile) -->
             <template x-if="!studyChunkComplete && currentStudyShuffled && studyAnsweredKey !== null">
                 <div class="fixed bottom-0 left-0 right-0 z-40 px-0 sm:px-6 sm:pb-5 pointer-events-none">
-                    <div class="feedback-dock-enter feedback-dock-inner pointer-events-auto mx-auto bg-white border-t-2 sm:border sm:border-l-4 sm:rounded-2xl shadow-[0_-8px_28px_rgba(15,23,42,0.12)] sm:shadow-[0_12px_36px_rgba(15,23,42,0.12)] px-4 sm:px-6 py-3.5 sm:py-4 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-5"
+                    <div class="feedback-dock-enter feedback-dock-inner relative overflow-hidden pointer-events-auto mx-auto bg-white border-t-2 sm:border sm:border-slate-200 sm:rounded-2xl shadow-[0_-8px_28px_rgba(15,23,42,0.12)] sm:shadow-[0_12px_36px_rgba(15,23,42,0.12)] px-4 sm:pl-7 sm:pr-6 py-3.5 sm:py-4 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-5"
                          :class="[
                              currentStudyShuffled.image ? 'max-w-[660px] md:max-w-[880px]' : 'max-w-[660px]',
-                             studyLastAnswerCorrect ? 'border-t-emerald-600 sm:border-slate-200 sm:border-l-emerald-600' : 'border-t-red-600 sm:border-slate-200 sm:border-l-red-600'
+                             studyLastAnswerCorrect ? 'border-t-emerald-600' : 'border-t-red-600'
                          ]">
+                        <div aria-hidden="true" class="hidden sm:block absolute left-0 top-0 bottom-0 w-1"
+                             :class="studyLastAnswerCorrect ? 'bg-emerald-600' : 'bg-red-600'"></div>
                         <div class="flex-1 min-w-0">
                             <div class="text-[15px] font-semibold flex items-center gap-1.5"
                                  :class="studyLastAnswerCorrect ? 'text-emerald-700' : 'text-red-700'">
@@ -401,8 +403,8 @@
 
                         <button @click="nextStudyQuestion()"
                                 :disabled="nextButtonCooldownActive"
-                                class="w-full sm:w-auto sm:min-w-[148px] h-11 px-6 rounded-xl text-white font-semibold text-[15px] shadow-sm transition-colors disabled:opacity-60 disabled:cursor-wait flex items-center justify-center gap-1.5 flex-shrink-0"
-                                :class="studyLastAnswerCorrect ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-primary hover:bg-primary-hover'">
+                                class="w-full sm:w-auto sm:min-w-[148px] h-11 px-6 rounded-xl font-semibold text-[15px] shadow-sm transition-colors flex items-center justify-center gap-1.5 flex-shrink-0"
+                                :class="nextButtonCooldownActive ? 'bg-slate-200 text-slate-700 border border-slate-300 cursor-wait' : (studyLastAnswerCorrect ? 'bg-emerald-600 hover:bg-emerald-700 text-white' : 'bg-primary hover:bg-primary-hover text-white')">
                             <span x-text="nextButtonCooldownActive ? 'Chờ ' + Math.ceil(studyNextCooldownMs / 1000) + 's...' : 'Tiếp tục'"></span>
                             <span x-show="!nextButtonCooldownActive" class="material-symbols-outlined text-[18px]">arrow_forward</span>
                         </button>
@@ -488,9 +490,9 @@
                                 <template :key="opt.key" x-for="opt in currentTestQuestion.options">
                                     <button @click="selectTestAnswer(opt.key)"
                                             :class="testAnswers[currentTestQuestion.id] === opt.key ? 'border-secondary bg-sky-50/70 text-slate-900 font-medium' : 'border-slate-200 bg-white hover:border-slate-300 text-slate-800'"
-                                            class="w-full flex items-start gap-3 px-3.5 py-3 rounded-xl border text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary">
+                                            class="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl border text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary">
                                         <span :class="testAnswers[currentTestQuestion.id] === opt.key ? 'bg-secondary text-white' : 'bg-slate-100 text-slate-700'"
-                                              class="w-7 h-7 mt-0.5 rounded-lg flex items-center justify-center font-semibold text-[13px] uppercase flex-shrink-0"
+                                              class="w-7 h-7 rounded-lg flex items-center justify-center font-semibold text-[13px] leading-none uppercase flex-shrink-0"
                                               x-text="opt.displayKey || opt.key"></span>
                                         <span class="text-[15px] leading-[1.45] flex-1 min-w-0" x-text="opt.text"></span>
                                     </button>
@@ -582,14 +584,14 @@
                                             :disabled="remediationAnsweredKey !== null"
                                             :class="getStudyOptionClass(opt, currentRemediationShuffled, remediationAnsweredKey)"
                                             class="group w-full flex items-center justify-between gap-3 px-3.5 py-3 rounded-xl border text-left transition-colors">
-                                        <div class="flex items-start gap-3 min-w-0 flex-1">
+                                        <div class="flex items-center gap-3 min-w-0 flex-1">
                                             <span :class="getStudyLetterClass(opt, currentRemediationShuffled, remediationAnsweredKey)"
-                                                  class="w-7 h-7 mt-0.5 rounded-lg flex items-center justify-center font-semibold text-[13px] uppercase flex-shrink-0"
+                                                  class="w-7 h-7 rounded-lg flex items-center justify-center font-semibold text-[13px] leading-none uppercase flex-shrink-0"
                                                   x-text="opt.displayKey || opt.key"></span>
                                             <span class="text-[15px] leading-[1.45] flex-1 min-w-0" x-text="opt.text"></span>
                                         </div>
                                         <template x-if="remediationAnsweredKey !== null">
-                                            <div class="flex-shrink-0">
+                                            <div class="flex-shrink-0 flex items-center">
                                                 <span x-show="opt.key === currentRemediationShuffled.correctAnswer" class="material-symbols-outlined text-emerald-600 text-[20px]">check_circle</span>
                                                 <span x-show="opt.key === remediationAnsweredKey && opt.key !== currentRemediationShuffled.correctAnswer" class="material-symbols-outlined text-red-600 text-[20px]">cancel</span>
                                             </div>
@@ -605,11 +607,13 @@
             <!-- Floating Card Remediation Dock -->
             <template x-if="currentRemediationShuffled && remediationAnsweredKey !== null">
                 <div class="fixed bottom-0 left-0 right-0 z-40 px-0 sm:px-6 sm:pb-5 pointer-events-none">
-                    <div class="feedback-dock-enter feedback-dock-inner pointer-events-auto mx-auto bg-white border-t-2 sm:border sm:border-l-4 sm:rounded-2xl shadow-[0_-8px_28px_rgba(15,23,42,0.12)] sm:shadow-[0_12px_36px_rgba(15,23,42,0.12)] px-4 sm:px-6 py-3.5 sm:py-4 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-5"
+                    <div class="feedback-dock-enter feedback-dock-inner relative overflow-hidden pointer-events-auto mx-auto bg-white border-t-2 sm:border sm:border-slate-200 sm:rounded-2xl shadow-[0_-8px_28px_rgba(15,23,42,0.12)] sm:shadow-[0_12px_36px_rgba(15,23,42,0.12)] px-4 sm:pl-7 sm:pr-6 py-3.5 sm:py-4 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-5"
                          :class="[
                              currentRemediationShuffled.image ? 'max-w-[660px] md:max-w-[880px]' : 'max-w-[660px]',
-                             remediationLastAnswerCorrect ? 'border-t-emerald-600 sm:border-slate-200 sm:border-l-emerald-600' : 'border-t-red-600 sm:border-slate-200 sm:border-l-red-600'
+                             remediationLastAnswerCorrect ? 'border-t-emerald-600' : 'border-t-red-600'
                          ]">
+                        <div aria-hidden="true" class="hidden sm:block absolute left-0 top-0 bottom-0 w-1"
+                             :class="remediationLastAnswerCorrect ? 'bg-emerald-600' : 'bg-red-600'"></div>
                         <div class="flex-1 min-w-0">
                             <div class="text-[15px] font-semibold flex items-center gap-1.5"
                                  :class="remediationLastAnswerCorrect ? 'text-emerald-700' : 'text-red-700'">
@@ -622,8 +626,8 @@
 
                         <button @click="nextRemediationQuestion()"
                                 :disabled="remediationCooldownActive || remediationSubmitting"
-                                class="w-full sm:w-auto sm:min-w-[168px] h-11 px-6 rounded-xl text-white font-semibold text-[15px] shadow-sm transition-colors disabled:opacity-60 flex items-center justify-center gap-1.5 flex-shrink-0"
-                                :class="remediationLastAnswerCorrect ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-primary hover:bg-primary-hover'">
+                                class="w-full sm:w-auto sm:min-w-[168px] h-11 px-6 rounded-xl font-semibold text-[15px] shadow-sm transition-colors flex items-center justify-center gap-1.5 flex-shrink-0"
+                                :class="remediationCooldownActive || remediationSubmitting ? 'bg-slate-200 text-slate-700 border border-slate-300 cursor-wait' : (remediationLastAnswerCorrect ? 'bg-emerald-600 hover:bg-emerald-700 text-white' : 'bg-primary hover:bg-primary-hover text-white')">
                             <span x-text="remediationSubmitting ? 'Đang mở khóa...' : (remediationCooldownActive ? 'Chờ ' + Math.ceil(remediationNextCooldownMs / 1000) + 's...' : (remediationQueueIds.length <= 1 && remediationLastAnswerCorrect ? 'Nhận chứng nhận' : 'Tiếp tục'))"></span>
                             <span x-show="!remediationCooldownActive && !remediationSubmitting" class="material-symbols-outlined text-[18px]">arrow_forward</span>
                         </button>
