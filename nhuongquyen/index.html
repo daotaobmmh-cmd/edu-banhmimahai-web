@@ -100,7 +100,7 @@
                 fallback.classList.remove('hidden');
                 fallback.style.display = 'flex';
                 const details = document.getElementById('error-details');
-                if (details) details.textContent = 'Chưa tải xong trang. Anh/Chị vui lòng bấm Tải lại trang nhé.';
+                if (details) details.textContent = 'Chưa tải xong trang. Anh chị vui lòng bấm Tải lại trang nhé.';
             }
         }
         document.addEventListener('alpine:init', function() {
@@ -110,9 +110,9 @@
         });
     </script>
     <script src="/nhuongquyen/questions.js?v=20261221_fix_t2" onerror="handleScriptError('questions.js')"></script>
-    <script src="/nhuongquyen/app.js?v=20261228_v4_2_7" onerror="handleScriptError('app.js')"></script>
+    <script src="/nhuongquyen/app.js?v=20261228_v4_2_8" onerror="handleScriptError('app.js')"></script>
     <script defer src="/nhuongquyen/alpine.min.js" onerror="handleScriptError('alpine.min.js')"></script>
-    <link rel="stylesheet" href="/nhuongquyen/styles.css?v=20261228_v4_2_7" />
+    <link rel="stylesheet" href="/nhuongquyen/styles.css?v=20261228_v4_2_8" />
 </head>
 <body class="bg-background text-slate-900 overflow-x-hidden" x-data="app()">
     <div id="app-container" class="min-h-[100dvh] flex flex-col w-full">
@@ -162,7 +162,7 @@
                     Đào tạo đối tác nhượng quyền
                 </h1>
                 <p class="text-[15px] leading-[1.55] text-slate-600 mt-2 mb-6" style="text-wrap: pretty;">
-                    Cảm ơn Anh/Chị đã đồng hành cùng Bánh Mì Má Hải. Chúc Anh/Chị khai trương hồng phát, buôn may bán đắt và vững bước thành công!
+                    Cảm ơn anh chị đã đồng hành cùng Bánh Mì Má Hải. Chúc anh chị khai trương hồng phát, buôn may bán đắt và vững bước thành công!
                 </p>
 
                 <!-- Step A: Partner Code or Phone -->
@@ -273,7 +273,7 @@
                         <h1 class="text-[20px] sm:text-[22px] font-semibold text-slate-900 mb-1.5"
                             x-text="'Xong phần ' + currentChunkNumber + '/' + totalChunks"></h1>
                         <p class="text-[15px] text-slate-500 mb-6 leading-[1.5]">
-                            Tuyệt vời! Bài học đã được lưu sẵn, Anh/Chị cứ nghỉ ngơi hoặc học tiếp khi sẵn sàng nhé.
+                            Tuyệt vời! Bài học đã được lưu sẵn, anh chị cứ nghỉ ngơi hoặc học tiếp khi sẵn sàng nhé.
                         </p>
 
                         <div class="max-w-[380px] mx-auto space-y-3 mb-6">
@@ -418,7 +418,7 @@
                 </div>
                 <h1 class="text-[20px] sm:text-[22px] font-semibold text-slate-900 mb-2">Sẵn sàng làm bài kiểm tra</h1>
                 <p class="text-[15px] text-slate-500 mb-6 leading-[1.5]"
-                   x-text="'Anh/Chị đã ôn xong cả ' + totalQuestionsCount + ' câu. Bài kiểm tra gồm 30 câu trong 30 phút, đúng từ 20 câu trở lên và làm lại hết câu sai là nhận ngay chứng nhận.'"></p>
+                   x-text="'Anh chị đã ôn xong cả ' + totalQuestionsCount + ' câu. Bài kiểm tra gồm 30 câu trong 30 phút, đúng từ 20 câu trở lên và làm lại hết câu sai là nhận ngay chứng nhận.'"></p>
                 <button @click="startTest()"
                         class="w-full h-11 rounded-xl bg-primary hover:bg-primary-hover text-white font-semibold text-[15px] shadow-sm transition-colors flex items-center justify-center gap-2">
                     <span>Bắt đầu làm bài (30 câu)</span>
@@ -538,7 +538,7 @@
             <div class="mx-auto transition-[max-width] duration-200"
                  :class="currentRemediationShuffled && currentRemediationShuffled.image ? 'max-w-[660px] md:max-w-[880px]' : 'max-w-[660px]'">
                 <div class="mb-3 px-4 py-2.5 rounded-xl bg-amber-50/80 border border-amber-200/90 text-slate-800 text-[13px] font-medium flex items-center justify-between gap-3">
-                    <span x-text="'Anh/Chị đạt ' + resultScore + '/30 câu. Làm lại đúng các câu sai để nhận chứng nhận.'"></span>
+                    <span x-text="'Anh chị đạt ' + resultScore + '/30 câu. Làm lại đúng các câu sai để nhận chứng nhận.'"></span>
                     <span class="font-semibold text-amber-800 tabular-nums flex-shrink-0"
                           x-text="remediationMasteredIds.length + '/' + remediationWrongIds.length"></span>
                 </div>
@@ -868,7 +868,7 @@
             <div class="space-y-4 text-[14px] leading-[1.5] text-slate-600">
                 <div class="flex gap-3">
                     <span class="w-6 h-6 rounded-full bg-orange-50 border border-orange-200 text-primary font-semibold flex items-center justify-center flex-shrink-0 text-[13px] tabular-nums">1</span>
-                    <p><strong class="text-slate-900 font-semibold">Vào bằng mã đối tác hoặc số điện thoại:</strong> Bài học luôn được lưu tự động. Anh/Chị bận việc thoát ra, lúc nào rảnh vào lại vẫn học tiếp đúng chỗ cũ.</p>
+                    <p><strong class="text-slate-900 font-semibold">Vào bằng mã đối tác hoặc số điện thoại:</strong> Bài học luôn được lưu tự động. Anh chị bận việc thoát ra, lúc nào rảnh vào lại vẫn học tiếp đúng chỗ cũ.</p>
                 </div>
                 <div class="flex gap-3">
                     <span class="w-6 h-6 rounded-full bg-orange-50 border border-orange-200 text-primary font-semibold flex items-center justify-center flex-shrink-0 text-[13px] tabular-nums">2</span>
@@ -894,7 +894,7 @@
                   x-text="unansweredTestIndices.length > 0 ? 'report_problem' : 'task_alt'"></span>
             <h3 class="text-[18px] font-semibold text-slate-900 mb-1.5">Nộp bài ngay chứ?</h3>
             <p class="text-slate-600 text-[14px] leading-[1.5] mb-6"
-               x-text="unansweredTestIndices.length > 0 ? 'Còn ' + unansweredTestIndices.length + ' câu Anh/Chị chưa chọn đáp án. Câu bỏ trống sẽ không có điểm.' : 'Anh/Chị đã chọn đủ 30/30 câu rồi. Nộp bài ngay nhé?'"></p>
+               x-text="unansweredTestIndices.length > 0 ? 'Còn ' + unansweredTestIndices.length + ' câu anh chị chưa chọn đáp án. Câu bỏ trống sẽ không có điểm.' : 'Anh chị đã chọn đủ 30/30 câu rồi. Nộp bài ngay nhé?'"></p>
             <div class="flex gap-3">
                 <button @click="showConfirmSubmit = false"
                         class="flex-1 h-11 rounded-xl text-[14px] transition-colors"
@@ -940,7 +940,7 @@
             <span class="material-symbols-outlined text-[26px]">error</span>
         </div>
         <h3 class="text-[18px] font-semibold text-slate-900 mb-2">Chưa mở được trang học</h3>
-        <p id="error-details" class="text-slate-500 text-[14px] max-w-sm mb-6">Mạng đang chập chờn nên trang chưa tải xong. Anh/Chị bấm Tải lại trang nhé.</p>
+        <p id="error-details" class="text-slate-500 text-[14px] max-w-sm mb-6">Mạng đang chập chờn nên trang chưa tải xong. Anh chị bấm Tải lại trang nhé.</p>
         <button onclick="window.location.reload(true)" class="h-10 px-6 rounded-xl bg-primary text-white font-semibold text-[15px]">
             Tải lại trang
         </button>

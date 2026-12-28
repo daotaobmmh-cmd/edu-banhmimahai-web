@@ -714,7 +714,10 @@ async function runTests() {
       for (const banned of ['Tiến độ tự động lưu', 'điểm sàn', 'Không thể tải tệp', 'máy chủ', 'Tải chứng nhận (PNG)', 'Phím tắt:']) {
         assert.ok(!combinedUi.includes(banned), `Legacy technical wording must be removed: ${banned}`);
       }
-      assert.ok(html.includes('Cảm ơn Anh/Chị đã đồng hành cùng Bánh Mì Má Hải'), 'Gate must use warm welcome blessing copy');
+      assert.ok(html.includes('Cảm ơn anh chị đã đồng hành cùng Bánh Mì Má Hải'), 'Gate must use warm welcome blessing copy with anh chị');
+      const htmlOutsideCert = html.replace(/id="certificate-print-area"[\s\S]*?<!-- Fail Summary Card/, '');
+      assert.ok(!htmlOutsideCert.includes('Anh/Chị'), 'UI outside certificate must use natural anh chị phrasing');
+      assert.ok(!appJsSrc.includes('Anh/Chị'), 'app.js messages must use natural anh chị phrasing');
       assert.ok(html.includes('Lưu ảnh chứng nhận'), 'Download button must say Lưu ảnh chứng nhận');
 
       // v4.2.6 unified Be Vietnam Pro typography hygiene
