@@ -751,6 +751,19 @@ async function runTests() {
       instance.launchConfetti('celebrate');
       instance.stopConfetti();
       assert.ok(appJsSrc.includes('z-index:5;'), 'Confetti canvas must stay behind main cards at z-index:5');
+      assert.equal(typeof instance.updateCertScale, 'function', 'updateCertScale must live on app()');
+      assert.ok(appJsSrc.includes('ResizeObserver') && html.includes('overflow-x-clip px-2 py-2') && html.includes("transform: scale(' + certScale"), 'Certificate scale wrapper must use app()-level ResizeObserver and breathing padding to prevent border clipping');
+      const prevGetById = global.document.getElementById;
+      try {
+        global.document.getElementById = (id) => id === 'certificate-scale-wrapper' ? { parentElement: { clientWidth: 1000 } } : null;
+        instance.updateCertScale();
+        assert.ok(Math.abs(instance.certScale - (984 / 1131)) < 0.0001, `Expected desktop certScale ~0.870, got ${instance.certScale}`);
+        global.document.getElementById = (id) => id === 'certificate-scale-wrapper' ? { parentElement: { clientWidth: 358 } } : null;
+        instance.updateCertScale();
+        assert.ok(Math.abs(instance.certScale - (342 / 1131)) < 0.0001, `Expected mobile certScale ~0.302, got ${instance.certScale}`);
+      } finally {
+        global.document.getElementById = prevGetById;
+      }
       assert.ok(html.includes('Chứng nhận đang khóa'), 'Locked Certificate Bridge must render');
       assert.ok(html.includes('Đáp án đúng'), 'Fail review must label Đáp án đúng');
       assert.ok(html.includes('Anh chị đã chọn'), 'Fail review must label Anh chị đã chọn');

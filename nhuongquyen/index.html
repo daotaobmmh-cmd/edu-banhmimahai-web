@@ -110,9 +110,9 @@
         });
     </script>
     <script src="/nhuongquyen/questions.js?v=20261221_fix_t2" onerror="handleScriptError('questions.js')"></script>
-    <script src="/nhuongquyen/app.js?v=20261228_v4_3_2" onerror="handleScriptError('app.js')"></script>
+    <script src="/nhuongquyen/app.js?v=20261228_v4_3_3" onerror="handleScriptError('app.js')"></script>
     <script defer src="/nhuongquyen/alpine.min.js" onerror="handleScriptError('alpine.min.js')"></script>
-    <link rel="stylesheet" href="/nhuongquyen/styles.css?v=20261228_v4_3_2" />
+    <link rel="stylesheet" href="/nhuongquyen/styles.css?v=20261228_v4_3_3" />
 </head>
 <body class="bg-background text-slate-900 overflow-x-hidden" x-data="app()">
     <div id="app-container" class="min-h-[100dvh] flex flex-col w-full">
@@ -750,17 +750,10 @@
                 </div>
 
                 <!-- Archival Ivory Certificate (1131×800, double border + L-corners + SVG seal, NO Mã đối tác) -->
-                <div x-show="isCertified" class="certificate-container w-full overflow-hidden flex flex-col items-center">
+                <div x-show="isCertified" class="certificate-container w-full overflow-x-clip px-2 py-2 flex flex-col items-center">
                     <div id="certificate-scale-wrapper"
-                         x-data="{
-                             scale: 1,
-                             updateScale() {
-                                 const parentWidth = this.$el.parentElement ? this.$el.parentElement.clientWidth : 1131;
-                                 this.scale = Math.min(parentWidth / 1131, 1);
-                             }
-                         }"
-                         x-init="updateScale(); window.addEventListener('resize', () => updateScale()); $watch('currentView', () => setTimeout(() => { updateScale(); applyCertFontFitNow(); }, 80)); $watch('isCertified', () => setTimeout(() => { updateScale(); applyCertFontFitNow(); }, 80))"
-                         :style="'width: 1131px; height: 800px; transform: scale(' + scale + '); transform-origin: top center; margin-bottom: ' + ((scale - 1) * 800) + 'px;'"
+                         x-init="scheduleCertLayout()"
+                         :style="'width: 1131px; height: 800px; transform: scale(' + certScale + '); transform-origin: top center; margin-bottom: ' + ((certScale - 1) * 800) + 'px;'"
                          class="relative flex-shrink-0 overflow-visible">
 
                         <div id="certificate-print-area"

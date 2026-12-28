@@ -286,6 +286,8 @@ function app() {
         resultSaved: false,
         certificateDownloadFailed: false,
         confettiRafId: null,
+        certScale: 0.85,
+        certResizeObserver: null,
         studySyncTimeout: null,
 
         init() {
@@ -355,6 +357,7 @@ function app() {
 
             if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
                 window.addEventListener('keydown', (e) => this.handleKeydown(e));
+                window.addEventListener('resize', () => this.updateCertScale());
             }
 
             // Auto-retry pending quiz result if any
@@ -1609,6 +1612,10 @@ function app() {
                 this.examSyncTimeout = null;
             }
             this.stopConfetti();
+            if (this.certResizeObserver) {
+                this.certResizeObserver.disconnect();
+                this.certResizeObserver = null;
+            }
         },
 
         handleKeydown(e) {
@@ -1879,18 +1886,56 @@ function app() {
             return true;
         },
 
+        updateCertScale() {
+            if (typeof document === 'undefined') return;
+            const wrapper = document.getElementById('certificate-scale-wrapper');
+            const parent = wrapper && wrapper.parentElement ? wrapper.parentElement : null;
+            const fallbackWidth = Math.min(((typeof window !== 'undefined' && window.innerWidth) || 1000) - 32, 1000);
+            const rawWidth = (parent && parent.clientWidth > 0) ? parent.clientWidth : fallbackWidth;
+            const availableWidth = Math.max(240, rawWidth - 16);
+            this.certScale = Math.min(availableWidth / 1131, 1);
+        },
+
+        attachCertResizeObserver() {
+            if (typeof document === 'undefined' || typeof ResizeObserver === 'undefined') return;
+            const wrapper = document.getElementById('certificate-scale-wrapper');
+            const parent = wrapper && wrapper.parentElement ? wrapper.parentElement : null;
+            if (!parent) return;
+            if (this.certResizeObserver) {
+                this.certResizeObserver.disconnect();
+                this.certResizeObserver = null;
+            }
+            this.certResizeObserver = new ResizeObserver(() => this.updateCertScale());
+            this.certResizeObserver.observe(parent);
+        },
+
         scheduleCertLayout() {
+            this.updateCertScale();
+            this.attachCertResizeObserver();
             if (typeof requestAnimationFrame === 'function') {
-                requestAnimationFrame(() => this.applyCertFontFitNow());
+                requestAnimationFrame(() => {
+                    this.updateCertScale();
+                    this.applyCertFontFitNow();
+                });
             }
             if (typeof this.$nextTick === 'function') {
-                this.$nextTick(() => this.applyCertFontFitNow());
+                this.$nextTick(() => {
+                    this.updateCertScale();
+                    this.applyCertFontFitNow();
+                });
             }
             [0, 80, 220, 600].forEach(delay => {
-                setTimeout(() => this.applyCertFontFitNow(), delay);
+                setTimeout(() => {
+                    this.updateCertScale();
+                    this.applyCertFontFitNow();
+                    this.attachCertResizeObserver();
+                }, delay);
             });
             if (typeof document !== 'undefined' && document.fonts && document.fonts.ready) {
-                document.fonts.ready.then(() => this.applyCertFontFitNow());
+                document.fonts.ready.then(() => {
+                    this.updateCertScale();
+                    this.applyCertFontFitNow();
+                });
             }
         },
 
