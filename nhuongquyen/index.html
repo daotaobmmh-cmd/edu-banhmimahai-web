@@ -110,9 +110,9 @@
         });
     </script>
     <script src="/nhuongquyen/questions.js?v=20261221_fix_t2" onerror="handleScriptError('questions.js')"></script>
-    <script src="/nhuongquyen/app.js?v=20261228_v4_3" onerror="handleScriptError('app.js')"></script>
+    <script src="/nhuongquyen/app.js?v=20261228_v4_3_1" onerror="handleScriptError('app.js')"></script>
     <script defer src="/nhuongquyen/alpine.min.js" onerror="handleScriptError('alpine.min.js')"></script>
-    <link rel="stylesheet" href="/nhuongquyen/styles.css?v=20261228_v4_3" />
+    <link rel="stylesheet" href="/nhuongquyen/styles.css?v=20261228_v4_3_1" />
 </head>
 <body class="bg-background text-slate-900 overflow-x-hidden" x-data="app()">
     <div id="app-container" class="min-h-[100dvh] flex flex-col w-full">
@@ -561,22 +561,22 @@
                             <div class="pointer-events-none" style="position: absolute; bottom: 4px; left: 4px; width: 12px; height: 12px; border-bottom: 2px solid #C95B0C; border-left: 2px solid #C95B0C;"></div>
                             <div class="pointer-events-none" style="position: absolute; bottom: 4px; right: 4px; width: 12px; height: 12px; border-bottom: 2px solid #C95B0C; border-right: 2px solid #C95B0C;"></div>
 
-                            <div class="blur-[2.2px] opacity-85 pointer-events-none flex flex-col justify-between h-full px-6 py-5 text-center">
+                            <div class="blur-[1.2px] opacity-90 pointer-events-none flex flex-col justify-between h-full px-6 pt-4 pb-14 text-center">
                                 <div class="flex flex-col items-center">
-                                    <img src="/nhuongquyen/logo.png?v=20260819_final" class="h-7 w-auto object-contain" alt="Logo Bánh Mì Má Hải" />
-                                    <div class="uppercase font-semibold mt-2" style="font-size: 7px; letter-spacing: 0.2em; color: #8A5A32;">Tiêu chuẩn vận hành nhượng quyền</div>
+                                    <img src="/nhuongquyen/logo.png?v=20260819_final" class="h-8 w-auto object-contain" alt="Logo Bánh Mì Má Hải" />
+                                    <div class="uppercase font-semibold mt-1.5" style="font-size: 7px; letter-spacing: 0.2em; color: #8A5A32;">Tiêu chuẩn vận hành nhượng quyền</div>
                                     <div class="uppercase font-bold mt-1 leading-tight" style="font-size: 16px; letter-spacing: 0.14em; color: #C95B0C;">CHỨNG NHẬN ĐÀO TẠO</div>
                                 </div>
 
                                 <div class="flex flex-col items-center justify-center flex-1 py-2">
                                     <div class="uppercase font-semibold" style="font-size: 7px; letter-spacing: 0.14em; color: #64748B;">Bánh Mì Má Hải trân trọng chứng nhận</div>
-                                    <div class="font-bold text-slate-900 uppercase truncate max-w-full px-2 mt-1.5" style="font-size: 18px; letter-spacing: 0.03em;" x-text="learnerName"></div>
-                                    <div style="width: 48px; height: 1px; background-color: #DFC5A4; margin: 8px auto;"></div>
+                                    <div class="font-bold text-slate-900 uppercase truncate max-w-full px-2 mt-1.5" style="font-size: 20px; letter-spacing: 0.03em;" x-text="learnerName"></div>
+                                    <div style="width: 48px; height: 1px; background-color: #DFC5A4; margin: 10px auto;"></div>
                                     <div class="w-3/4 h-1.5 rounded-full bg-slate-300/60 mx-auto"></div>
                                     <div class="w-1/2 h-1.5 rounded-full bg-slate-300/50 mx-auto mt-1.5"></div>
                                 </div>
 
-                                <div class="flex items-end justify-between w-full px-2">
+                                <div class="flex items-end justify-between w-full px-2 opacity-60">
                                     <div class="text-left" style="font-size: 7px; color: #8A5A32;">
                                         <div class="font-semibold uppercase tracking-wider">Mã chứng nhận</div>
                                         <div class="font-bold text-slate-800 mt-0.5 tabular-nums">MH-2026-••••••••</div>
@@ -589,22 +589,25 @@
                                 </div>
                             </div>
 
-                            <!-- Crisp Centered Frosted Lock Overlay -->
-                            <div class="absolute inset-0 flex items-center justify-center p-4" style="background-color: rgba(252, 249, 242, 0.28);">
-                                <div class="bg-white/95 backdrop-blur-sm border border-orange-200/90 shadow-lg rounded-2xl px-5 py-3.5 max-w-[260px] text-center">
-                                    <div class="w-10 h-10 rounded-full bg-orange-50 border border-orange-200 text-primary flex items-center justify-center mx-auto mb-2">
-                                        <span class="material-symbols-outlined text-[22px]">lock</span>
+                            <!-- Sleek Lower-Band Frosted Lock Card (keeps recipient name peeking clearly above) -->
+                            <div class="absolute inset-0 flex items-end justify-center pb-4 sm:pb-5 px-3"
+                                 style="background: linear-gradient(to top, rgba(252,249,242,0.88) 0%, rgba(252,249,242,0.28) 52%, rgba(252,249,242,0) 100%);">
+                                <div class="bg-white/95 backdrop-blur-sm border border-orange-200/90 shadow-md rounded-xl px-4 py-2.5 inline-flex items-center gap-3 text-left">
+                                    <div class="w-9 h-9 rounded-full bg-orange-50 border border-orange-200 text-primary flex items-center justify-center flex-shrink-0">
+                                        <span class="material-symbols-outlined text-[19px]">lock</span>
                                     </div>
-                                    <div class="text-[14px] font-semibold text-slate-900">Chứng nhận đang khóa</div>
-                                    <div class="text-[13px] font-medium text-primary mt-0.5 tabular-nums"
-                                         x-text="'Còn ' + remediationWrongIds.length + ' câu sai để mở khóa'"></div>
+                                    <div class="min-w-0">
+                                        <div class="text-[13.5px] font-semibold text-slate-900 leading-tight whitespace-nowrap">Chứng nhận đang khóa</div>
+                                        <div class="text-[12.5px] font-medium text-primary mt-0.5 tabular-nums whitespace-nowrap"
+                                             x-text="'Còn ' + remediationWrongIds.length + ' câu sai để mở khóa'"></div>
+                                    </div>
                                 </div>
                             </div>
                         </div>
 
                         <button @click="startRemediationQuestions()"
-                                class="w-full sm:w-auto h-11 px-7 rounded-xl bg-primary hover:bg-primary-hover text-white font-semibold text-[15px] shadow-sm transition-colors inline-flex items-center justify-center gap-2">
-                            <span x-text="'Làm lại ' + remediationWrongIds.length + ' câu sai để mở chứng nhận'"></span>
+                                class="w-full sm:w-auto min-h-[44px] py-2.5 px-7 rounded-xl bg-primary hover:bg-primary-hover text-white font-semibold text-[15px] shadow-sm transition-colors inline-flex items-center justify-center gap-2">
+                            <span x-text="'Làm lại ' + remediationWrongIds.length + ' câu sai ngay'"></span>
                             <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
                         </button>
                     </div>

@@ -1713,11 +1713,14 @@ function app() {
                 for (let i = 0; i < count; i++) {
                     const angle = baseAngle + (Math.random() - 0.5) * spread;
                     const speed = minSpeed + Math.random() * (maxSpeed - minSpeed);
+                    const vx = Math.cos(angle) * speed;
+                    const vy = Math.sin(angle) * speed;
+                    const pre = Math.random() * 4.5;
                     particles.push({
-                        x: originX,
-                        y: originY,
-                        vx: Math.cos(angle) * speed,
-                        vy: Math.sin(angle) * speed,
+                        x: originX + vx * pre,
+                        y: originY + vy * pre,
+                        vx,
+                        vy,
                         w: 6 + Math.random() * 5,
                         h: 3.5 + Math.random() * 4,
                         color: colors[Math.floor(Math.random() * colors.length)],
@@ -1735,11 +1738,14 @@ function app() {
             const fadeMs = isCelebrate ? 700 : 600;
 
             if (isCelebrate) {
-                addBurst(w * 0.12, h * 0.78, 36, -Math.PI * 0.34, 0.85, 11, 20);
-                addBurst(w * 0.88, h * 0.78, 36, -Math.PI * 0.66, 0.85, 11, 20);
-                addBurst(w * 0.5, h * 0.18, 24, Math.PI * 0.5, Math.PI * 1.15, 3.5, 10);
+                addBurst(w * 0.08, h * 0.72, 38, -Math.PI * 0.32, 0.9, 11, 20);
+                addBurst(w * 0.92, h * 0.72, 38, -Math.PI * 0.68, 0.9, 11, 20);
+                for (let i = 0; i < 24; i++) {
+                    addBurst(w * (0.12 + Math.random() * 0.76), h * 0.06, 1, Math.PI * 0.5, 0.8, 3, 8);
+                }
             } else {
-                addBurst(w * 0.5, h * 0.28, 44, -Math.PI * 0.5, Math.PI * 1.15, 5.5, 13.5);
+                addBurst(w * 0.14, h * 0.38, 24, -Math.PI * 0.25, 0.9, 6, 13);
+                addBurst(w * 0.86, h * 0.38, 24, -Math.PI * 0.75, 0.9, 6, 13);
             }
 
             const start = Date.now();

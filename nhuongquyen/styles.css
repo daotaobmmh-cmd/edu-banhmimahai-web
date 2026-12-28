@@ -83,8 +83,8 @@ html::-webkit-scrollbar-thumb:hover {
 
 @keyframes milestonePop {
     0% {
-        transform: scale(0.86);
-        opacity: 0;
+        transform: scale(0.88);
+        opacity: 1;
     }
     100% {
         transform: scale(1);
