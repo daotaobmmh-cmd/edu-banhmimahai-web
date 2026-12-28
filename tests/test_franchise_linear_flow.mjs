@@ -690,7 +690,10 @@ async function runTests() {
       assert.ok(certVisibleHtml.includes('#FCF9F2'), 'Certificate must use archival ivory #FCF9F2');
       assert.ok(certVisibleHtml.includes('Bánh Mì Má Hải</strong>.'), 'Trailing period must sit outside orange bold');
       assert.ok(certVisibleHtml.includes('margin-top: 28px;'), 'Heading divider must have 28px top margin');
-      assert.ok(certVisibleHtml.includes('margin: 26px auto 10px;'), 'Signature divider must have 26px auto 10px margin');
+      assert.ok(certVisibleHtml.includes('margin: 40px auto 12px;'), 'Signature divider must have 40px auto 12px margin');
+      assert.ok(!certVisibleHtml.includes('Ban Đào Tạo'), 'Certificate MUST NOT display Ban Đào Tạo');
+      assert.ok(!certVisibleHtml.includes('Vận Hành'), 'Certificate MUST NOT display Vận Hành');
+      assert.ok(certVisibleHtml.includes('Đơn vị cấp chứng nhận'), 'Certificate must label Đơn vị cấp chứng nhận');
 
       // clearActiveFocus() handles undefined activeElement and blurs BUTTON activeElement
       instance.clearActiveFocus();
