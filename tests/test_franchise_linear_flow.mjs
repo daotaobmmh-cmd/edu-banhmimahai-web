@@ -651,7 +651,51 @@ async function runTests() {
     }
   }
 
-  console.log('\nALL 8 FRANCHISE LINEAR FLOW & API TEST SUITES PASSED.');
+  // ===== 9. v4.2 formattedCertificateCode, nextChunkLabel & no Mã đối tác on certificate =====
+  {
+    const ctx = createAppInstance(questions);
+    try {
+      const { instance } = ctx;
+      // formattedCertificateCode formats UUID deterministically
+      instance.certifiedAt = '2026-12-28T02:00:00.000Z';
+      instance.certificateCode = '590d5360-7f12-4a9b-8cde-1234567890ab';
+      assert.equal(instance.formattedCertificateCode, 'MH-2026-590D5360');
+
+      // Already-formatted code stays idempotent
+      instance.certificateCode = 'MH-2026-ABCDEF12';
+      assert.equal(instance.formattedCertificateCode, 'MH-2026-ABCDEF12');
+
+      // Empty code falls back cleanly
+      instance.certificateCode = '';
+      instance.testAttemptId = '';
+      assert.equal(instance.formattedCertificateCode, 'MH-2026-00000000');
+
+      // nextChunkLabel appends "(phần tiếp theo)" when same sectionName
+      instance.studyChunkIndex = 0; // Section 1 (10 Qs)
+      assert.equal(instance.nextChunkPreview.sectionName, instance.currentChunk.sectionName);
+      assert.ok(instance.nextChunkLabel.endsWith('(phần tiếp theo)'), `Expected "(phần tiếp theo)" in "${instance.nextChunkLabel}"`);
+
+      // nextChunkLabel does NOT append when section changes
+      instance.studyChunkIndex = 1; // Section 1 second half -> next is Section 2
+      assert.notEqual(instance.nextChunkPreview.sectionName, instance.currentChunk.sectionName);
+      assert.equal(instance.nextChunkLabel, instance.nextChunkPreview.sectionName);
+
+      // Verify certificate HTML omits "Mã đối tác" and uses formattedCertificateCode
+      const html = fs.readFileSync(path.join(ROOT, 'nhuongquyen', 'index.html'), 'utf8');
+      const certBlockMatch = html.match(/id="certificate-print-area"[\s\S]*?<!-- Fail Summary Card/);
+      assert.ok(certBlockMatch, 'Could not locate certificate HTML block');
+      const certVisibleHtml = certBlockMatch[0].replace(/<!--[\s\S]*?-->/g, '');
+      assert.ok(!certVisibleHtml.includes('Mã đối tác'), 'Certificate MUST NOT display Mã đối tác');
+      assert.ok(certVisibleHtml.includes('formattedCertificateCode'), 'Certificate must render formattedCertificateCode');
+      assert.ok(certVisibleHtml.includes('#FCF9F2'), 'Certificate must use archival ivory #FCF9F2');
+
+      console.log('  [PASS] 9. v4.2 formattedCertificateCode, nextChunkLabel & certificate markup checks');
+    } finally {
+      ctx.restore();
+    }
+  }
+
+  console.log('\nALL 9 FRANCHISE LINEAR FLOW & API TEST SUITES PASSED.');
 }
 
 runTests().catch((err) => {

@@ -314,16 +314,14 @@ function app() {
 
             // Watch certificate layout
             if (typeof this.$watch === 'function') {
-                this.$watch('learnerName', () => this.adjustCertLayout());
-                this.$watch('storeAddress', () => this.adjustCertLayout());
+                this.$watch('learnerName', () => this.scheduleCertLayout());
+                this.$watch('storeAddress', () => this.scheduleCertLayout());
+                this.$watch('isCertified', (val) => {
+                    if (val) this.scheduleCertLayout();
+                });
                 this.$watch('currentView', (view) => {
                     if (view === 'result' && this.isCertified) {
-                        [50, 150, 300, 600, 1000].forEach(delay => {
-                            setTimeout(() => this.adjustCertLayout(), delay);
-                        });
-                        if (typeof document !== 'undefined' && document.fonts) {
-                            document.fonts.ready.then(() => this.adjustCertLayout());
-                        }
+                        this.scheduleCertLayout();
                     }
                 });
             }
@@ -551,6 +549,14 @@ function app() {
         get nextChunkPreview() {
             return this.chunks[this.studyChunkIndex + 1] || null;
         },
+        get nextChunkLabel() {
+            const next = this.nextChunkPreview;
+            if (!next) return '';
+            if (this.currentChunk && next.sectionName === this.currentChunk.sectionName) {
+                return `${next.sectionName} (phần tiếp theo)`;
+            }
+            return next.sectionName;
+        },
         get chunkFirstTryCorrectCount() {
             const ch = this.currentChunk;
             if (!ch) return 0;
@@ -589,6 +595,14 @@ function app() {
                 if (!this.testAnswers[q.id]) list.push(idx);
             });
             return list;
+        },
+        get formattedCertificateCode() {
+            const raw = String(this.certificateCode || this.testAttemptId || '').trim();
+            if (/^MH-\d{4}-[A-Z0-9]{8}$/.test(raw)) return raw;
+            const d = this.certifiedAt ? new Date(this.certifiedAt) : new Date();
+            const year = isNaN(d.getTime()) ? new Date().getFullYear() : d.getFullYear();
+            const cleaned = raw.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 8) || '00000000';
+            return `MH-${year}-${cleaned}`;
         },
         get formattedCertifiedDate() {
             const d = this.certifiedAt ? new Date(this.certifiedAt) : new Date();
@@ -806,6 +820,7 @@ function app() {
             if (this.isCertified || this.phase === 'certified') {
                 this.phase = 'certified';
                 this.currentView = 'result';
+                this.scheduleCertLayout();
                 this.scrollToTop();
                 return;
             }
@@ -1295,6 +1310,7 @@ function app() {
                 this.phase = 'certified';
                 this.currentView = 'result';
                 this.saveLocalLearner();
+                this.scheduleCertLayout();
                 this.scrollToTop();
                 return;
             }
@@ -1464,6 +1480,7 @@ function app() {
                             this.currentView = 'result';
                             this.saveLocalLearner();
                             this.remediationSubmitting = false;
+                            this.scheduleCertLayout();
                             this.scrollToTop();
                             return;
                         }
@@ -1516,6 +1533,7 @@ function app() {
             this.currentView = 'result';
             this.saveLocalLearner();
             this.remediationSubmitting = false;
+            this.scheduleCertLayout();
             this.scrollToTop();
         },
 
@@ -1639,33 +1657,72 @@ function app() {
             }
         },
 
+        applyCertFontFitNow() {
+            if (typeof document === 'undefined') return false;
+            const nameEl = document.getElementById('certificate-name');
+            const addrEl = document.getElementById('certificate-address');
+            if (!nameEl) return false;
+            if (nameEl.scrollWidth === 0) return false;
+
+            const MAX_WIDTH = 900;
+            const nameSizes = [54, 48, 44, 40, 36];
+            nameEl.style.whiteSpace = 'nowrap';
+            nameEl.style.lineHeight = '1.2';
+            let fitted = false;
+            for (const size of nameSizes) {
+                nameEl.style.fontSize = `${size}px`;
+                if (nameEl.scrollWidth <= MAX_WIDTH) {
+                    fitted = true;
+                    break;
+                }
+            }
+            if (!fitted) {
+                nameEl.style.fontSize = '38px';
+                nameEl.style.whiteSpace = 'normal';
+                nameEl.style.lineHeight = '1.22';
+            }
+
+            if (addrEl && addrEl.scrollWidth > 0) {
+                const addrSizes = [19, 17, 15];
+                addrEl.style.whiteSpace = 'nowrap';
+                addrEl.style.lineHeight = '1.35';
+                let addrFitted = false;
+                for (const size of addrSizes) {
+                    addrEl.style.fontSize = `${size}px`;
+                    if (addrEl.scrollWidth <= MAX_WIDTH) {
+                        addrFitted = true;
+                        break;
+                    }
+                }
+                if (!addrFitted) {
+                    addrEl.style.fontSize = '15px';
+                    addrEl.style.whiteSpace = 'normal';
+                    addrEl.style.lineHeight = '1.35';
+                }
+            }
+            return true;
+        },
+
+        scheduleCertLayout() {
+            if (typeof requestAnimationFrame === 'function') {
+                requestAnimationFrame(() => this.applyCertFontFitNow());
+            }
+            if (typeof this.$nextTick === 'function') {
+                this.$nextTick(() => this.applyCertFontFitNow());
+            }
+            [0, 80, 220, 600].forEach(delay => {
+                setTimeout(() => this.applyCertFontFitNow(), delay);
+            });
+            if (typeof document !== 'undefined' && document.fonts && document.fonts.ready) {
+                document.fonts.ready.then(() => this.applyCertFontFitNow());
+            }
+        },
+
         adjustCertLayout(retryCount = 0) {
             if (typeof this.$nextTick !== 'function') return;
             this.$nextTick(() => {
-                const nameEl = typeof document !== 'undefined' && document.getElementById('certificate-name');
-                const addrEl = typeof document !== 'undefined' && document.getElementById('certificate-address');
-                if (nameEl) {
-                    if (nameEl.scrollWidth === 0 && retryCount < 10) {
-                        setTimeout(() => this.adjustCertLayout(retryCount + 1), 50);
-                        return;
-                    }
-                    nameEl.style.whiteSpace = 'nowrap';
-                    nameEl.style.fontSize = '64px';
-                    if (nameEl.scrollWidth > 955) nameEl.style.fontSize = '52px';
-                    if (nameEl.scrollWidth > 955) nameEl.style.fontSize = '40px';
-                    if (nameEl.scrollWidth > 955) {
-                        nameEl.style.fontSize = '32px';
-                        nameEl.style.whiteSpace = 'normal';
-                    }
-                }
-                if (addrEl) {
-                    addrEl.style.whiteSpace = 'nowrap';
-                    addrEl.style.fontSize = '22px';
-                    if (addrEl.scrollWidth > 955) addrEl.style.fontSize = '20px';
-                    if (addrEl.scrollWidth > 955) {
-                        addrEl.style.fontSize = '18px';
-                        addrEl.style.whiteSpace = 'normal';
-                    }
+                if (!this.applyCertFontFitNow() && retryCount < 10) {
+                    setTimeout(() => this.adjustCertLayout(retryCount + 1), 50);
                 }
             });
         },
@@ -1689,11 +1746,13 @@ function app() {
                 scaleWrapper.style.transform = 'none';
                 scaleWrapper.style.marginBottom = '0px';
                 void scaleWrapper.offsetHeight;
+                this.applyCertFontFitNow();
+                void element.offsetHeight;
 
                 const canvas = await html2canvas(element, {
                     scale: 2,
                     useCORS: true,
-                    backgroundColor: '#ffffff',
+                    backgroundColor: '#FCF9F2',
                     logging: false
                 });
 
@@ -1701,7 +1760,7 @@ function app() {
                 scaleWrapper.style.marginBottom = originalMarginBottom;
 
                 const link = document.createElement('a');
-                link.download = `chung-nhan-${this.certificateCode || this.testAttemptId}.png`;
+                link.download = `chung-nhan-${this.formattedCertificateCode}.png`;
                 link.href = canvas.toDataURL('image/png');
                 link.click();
             } catch (err) {
