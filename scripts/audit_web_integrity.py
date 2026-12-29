@@ -108,7 +108,8 @@ def run_web_integrity_audit(repo_dir=None, verbose=True):
     secret_patterns = [
         (r"\bvercel_[a-zA-Z0-9]{20,}\b", "Vercel Deployment Token"),
         (r"\bsk-[a-zA-Z0-9]{25,}\b", "OpenAI API Key"),
-        (r"\bntn_[a-zA-Z0-9]{25,}\b", "Notion Token")
+        (r"\bntn_[a-zA-Z0-9]{25,}\b", "Notion Token"),
+        (r"\bsb_secret_[a-zA-Z0-9_-]{20,}\b", "Supabase Secret Key"),
     ]
     code_dirs = ["scripts", "src", "api"]
     leak_found = False

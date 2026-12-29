@@ -1,4 +1,3 @@
-const NOTION_VERSION = '2022-06-28';
 const {
   MIN_CANONICAL_QUESTIONS,
   DATASET_VERSION,
@@ -11,6 +10,7 @@ const {
   upsertLearnerProgress,
   upsertExamAttempt,
 } = require('./_supabase-franchise');
+const { upsertEduQuizAttempt } = require('./_supabase-edu');
 
 module.exports = async function handler(req, res) {
   const host = (req.headers['x-forwarded-host'] || req.headers.host || '').toLowerCase().split(':')[0];
@@ -254,66 +254,43 @@ module.exports = async function handler(req, res) {
     }
   }
 
-  // Robust Notion Sync with Timeout Fallback
-  const NOTION_TOKEN = process.env.NOTION_TOKEN;
-  const NOTION_QUIZ_RESULT_DATA_SOURCE_ID = process.env.NOTION_QUIZ_RESULT_DATA_SOURCE_ID;
-
-  if (NOTION_TOKEN && NOTION_QUIZ_RESULT_DATA_SOURCE_ID) {
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 6000);
+  // Unified edu_quiz_attempts mirror (covers both identified and anonymous submissions)
+  if (isSupabaseConfigured()) {
     try {
       const displayName = storeAddress
         ? `${learnerName} (${storeAddress})`
         : learnerKey
           ? `${learnerName} (${learnerKey})`
           : learnerName;
-      const originBase = (originUrl && originUrl.origin) ? originUrl.origin : (host ? `https://${host}` : 'https://daotao.banhmimahai.vn');
+      const originBase = originUrl && originUrl.origin ? originUrl.origin : host ? `https://${host}` : 'https://daotao.banhmimahai.vn';
       const derivedPageUrl = `${originBase}/nhuongquyen/`;
 
-      const notionPayload = {
-        parent: { database_id: NOTION_QUIZ_RESULT_DATA_SOURCE_ID },
-        properties: {
-          'Result ID': { title: [{ type: 'text', text: { content: attemptId } }] },
-          'Họ tên': { rich_text: [{ type: 'text', text: { content: displayName } }] },
-          'Đơn vị': { select: { name: 'Bộ phận Phát triển nhượng quyền' } },
-          'Điểm': { number: score },
-          'Tổng số câu': { number: 30 },
-          'Ngưỡng đạt': { number: threshold },
-          'Kết quả': { status: { name: passedFloor ? 'Đạt' : 'Chưa đạt' } },
-          'Thời gian bắt đầu': { date: { start: startedAt } },
-          'Thời gian nộp': { date: { start: submittedAt } },
-          'Thời lượng (giây)': { number: durationSeconds },
-          'Thời lượng (phút)': { number: durationMinutes },
-          'URL': { url: derivedPageUrl },
-          'Chế độ': { select: { name: 'Thi chính thức' } },
-          'Dataset version': { rich_text: [{ type: 'text', text: { content: DATASET_VERSION } }] },
-          'Số câu sai': { number: wrong },
-          'Số câu chưa trả lời': { number: unanswered },
-        },
-      };
-
-      const fetchFn = global.customFetch || fetch;
-      const notionRes = await fetchFn('https://api.notion.com/v1/pages', {
-        method: 'POST',
-        headers: {
-          authorization: `Bearer ${NOTION_TOKEN}`,
-          'content-type': 'application/json',
-          'notion-version': NOTION_VERSION,
-        },
-        body: JSON.stringify(notionPayload),
-        signal: controller.signal,
+      const eduRes = await upsertEduQuizAttempt({
+        attempt_id: attemptId,
+        portal: 'nhuongquyen',
+        learner_name: displayName,
+        unit: 'Bộ phận Phát triển nhượng quyền',
+        contact_identifier: learnerKey || '',
+        store_address: storeAddress,
+        score,
+        total: 30,
+        threshold,
+        passed: passedFloor,
+        wrong,
+        unanswered,
+        mode: 'Thi chính thức',
+        dataset_version: DATASET_VERSION,
+        page_url: derivedPageUrl,
+        question_ids: questionIdList,
+        answers: sanitizedAnswers,
+        started_at: startedAt,
+        submitted_at: submittedAt,
+        duration_seconds: durationSeconds,
+        duration_minutes: durationMinutes,
       });
-      clearTimeout(timeoutId);
-
-      if (!notionRes.ok) {
-        const errorText = await notionRes.text().catch(() => '');
-        console.error(`Notion sync failed with HTTP ${notionRes.status}:`, errorText);
-      } else {
-        console.log(`Notion sync succeeded for attemptId ${attemptId}`);
-      }
+      dbSynced = dbSynced || eduRes.ok;
     } catch (err) {
-      clearTimeout(timeoutId);
-      console.error('Notion sync notice:', err.message);
+      console.error('Supabase edu summary sync notice:', err.message);
     }
   }
 

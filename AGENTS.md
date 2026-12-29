@@ -71,10 +71,11 @@ Khi giải quyết xong một vấn đề thuộc 2 nhóm trên, Agent hãy:
 - **Cấp Thẩm Quyền**: `TIER 1 - ARCHITECTURAL STANDARD`.
 - **Mã định danh**: `RULE-EDU-DATA-001`.
 - **Nguyên tắc cốt lõi**:
-  1. **Tách biệt Database & Quy tắc theo Chương trình Đào tạo**: Mỗi luồng đào tạo bắt buộc tách biệt Notion Database, schema học viên, ngưỡng đạt chuẩn và bộ quy tắc biên soạn câu hỏi riêng, tuyệt đối không áp nhầm rule giữa 3 cổng:
+  1. **Tách biệt Dữ liệu & Quy tắc theo Chương trình Đào tạo**: Toàn bộ kết quả thi và góp ý câu hỏi/prompt được lưu tập trung 100% trên **Supabase** (`edu-banhmimahai`: `edu_quiz_attempts`, `edu_question_feedbacks`, `edu_prompt_feedbacks`, `franchise_learner_progress`, `franchise_exam_attempts`) và sao lưu cục bộ về PC (`D:\TRILONG-backup\edu-banhmimahai-web\` qua `npm run backup:supabase`). Không sử dụng Notion API trong runtime web. Mỗi luồng đào tạo bắt buộc tách biệt `portal`, schema học viên, ngưỡng đạt chuẩn và bộ quy tắc biên soạn câu hỏi riêng:
      - `/hoinhap/` (Hội nhập nhân viên nội bộ — 25/30, `rules/quiz-content-rules.md`)
      - `/kynangsale/` (Kỹ năng sale nhượng quyền — 48/60)
      - `/nhuongquyen/` (Đào tạo Khách hàng nhượng quyền trước khai trương — chuẩn `Sổ tay thực thi AI v2.1` ưu tiên đảm bảo nhớ nguyên tắc, 20/30, kiểm định bằng `scripts/lint_nhuongquyen_questions.py`)
-  2. **Cơ chế Đồng bộ Serverless Bất biến (Resilient Serverless Sync Pattern)**: Trên môi trường Serverless (Vercel / Node Function), tuyệt đối KHÔNG kích hoạt background promise ngầm không await (`(async () => {})()`) vì container sẽ bị đóng băng/hủy ngay khi trả HTTP response. Bắt buộc phải `await` kết nối ghi Notion, kèm `AbortController` (timeout tối đa 6 giây) và khối `try/catch` bọc ngoài để đảm bảo tính sẵn sàng (high availability), không làm nghẽn trải nghiệm người dùng ngay cả khi Notion API bị trễ hoặc ngắt kết nối.
+     - `/prompt/` (Thư viện Prompt Sales AI — bảng `edu_prompt_feedbacks`)
+  2. **Cơ chế Đồng bộ Serverless Bất biến (Resilient Serverless Sync Pattern)**: Trên môi trường Serverless (Vercel / Node Function), tuyệt đối KHÔNG kích hoạt background promise ngầm không await (`(async () => {})()`) vì container sẽ bị đóng băng/hủy ngay khi trả HTTP response. Bắt buộc phải `await` kết nối ghi Supabase (qua `api/_supabase-edu.js` / `api/_supabase-franchise.js`), kèm `AbortController` (timeout tối đa 8 giây), retry ngắn có backoff cho `429`/`5xx`, RLS cưỡng chế `service_role`-only, và khối `try/catch` bọc ngoài để đảm bảo tính sẵn sàng cao.
 
 

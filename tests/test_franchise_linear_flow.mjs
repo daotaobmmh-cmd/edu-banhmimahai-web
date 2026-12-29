@@ -351,6 +351,7 @@ async function runTests() {
 
     const dbProgress = new Map();
     const dbAttempts = new Map();
+    const dbEduAttempts = new Map();
 
     global.customSupabaseFetch = async (url, opts = {}) => {
       const method = (opts.method || 'GET').toUpperCase();
@@ -395,6 +396,18 @@ async function runTests() {
           const merged = { ...prev, ...body };
           dbAttempts.set(id, merged);
           return { ok: true, status: 200, text: async () => JSON.stringify([merged]) };
+        }
+      }
+
+      if (table === 'edu_quiz_attempts') {
+        if (method === 'GET') {
+          const id = (parsed.searchParams.get('attempt_id') || '').replace(/^eq\./, '');
+          const row = dbEduAttempts.get(id);
+          return { ok: true, status: 200, text: async () => JSON.stringify(row ? [row] : []) };
+        }
+        if (method === 'POST') {
+          dbEduAttempts.set(body.attempt_id, { ...body });
+          return { ok: true, status: 201, text: async () => JSON.stringify([body]) };
         }
       }
 
@@ -486,6 +499,8 @@ async function runTests() {
       assert.equal(rExam.body.wrongIds.length, 3);
       assert.equal(rExam.body.dbSynced, true);
       assert.equal(dbProgress.get(learnerKey).phase, 'remediation');
+      assert.equal(dbEduAttempts.get(attemptId).portal, 'nhuongquyen');
+      assert.equal(dbEduAttempts.get(attemptId).score, 27);
 
       // 6d. Forge wrong answer in complete_remediation -> rejected
       const rForge = createMockRes();

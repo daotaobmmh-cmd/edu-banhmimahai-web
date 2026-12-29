@@ -1,18 +1,23 @@
-const NOTION_VERSION = '2022-06-28';
 const fs = require('fs');
 const path = require('path');
+const {
+  isApprovedEduDomain,
+  isSupabaseConfigured,
+  getEduQuizAttempt,
+  insertEduQuizAttemptIfAbsent,
+} = require('./_supabase-edu');
 
 const APPROVED_UNITS = [
-  "Bộ phận Phát triển Khách hàng hiện hữu",
-  "Phòng Marketing",
-  "Bộ phận Phát triển nhượng quyền",
-  "Phòng Kinh doanh",
-  "Nhà máy MHF",
-  "Phòng Kho vận",
-  "Phòng Hành chính - Nhân sự",
-  "Phòng Tài chính - Kế toán",
-  "Ban Quản lý Quy trình",
-  "University"
+  'Bộ phận Phát triển Khách hàng hiện hữu',
+  'Phòng Marketing',
+  'Bộ phận Phát triển nhượng quyền',
+  'Phòng Kinh doanh',
+  'Nhà máy MHF',
+  'Phòng Kho vận',
+  'Phòng Hành chính - Nhân sự',
+  'Phòng Tài chính - Kế toán',
+  'Ban Quản lý Quy trình',
+  'University',
 ];
 
 let canonicalAnswerKey = null;
@@ -64,31 +69,41 @@ function getThresholdForUnit(unit) {
   return 25;
 }
 
+function formatStoredResult(row, unitFallback) {
+  const score = typeof row.score === 'number' ? row.score : 0;
+  const threshold = typeof row.threshold === 'number' ? row.threshold : getThresholdForUnit(unitFallback);
+  const passed = typeof row.passed === 'boolean' ? row.passed : score >= threshold;
+  return {
+    attemptId: row.attempt_id,
+    duplicate: true,
+    score,
+    total: typeof row.total === 'number' ? row.total : 30,
+    threshold,
+    passed,
+    wrong: typeof row.wrong === 'number' ? row.wrong : 0,
+    unanswered: typeof row.unanswered === 'number' ? row.unanswered : 0,
+    startedAt: row.started_at || null,
+    durationSeconds: typeof row.duration_seconds === 'number' ? row.duration_seconds : 0,
+    durationMinutes: Number(row.duration_minutes || 0),
+  };
+}
+
 module.exports = async function handler(req, res) {
   const host = (req.headers['x-forwarded-host'] || req.headers.host || '').toLowerCase().split(':')[0];
   const originHeader = req.headers.origin || req.headers.referer || '';
   let originUrl = null;
   let originHost = '';
-  
+
   if (originHeader) {
     try {
       originUrl = new URL(originHeader);
       originHost = originUrl.hostname.toLowerCase();
-    } catch (e) {
+    } catch {
       return res.status(403).json({ ok: false, error: 'Invalid Origin format.' });
     }
   }
 
-  const isApprovedDomain = (d) => {
-    if (!d) return true;
-    return d === 'daotao.banhmimahai.vn' || 
-           d.endsWith('.banhmimahai.vn') || 
-           d.endsWith('.vercel.app') || 
-           d === 'localhost' || 
-           d === '127.0.0.1';
-  };
-
-  if (!isApprovedDomain(host) || (originHost && !isApprovedDomain(originHost))) {
+  if (!isApprovedEduDomain(host) || (originHost && !isApprovedEduDomain(originHost))) {
     return res.status(403).json({ ok: false, error: 'Forbidden. Origin mismatch or unauthorized host.' });
   }
 
@@ -103,11 +118,8 @@ module.exports = async function handler(req, res) {
     return res.status(405).json({ ok: false, error: 'Method Not Allowed' });
   }
 
-  const NOTION_TOKEN = process.env.NOTION_TOKEN;
-  const NOTION_QUIZ_RESULT_DATA_SOURCE_ID = process.env.NOTION_QUIZ_RESULT_DATA_SOURCE_ID;
-
-  if (!NOTION_TOKEN || !NOTION_QUIZ_RESULT_DATA_SOURCE_ID) {
-    return res.status(503).json({ ok: false, error: 'Quiz result endpoint setup missing.' });
+  if (!isSupabaseConfigured()) {
+    return res.status(503).json({ ok: false, error: 'Quiz result storage not configured.' });
   }
 
   const body = req.body || {};
@@ -119,9 +131,7 @@ module.exports = async function handler(req, res) {
   const rawStartedAt = body.startedAt;
   const rawSubmittedAt = body.submittedAt;
   const rawDurationSeconds = body.durationSeconds;
-  const rawDurationMinutes = body.durationMinutes;
 
-  // Strict Payload Validation
   const attemptIdRegex = /^[a-zA-Z0-9_-]{16,100}$/;
   if (!attemptId || !attemptIdRegex.test(attemptId)) {
     return res.status(400).json({ ok: false, error: 'Mã lượt thi không hợp lệ (cần từ 16 đến 100 ký tự hợp lệ).' });
@@ -156,7 +166,6 @@ module.exports = async function handler(req, res) {
     return res.status(400).json({ ok: false, error: 'Bộ câu trả lời phải là một object.' });
   }
 
-  // FIX 3: Reject extra keys in testAnswers that are not in the selected 30 question IDs
   const allowedKeySet = new Set(questionIdList);
   for (const key of Object.keys(testAnswers)) {
     if (!allowedKeySet.has(key)) {
@@ -164,12 +173,9 @@ module.exports = async function handler(req, res) {
     }
   }
 
-  // FIX 3: Strict answer validation for each of the 30 questions
   for (const qId of questionIdList) {
     const val = testAnswers[qId];
-    if (val === undefined || val === null) {
-      continue; // Normalized unanswered
-    }
+    if (val === undefined || val === null) continue;
     if (typeof val === 'string' && val.trim() === '') {
       return res.status(400).json({ ok: false, error: `Đáp án rỗng cho câu hỏi ${qId} không hợp lệ.` });
     }
@@ -179,17 +185,15 @@ module.exports = async function handler(req, res) {
     }
   }
 
-  // Strict Timing Payload Validation (Section 75 TRACK-QUIZ-DURATION-CORRECTION)
-  if (typeof rawStartedAt !== 'string' || !rawStartedAt.trim() || isNaN(Date.parse(rawStartedAt.trim()))) {
+  if (typeof rawStartedAt !== 'string' || !rawStartedAt.trim() || Number.isNaN(Date.parse(rawStartedAt.trim()))) {
     return res.status(400).json({ ok: false, error: 'Trường startedAt phải là chuỗi ISO 8601 hợp lệ.' });
   }
-  if (typeof rawSubmittedAt !== 'string' || !rawSubmittedAt.trim() || isNaN(Date.parse(rawSubmittedAt.trim()))) {
+  if (typeof rawSubmittedAt !== 'string' || !rawSubmittedAt.trim() || Number.isNaN(Date.parse(rawSubmittedAt.trim()))) {
     return res.status(400).json({ ok: false, error: 'Trường submittedAt phải là chuỗi ISO 8601 hợp lệ.' });
   }
 
   const startedAt = rawStartedAt.trim();
   const submittedAt = rawSubmittedAt.trim();
-
   const startMs = Date.parse(startedAt);
   const subMs = Date.parse(submittedAt);
 
@@ -209,30 +213,25 @@ module.exports = async function handler(req, res) {
 
   const durationMinutes = Math.round((durationSeconds / 60) * 100) / 100;
 
-  // Validate canonical answer key
   const answerKeyMap = getCanonicalAnswerKey();
   if (!answerKeyMap || answerKeyMap.size !== 171) {
     return res.status(500).json({ ok: false, error: 'Không thể tải bộ đáp án chuẩn (yêu cầu đúng 171 câu).' });
   }
 
-  // Verify all submitted question IDs exist in canonical set
   for (const qId of questionIdList) {
     if (!answerKeyMap.has(qId)) {
       return res.status(400).json({ ok: false, error: `Câu hỏi ID '${qId}' không tồn tại trong bộ đáp án chuẩn.` });
     }
   }
 
-  // L1 In-Memory Cache Check
   if (!global.quizResultCache) global.quizResultCache = new Map();
   if (!global.quizResultInFlight) global.quizResultInFlight = new Map();
 
-  // FIX 2: Spread cached BEFORE setting duplicate: true so cached.duplicate: false cannot overwrite it
   const cached = global.quizResultCache.get(attemptId);
   if (cached) {
     return res.status(200).json({ ok: true, ...cached, duplicate: true });
   }
 
-  // FIX 1: L1 Same-Instance In-Flight Single-Flight Promise Deduplication
   const inFlightPromise = global.quizResultInFlight.get(attemptId);
   if (inFlightPromise) {
     try {
@@ -243,131 +242,31 @@ module.exports = async function handler(req, res) {
     }
   }
 
-function parseRetryAfterMs(headerVal) {
-  if (!headerVal) return null;
-  const parsedInt = parseInt(headerVal, 10);
-  if (!isNaN(parsedInt) && parsedInt >= 0) {
-    return parsedInt * 1000;
-  }
-  const parsedDate = Date.parse(headerVal);
-  if (!isNaN(parsedDate)) {
-    const diff = parsedDate - Date.now();
-    return diff > 0 ? diff : 1000;
-  }
-  return null;
-}
-
-async function fetchWithRetry(url, options = {}, maxRetries = 10, timeoutMs = 12000) {
-  let attempt = 0;
-  let lastError = null;
-
-  while (attempt <= maxRetries) {
-    attempt++;
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
-
-    try {
-      const fetchFn = global.customFetch || fetch;
-      const res = await fetchFn(url, { ...options, signal: controller.signal });
-      clearTimeout(timer);
-
-      if (res.ok) {
-        return res;
-      }
-
-      const isRetryable = res.status === 429 || res.status === 409 || (res.status >= 500 && res.status <= 599);
-      if (!isRetryable || attempt > maxRetries) {
-        return res;
-      }
-
-      let delayMs = 200 * Math.pow(2, attempt - 1) + Math.floor(Math.random() * 100);
-      const retryAfterHeader = (res.headers && typeof res.headers.get === 'function') ? res.headers.get('retry-after') : null;
-      const parsedDelay = parseRetryAfterMs(retryAfterHeader);
-      if (parsedDelay !== null) {
-        delayMs = Math.min(parsedDelay + Math.floor(Math.random() * 300), 10000);
-      }
-
-      await new Promise(resolve => setTimeout(resolve, delayMs));
-    } catch (err) {
-      clearTimeout(timer);
-      lastError = err;
-
-      if (attempt > maxRetries) {
-        throw err;
-      }
-
-      const delayMs = 250 * Math.pow(2, attempt - 1) + Math.floor(Math.random() * 100);
-      await new Promise(resolve => setTimeout(resolve, delayMs));
-    }
-  }
-
-  if (lastError) throw lastError;
-  throw new Error('Request failed after retries.');
-}
-
-  // Single-Flight Executor Promise
   const executeResultProcess = (async () => {
-    // 1. Notion Data Source Preflight Query (Fail-Closed)
-    let checkRes;
-    try {
-      checkRes = await fetchWithRetry(`https://api.notion.com/v1/databases/${NOTION_QUIZ_RESULT_DATA_SOURCE_ID}/query`, {
-        method: 'POST',
-        headers: {
-          authorization: `Bearer ${NOTION_TOKEN}`,
-          'content-type': 'application/json',
-          'notion-version': NOTION_VERSION
-        },
-        body: JSON.stringify({
-          filter: {
-            property: 'Result ID',
-            title: { equals: attemptId }
-          }
-        })
-      });
-    } catch (err) {
-      throw new Error('Không thể kết nối đến Notion để kiểm tra mã bài thi.');
+    const existingRes = await getEduQuizAttempt(attemptId);
+    if (!existingRes.ok) {
+      throw new Error(`Không thể kiểm tra dữ liệu bài thi (Mã lỗi: ${existingRes.error}).`);
     }
-
-    if (!checkRes.ok) {
-      throw new Error(`Kiểm tra dữ liệu bài thi thất bại (Mã lỗi HTTP ${checkRes.status}).`);
-    }
-
-    let existingData;
-    try {
-      existingData = await checkRes.json();
-    } catch (err) {
-      throw new Error('Dữ liệu phản hồi từ dịch vụ lưu trữ không thể xử lý.');
-    }
-
-    if (existingData && Array.isArray(existingData.results) && existingData.results.length > 0) {
-      const pageProps = existingData.results[0].properties || {};
-      const score = typeof pageProps['Điểm']?.number === 'number' ? pageProps['Điểm'].number : 0;
-      const threshold = typeof pageProps['Ngưỡng đạt']?.number === 'number' ? pageProps['Ngưỡng đạt'].number : getThresholdForUnit(unit);
-      const statusName = pageProps['Kết quả']?.status?.name || (score >= threshold ? 'Đạt' : 'Chưa đạt');
-      const passed = statusName === 'Đạt';
-      const wrong = typeof pageProps['Số câu sai']?.number === 'number' ? pageProps['Số câu sai'].number : 0;
-      const unanswered = typeof pageProps['Số câu chưa trả lời']?.number === 'number' ? pageProps['Số câu chưa trả lời'].number : 0;
-      const startedAt = pageProps['Thời gian bắt đầu']?.date?.start || null;
-      const durationSeconds = typeof pageProps['Thời lượng (giây)']?.number === 'number' ? pageProps['Thời lượng (giây)'].number : 0;
-      const durationMinutes = typeof pageProps['Thời lượng (phút)']?.number === 'number' ? pageProps['Thời lượng (phút)'].number : 0;
-
-      const storedResult = { attemptId, duplicate: true, score, total: 30, threshold, passed, wrong, unanswered, startedAt, durationSeconds, durationMinutes };
+    if (existingRes.row) {
+      const storedResult = formatStoredResult(existingRes.row, unit);
       global.quizResultCache.set(attemptId, storedResult);
       return storedResult;
     }
 
-    // 2. Server Recomputation of Score & Metadata
     let score = 0;
     let wrong = 0;
     let unanswered = 0;
+    const sanitizedAnswers = {};
 
     for (const qId of questionIdList) {
       const canonicalAns = answerKeyMap.get(qId);
       const rawUserAns = testAnswers[qId];
-      const userAns = (rawUserAns !== undefined && rawUserAns !== null && rawUserAns !== '')
-        ? String(rawUserAns).trim().toLowerCase()
-        : null;
+      const userAns =
+        rawUserAns !== undefined && rawUserAns !== null && rawUserAns !== ''
+          ? String(rawUserAns).trim().toLowerCase()
+          : null;
 
+      sanitizedAnswers[qId] = userAns;
       if (!userAns || !['a', 'b', 'c', 'd'].includes(userAns)) {
         unanswered++;
       } else if (userAns === canonicalAns) {
@@ -381,118 +280,60 @@ async function fetchWithRetry(url, options = {}, maxRetries = 10, timeoutMs = 12
     const passed = score >= threshold;
     const DATASET_VERSION = 'a155b467c6990e7b9f51060f9ddad6ffbb196443c61afc2a9b1f830e987cb3c4';
     const serverSubmittedAt = new Date().toISOString();
+    const originBase = originUrl && originUrl.origin ? originUrl.origin : host ? `https://${host}` : 'https://daotao.banhmimahai.vn';
+    const derivedPageUrl = `${originBase}/hoinhap/`;
 
-    const derivedPageUrl = `${originUrl.origin}/hoinhap/`;
-
-    const notionPayload = {
-      parent: { database_id: NOTION_QUIZ_RESULT_DATA_SOURCE_ID },
-      properties: {
-        'Result ID': { title: [{ type: 'text', text: { content: attemptId } }] },
-        'Họ tên': { rich_text: [{ type: 'text', text: { content: learnerName } }] },
-        'Đơn vị': { select: { name: unit } },
-        'Điểm': { number: score },
-        'Tổng số câu': { number: 30 },
-        'Ngưỡng đạt': { number: threshold },
-        'Kết quả': { status: { name: passed ? 'Đạt' : 'Chưa đạt' } },
-        'Thời gian bắt đầu': { date: { start: startedAt } },
-        'Thời gian nộp': { date: { start: serverSubmittedAt } },
-        'Thời lượng (giây)': { number: durationSeconds },
-        'Thời lượng (phút)': { number: durationMinutes },
-        'URL': { url: derivedPageUrl },
-        'Chế độ': { select: { name: 'Thi chính thức' } },
-        'Dataset version': { rich_text: [{ type: 'text', text: { content: DATASET_VERSION } }] },
-        'Số câu sai': { number: wrong },
-        'Số câu chưa trả lời': { number: unanswered }
-      }
+    const record = {
+      attempt_id: attemptId,
+      portal: 'hoinhap',
+      learner_name: learnerName,
+      unit,
+      contact_identifier: '',
+      store_address: '',
+      score,
+      total: 30,
+      threshold,
+      passed,
+      wrong,
+      unanswered,
+      mode: 'Thi chính thức',
+      dataset_version: DATASET_VERSION,
+      page_url: derivedPageUrl,
+      question_ids: questionIdList,
+      answers: sanitizedAnswers,
+      started_at: startedAt,
+      submitted_at: serverSubmittedAt,
+      duration_seconds: durationSeconds,
+      duration_minutes: durationMinutes,
     };
 
-    // 3. Create Page on Notion with Preflight Re-check on Retry
-    let createRes;
-    let createAttempt = 0;
-    const maxCreateRetries = 10;
+    const insertRes = await insertEduQuizAttemptIfAbsent(record);
+    if (!insertRes.ok) {
+      throw new Error(`Không thể ghi kết quả thi vào hệ thống (${insertRes.error}).`);
+    }
 
-    while (createAttempt <= maxCreateRetries) {
-      createAttempt++;
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 12000);
-      let pageError = null;
-
-      try {
-        const fetchFn = global.customFetch || fetch;
-        createRes = await fetchFn('https://api.notion.com/v1/pages', {
-          method: 'POST',
-          headers: {
-            authorization: `Bearer ${NOTION_TOKEN}`,
-            'content-type': 'application/json',
-            'notion-version': NOTION_VERSION
-          },
-          body: JSON.stringify(notionPayload),
-          signal: controller.signal
-        });
-        clearTimeout(timer);
-
-        if (createRes.ok) {
-          break;
-        }
-
-        const isRetryable = createRes.status === 429 || createRes.status === 409 || (createRes.status >= 500 && createRes.status <= 599);
-        if (!isRetryable || createAttempt > maxCreateRetries) {
-          break;
-        }
-
-        const retryAfterHeader = (createRes.headers && typeof createRes.headers.get === 'function') ? createRes.headers.get('retry-after') : null;
-        const parsedDelay = parseRetryAfterMs(retryAfterHeader);
-        let delayMs = (parsedDelay !== null) ? Math.min(parsedDelay + Math.floor(Math.random() * 300), 10000) : (250 * Math.pow(2, createAttempt - 1) + Math.floor(Math.random() * 100));
-        await new Promise(resolve => setTimeout(resolve, delayMs));
-
-      } catch (err) {
-        clearTimeout(timer);
-        pageError = err;
-      }
-
-      // Recheck Notion DB before repeating POST /v1/pages
-      try {
-        const fetchFn = global.customFetch || fetch;
-        const recheckRes = await fetchFn(`https://api.notion.com/v1/databases/${NOTION_QUIZ_RESULT_DATA_SOURCE_ID}/query`, {
-          method: 'POST',
-          headers: {
-            authorization: `Bearer ${NOTION_TOKEN}`,
-            'content-type': 'application/json',
-            'notion-version': NOTION_VERSION
-          },
-          body: JSON.stringify({
-            filter: { property: 'Result ID', title: { equals: attemptId } }
-          })
-        });
-        if (recheckRes.ok) {
-          const recheckData = await recheckRes.json();
-          if (recheckData && Array.isArray(recheckData.results) && recheckData.results.length > 0) {
-            const pageProps = recheckData.results[0].properties || {};
-            const score = typeof pageProps['Điểm']?.number === 'number' ? pageProps['Điểm'].number : 0;
-            const threshold = typeof pageProps['Ngưỡng đạt']?.number === 'number' ? pageProps['Ngưỡng đạt'].number : getThresholdForUnit(unit);
-            const statusName = pageProps['Kết quả']?.status?.name || (score >= threshold ? 'Đạt' : 'Chưa đạt');
-            const passed = statusName === 'Đạt';
-            const wrong = typeof pageProps['Số câu sai']?.number === 'number' ? pageProps['Số câu sai'].number : 0;
-            const unanswered = typeof pageProps['Số câu chưa trả lời']?.number === 'number' ? pageProps['Số câu chưa trả lời'].number : 0;
-
-            const storedResult = { attemptId, duplicate: true, score, total: 30, threshold, passed, wrong, unanswered, startedAt, durationSeconds, durationMinutes };
-            global.quizResultCache.set(attemptId, storedResult);
-            return storedResult;
-          }
-        }
-      } catch (e) {}
-
-      if (pageError && createAttempt > maxCreateRetries) {
-        throw pageError;
+    if (!insertRes.inserted) {
+      const refetchRes = await getEduQuizAttempt(attemptId);
+      if (refetchRes.ok && refetchRes.row) {
+        const storedResult = formatStoredResult(refetchRes.row, unit);
+        global.quizResultCache.set(attemptId, storedResult);
+        return storedResult;
       }
     }
 
-    if (!createRes.ok) {
-      console.error('Notion page create failed with status:', createRes.status);
-      throw new Error(`Không thể ghi kết quả thi vào hệ thống (Mã lỗi HTTP ${createRes.status}).`);
-    }
-
-    const newResultData = { attemptId, duplicate: false, score, total: 30, threshold, passed, wrong, unanswered, startedAt, durationSeconds, durationMinutes };
+    const newResultData = {
+      attemptId,
+      duplicate: false,
+      score,
+      total: 30,
+      threshold,
+      passed,
+      wrong,
+      unanswered,
+      startedAt,
+      durationSeconds,
+      durationMinutes,
+    };
     global.quizResultCache.set(attemptId, newResultData);
     return newResultData;
   })();

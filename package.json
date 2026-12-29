@@ -11,6 +11,8 @@
     "audit:kcb": "python scripts/audit_kcb_forensic.py --verify-manifest-only",
     "test:kcb": "python scripts/audit_kcb_forensic.py --self-test && python scripts/test_kcb_tool.py",
     "verify:l2": "node scripts/verify_l2_jev.mjs",
-    "test:l2": "node scripts/verify_l2_jev.mjs --self-test-2x2"
+    "test:l2": "node scripts/verify_l2_jev.mjs --self-test-2x2",
+    "test:api": "node tests/test_supabase_edu_api.mjs && node tests/test_franchise_linear_flow.mjs",
+    "backup:supabase": "node scripts/backup_supabase_local.mjs"
   }
 }
