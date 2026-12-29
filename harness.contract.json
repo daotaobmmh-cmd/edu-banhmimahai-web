@@ -6,7 +6,15 @@
   "extends": "global",
   "brand": "Nhà Má Hải",
   "lenses": ["web"],
-  "code_roots": ["scripts"],
+  "code_roots": ["scripts", "api"],
+  "web_qa": {
+    "profile": "api-supabase-app",
+    "rollout_mode": "ratchet",
+    "rollout_expires": "2027-02-28",
+    "security_tier": "L2",
+    "has_password_auth": false,
+    "live_prod_url": "https://daotao.banhmimahai.vn"
+  },
   "canary": "chot.config.json",
   "debt_baseline": "reports/harness_debt_baseline.json",
   "deliverables": [
