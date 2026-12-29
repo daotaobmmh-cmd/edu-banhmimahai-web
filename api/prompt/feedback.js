@@ -1,9 +1,12 @@
 const {
+  isApprovedEduDomain,
+  isValidHttpsEduUrl,
+  checkApiRateLimit,
   isSupabaseConfigured,
   insertEduPromptFeedback,
 } = require('../_supabase-edu');
 
-function isAllowedOrigin(originStr, reqHost) {
+function isAllowedOrigin(originStr, reqHost, isLocalReq) {
   if (!originStr) return false;
   let parsed;
   try {
@@ -12,54 +15,29 @@ function isAllowedOrigin(originStr, reqHost) {
     return false;
   }
 
-  const hostname = parsed.hostname;
+  const hostname = parsed.hostname.toLowerCase();
   const protocol = parsed.protocol;
+  const isOriginLocal = hostname === 'localhost' || hostname === '127.0.0.1';
 
-  if ((hostname === 'localhost' || hostname === '127.0.0.1') && (protocol === 'http:' || protocol === 'https:')) {
-    return true;
+  if (isOriginLocal) {
+    return Boolean(isLocalReq && (protocol === 'http:' || protocol === 'https:'));
   }
 
-  if (protocol !== 'https:') return false;
-
-  const isCustomDomain = hostname === 'daotao.banhmimahai.vn';
-  const isVercelPrimary = hostname === 'edu-banhmimahai-web.vercel.app';
-  const isVercelPreview =
-    (hostname.startsWith('edu-banhmimahai-web-') || hostname.startsWith('edu-banhmimahai-')) &&
-    hostname.endsWith('.vercel.app');
-
-  if (!isCustomDomain && !isVercelPrimary && !isVercelPreview) {
+  if (protocol !== 'https:' || !isApprovedEduDomain(hostname)) {
     return false;
   }
 
-  if (reqHost && hostname !== 'localhost' && hostname !== '127.0.0.1') {
-    if (parsed.host !== reqHost) {
-      return false;
-    }
+  if (!isLocalReq && reqHost && parsed.host.toLowerCase() !== reqHost) {
+    return false;
   }
 
   return true;
 }
 
-function isValidHttpsSourceUrl(urlStr) {
-  if (!urlStr) return null;
-  try {
-    const parsed = new URL(urlStr);
-    if (parsed.protocol !== 'https:') return null;
-    const hn = parsed.hostname;
-    const isCustomDomain = hn === 'daotao.banhmimahai.vn';
-    const isVercelPrimary = hn === 'edu-banhmimahai-web.vercel.app';
-    const isVercelPreview =
-      (hn.startsWith('edu-banhmimahai-web-') || hn.startsWith('edu-banhmimahai-')) &&
-      hn.endsWith('.vercel.app');
-    if (isCustomDomain || isVercelPrimary || isVercelPreview) {
-      return parsed.href;
-    }
-  } catch {}
-  return null;
-}
-
 module.exports = async function handler(req, res) {
-  const host = req.headers.host || '';
+  const hostHdr = String((req.headers && req.headers.host) || '').toLowerCase().split(',')[0].trim();
+  const xfhHdr = String((req.headers && req.headers['x-forwarded-host']) || '').toLowerCase().split(',')[0].trim();
+  const host = xfhHdr || hostHdr;
   const originHeader = req.headers.origin || '';
   const refererHeader = req.headers.referer || '';
 
@@ -70,19 +48,24 @@ module.exports = async function handler(req, res) {
     } catch {}
   }
 
-  const isLocalhost = host.startsWith('localhost:') || host.startsWith('127.0.0.1:');
+  const hostNoPort = host.split(':')[0];
+  const hostHdrNoPort = hostHdr.split(':')[0];
+  const isLocalhost =
+    (hostNoPort === 'localhost' || hostNoPort === '127.0.0.1') &&
+    (!hostHdrNoPort || hostHdrNoPort === 'localhost' || hostHdrNoPort === '127.0.0.1');
 
   if (!isLocalhost && !originHeader && !refererHeader) {
     return res.status(403).json({ ok: false, error: 'Forbidden.' });
   }
 
-  const validOrigin = isAllowedOrigin(effectiveOrigin, isLocalhost ? '' : host);
+  const validOrigin = isAllowedOrigin(effectiveOrigin, isLocalhost ? '' : host, isLocalhost);
 
   if (req.method === 'OPTIONS') {
     if (!validOrigin) {
       return res.status(403).json({ ok: false, error: 'Forbidden.' });
     }
     res.setHeader('Access-Control-Allow-Origin', effectiveOrigin);
+    res.setHeader('Vary', 'Origin');
     res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
     res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
     return res.status(204).end();
@@ -94,6 +77,10 @@ module.exports = async function handler(req, res) {
 
   if (!validOrigin) {
     return res.status(403).json({ ok: false, error: 'Forbidden.' });
+  }
+
+  if (!checkApiRateLimit(req, 'prompt-feedback', 60)) {
+    return res.status(429).json({ ok: false, error: 'Quá nhiều yêu cầu, vui lòng thử lại sau ít phút.' });
   }
 
   const contentType = (req.headers['content-type'] || '').toLowerCase();
@@ -140,7 +127,7 @@ module.exports = async function handler(req, res) {
     return res.status(400).json({ ok: false, error: 'Nội dung góp ý không hợp lệ (tối thiểu 5, tối đa 1500 ký tự).' });
   }
 
-  const validSourceUrl = isValidHttpsSourceUrl(rawSource);
+  const validSourceUrl = isValidHttpsEduUrl(rawSource);
 
   const dbRes = await insertEduPromptFeedback({
     title: `Góp ý ${promptId} · ${promptTitle}`.slice(0, 1900),

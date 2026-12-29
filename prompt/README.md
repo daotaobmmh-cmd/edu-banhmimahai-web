@@ -8,7 +8,7 @@ Website tĩnh chạy tại route `/prompt/`, gồm 28 prompt biên tập sẵn.
 - `assets/prompts.js` — dữ liệu 28 prompt.
 - `assets/styles.css` — giao diện responsive.
 - `assets/app.js` — tìm kiếm, lọc, sao chép, góp ý.
-- `assets/config.js` — endpoint góp ý (`/api/prompt/feedback`).
+- `assets/config.js` — endpoint góp ý (`/api/prompt/feedback/`).
 - `../api/prompt/feedback.js` — Vercel Serverless Function lưu góp ý vào Supabase (`public.edu_prompt_feedbacks`).
 - `data/prompts.json` — dữ liệu nguồn dạng JSON.
 

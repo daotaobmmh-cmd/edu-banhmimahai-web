@@ -309,7 +309,7 @@ async function runTests() {
     }
   }
 
-  // ===== 5. API handlers with Supabase unset (graceful fallback) =====
+  // ===== 5. API handlers with Supabase unset (fail-closed 503) =====
   {
     const prevUrl = process.env.SUPABASE_URL;
     const prevKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -322,18 +322,27 @@ async function runTests() {
         { method: 'GET', headers: { host: 'localhost:3000' }, query: { code: '0909 111 222' } },
         resGet
       );
-      assert.equal(resGet.statusCode, 200);
-      assert.equal(resGet.body.ok, true);
+      assert.equal(resGet.statusCode, 503);
+      assert.equal(resGet.body.ok, false);
       assert.equal(resGet.body.dbConfigured, false);
 
-      const resBad = createMockRes();
+      const resPost = createMockRes();
       await progressHandler(
-        { method: 'GET', headers: { host: 'localhost:3000' }, query: { code: 'x' } },
-        resBad
+        { method: 'POST', headers: { host: 'localhost:3000' }, body: { action: 'complete_remediation', learnerKey: '260999', attemptId: 'x'.repeat(20), wrongIds: ['theory-1'], remediationAnswers: {} } },
+        resPost
       );
-      assert.equal(resBad.statusCode, 400);
+      assert.equal(resPost.statusCode, 503);
+      assert.equal(resPost.body.ok, false);
 
-      console.log('  [PASS] 5. API graceful fallback when Supabase env unset + bad code rejected');
+      const resQuiz = createMockRes();
+      await quizResultHandler(
+        { method: 'POST', headers: { host: 'localhost:3000' }, body: {} },
+        resQuiz
+      );
+      assert.equal(resQuiz.statusCode, 503);
+      assert.equal(resQuiz.body.ok, false);
+
+      console.log('  [PASS] 5. API fail-closed 503 when Supabase env unset (GET/POST progress + quiz-result)');
     } finally {
       if (prevUrl !== undefined) process.env.SUPABASE_URL = prevUrl;
       if (prevKey !== undefined) process.env.SUPABASE_SERVICE_ROLE_KEY = prevKey;
@@ -838,7 +847,138 @@ async function runTests() {
     }
   }
 
-  console.log('\nALL 9 FRANCHISE LINEAR FLOW & API TEST SUITES PASSED.');
+  // ===== 10. Round 5 hardening: remediationAnswers reload, fail-closed cert & postQuizResult queue =====
+  {
+    let fetchHandler = async () => ({ ok: true, status: 200, json: async () => ({ ok: true, dbConfigured: false, found: false, progress: null }) });
+    const ctx = createAppInstance(questions, (...args) => fetchHandler(...args));
+    try {
+      const { instance, ls } = ctx;
+      instance.learnerKey = 'R5TEST01';
+      instance.learnerName = 'Đối Tác R5';
+      instance.syncStatus = 'synced';
+      instance.studyMasteredIds = questions.map((q) => q.id);
+
+      // 10a. remediationAnswers survive saveLocalLearner -> reload -> mergeLearnerState
+      const remQs = questions.slice(0, 30);
+      instance.testQuestions = remQs;
+      instance.testAttemptId = 'r5_attempt_20261229_01';
+      instance.resultScore = 27;
+      instance.currentView = 'remediation';
+      instance.phase = 'remediation';
+      instance.remediationWrongIds = [remQs[27].id, remQs[28].id, remQs[29].id];
+      instance.remediationMasteredIds = [remQs[27].id];
+      instance.remediationQueueIds = [remQs[28].id, remQs[29].id];
+      instance.remediationAnswers = { [remQs[27].id]: remQs[27].correctAnswer };
+      instance.saveLocalLearner();
+
+      const savedLocal = instance.loadLocalLearner('R5TEST01');
+      assert.equal(savedLocal.activeExamState.remediationAnswers[remQs[27].id], remQs[27].correctAnswer);
+
+      const ctxReload = createAppInstance(questions, fetchHandler);
+      try {
+        ctxReload.instance.mergeLearnerState(savedLocal, null);
+        assert.equal(ctxReload.instance.phase, 'remediation');
+        assert.equal(
+          ctxReload.instance.remediationAnswers[remQs[27].id],
+          remQs[27].correctAnswer,
+          'Reload must restore remediationAnswers from activeExamState'
+        );
+        ctxReload.instance.clearTimers();
+      } finally {
+        ctxReload.restore();
+      }
+
+      // 10b. finalizeRemediationCertification MUST NOT fall back to local-only cert on 502, network error, or syncStatus='offline'
+      instance.remediationAnswers = {
+        [remQs[27].id]: remQs[27].correctAnswer,
+        [remQs[28].id]: remQs[28].correctAnswer,
+        [remQs[29].id]: remQs[29].correctAnswer,
+      };
+      instance.syncStatus = 'offline';
+      fetchHandler = async () => ({
+        ok: false,
+        status: 502,
+        json: async () => ({ ok: false, certified: false, error: 'DB down' }),
+      });
+      await instance.finalizeRemediationCertification();
+      assert.equal(instance.isCertified, false, '502 must NOT certify locally even when syncStatus=offline');
+      assert.ok(instance.remediationError.length > 0);
+
+      // Network throw when syncStatus=offline -> MUST NOT certify locally when fetch exists
+      fetchHandler = async () => { throw new Error('network dropped'); };
+      await instance.finalizeRemediationCertification();
+      assert.equal(instance.isCertified, false, 'Network throw must NOT certify locally');
+
+      // 10b-2. submitTest with 30/30 when POST returns 502 MUST NOT certify locally; retry promotes to certified
+      instance.isCertified = false;
+      instance.testQuestions = remQs;
+      instance.testAttemptId = 'r6_cert_fail_closed_01';
+      remQs.forEach((q) => { instance.testAnswers[q.id] = q.correctAnswer; });
+      fetchHandler = async () => ({ ok: false, status: 502, json: async () => ({ ok: false, dbSynced: false }) });
+      await instance.submitTest(false);
+      assert.equal(instance.isCertified, false, '30/30 with 502 MUST NOT certify locally');
+      assert.ok(ls.getItem('nhuongquyen:pendingQuizResult'), '502 on 30/30 must keep pendingQuizResult');
+
+      fetchHandler = async () => ({ ok: true, status: 200, json: async () => ({ ok: true, dbSynced: true, score: 30, passedFloor: true, certified: true, wrongIds: [], certifiedAt: new Date().toISOString() }) });
+      await instance.postQuizResult();
+      assert.equal(instance.isCertified, true, 'Retry succeeding with certified:true must promote current attempt to certified');
+      assert.equal(ls.getItem('nhuongquyen:pendingQuizResult'), null);
+
+      // 10b-3. mergeLearnerState with authoritative server overrides stale/forged localCertified
+      const ctxAuth = createAppInstance(questions, fetchHandler);
+      try {
+        ctxAuth.instance.mergeLearnerState(
+          { learnerName: 'Forged', phase: 'certified', isCertified: true, studyMasteredIds: [] },
+          { learnerKey: 'AUTH01', learnerName: 'Real', phase: 'study', studyMasteredIds: ['theory-1'], certifiedAt: null },
+          true
+        );
+        assert.equal(ctxAuth.instance.isCertified, false, 'Authoritative server uncertified state must override localCertified');
+        assert.equal(ctxAuth.instance.phase, 'study');
+        ctxAuth.instance.clearTimers();
+      } finally {
+        ctxAuth.restore();
+      }
+
+      // 10c. postQuizResult queues newer submit behind in-flight pending retry & handles 502 vs 400
+      const seenAttempts = [];
+      fetchHandler = async (_url, opts) => {
+        const body = JSON.parse(opts.body);
+        seenAttempts.push(body.attemptId);
+        if (body.attemptId === 'r5_old_pending_00001') {
+          await new Promise((r) => setTimeout(r, 30));
+          return { ok: false, status: 502, json: async () => ({ ok: false, dbSynced: false }) };
+        }
+        return { ok: true, status: 200, json: async () => ({ ok: true, dbSynced: true, score: 30 }) };
+      };
+      const oldPayload = { attemptId: 'r5_old_pending_00001' };
+      const newPayload = { attemptId: 'r5_new_submit_000002' };
+      ls.setItem('nhuongquyen:pendingQuizResult', JSON.stringify(oldPayload));
+      const pOld = instance.postQuizResult(oldPayload);
+      const pNew = instance.postQuizResult(newPayload);
+      const [resOld, resNew] = await Promise.all([pOld, pNew]);
+      assert.equal(resOld, null, '502 retry must fail and return null');
+      assert.ok(resNew && resNew.ok && resNew.score === 30, 'Newer submit must be queued behind in-flight retry, not dropped');
+      assert.deepEqual(seenAttempts, ['r5_old_pending_00001', 'r5_new_submit_000002']);
+
+      // 502 keeps pendingQuizResult; 400 clears it
+      fetchHandler = async () => ({ ok: false, status: 502, json: async () => ({ ok: false, dbSynced: false }) });
+      ls.setItem('nhuongquyen:pendingQuizResult', JSON.stringify({ attemptId: 'r5_keep_502_0000001' }));
+      await instance.postQuizResult({ attemptId: 'r5_keep_502_0000001' });
+      assert.ok(ls.getItem('nhuongquyen:pendingQuizResult'), '502 must keep pendingQuizResult');
+
+      fetchHandler = async () => ({ ok: false, status: 400, json: async () => ({ ok: false, error: 'bad' }) });
+      ls.setItem('nhuongquyen:pendingQuizResult', JSON.stringify({ attemptId: 'r5_drop_400_0000001' }));
+      await instance.postQuizResult({ attemptId: 'r5_drop_400_0000001' });
+      assert.equal(ls.getItem('nhuongquyen:pendingQuizResult'), null, '400 must clear pendingQuizResult to avoid infinite retry');
+
+      instance.clearTimers();
+      console.log('  [PASS] 10. Round 5: remediationAnswers reload, fail-closed cert & queued postQuizResult');
+    } finally {
+      ctx.restore();
+    }
+  }
+
+  console.log('\nALL 10 FRANCHISE LINEAR FLOW & API TEST SUITES PASSED.');
 }
 
 runTests().catch((err) => {

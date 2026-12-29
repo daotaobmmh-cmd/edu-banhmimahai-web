@@ -1,13 +1,16 @@
 const fs = require('fs');
 const path = require('path');
 const {
-  isApprovedEduDomain,
+  checkApprovedRequestOrigin,
+  isValidIsoTimestamp,
+  checkApiRateLimit,
   isSupabaseConfigured,
   getEduQuizAttempt,
   insertEduQuizAttemptIfAbsent,
 } = require('./_supabase-edu');
 
 const APPROVED_UNITS = [
+  'Ban giám đốc',
   'Bộ phận Phát triển Khách hàng hiện hữu',
   'Phòng Marketing',
   'Bộ phận Phát triển nhượng quyền',
@@ -89,26 +92,17 @@ function formatStoredResult(row, unitFallback) {
 }
 
 module.exports = async function handler(req, res) {
-  const host = (req.headers['x-forwarded-host'] || req.headers.host || '').toLowerCase().split(':')[0];
-  const originHeader = req.headers.origin || req.headers.referer || '';
-  let originUrl = null;
-  let originHost = '';
-
-  if (originHeader) {
-    try {
-      originUrl = new URL(originHeader);
-      originHost = originUrl.hostname.toLowerCase();
-    } catch {
-      return res.status(403).json({ ok: false, error: 'Invalid Origin format.' });
-    }
+  const originCheck = checkApprovedRequestOrigin(req);
+  if (!originCheck.ok) {
+    return res.status(originCheck.status).json({ ok: false, error: originCheck.error });
   }
-
-  if (!isApprovedEduDomain(host) || (originHost && !isApprovedEduDomain(originHost))) {
-    return res.status(403).json({ ok: false, error: 'Forbidden. Origin mismatch or unauthorized host.' });
-  }
+  const { host, originUrl } = originCheck;
 
   if (req.method === 'OPTIONS') {
-    if (originUrl) res.setHeader('Access-Control-Allow-Origin', originUrl.origin);
+    if (originUrl) {
+      res.setHeader('Access-Control-Allow-Origin', originUrl.origin);
+      res.setHeader('Vary', 'Origin');
+    }
     res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
     res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
     return res.status(204).end();
@@ -116,6 +110,10 @@ module.exports = async function handler(req, res) {
 
   if (req.method !== 'POST') {
     return res.status(405).json({ ok: false, error: 'Method Not Allowed' });
+  }
+
+  if (!checkApiRateLimit(req, 'quiz-result', 120)) {
+    return res.status(429).json({ ok: false, error: 'Quá nhiều yêu cầu, vui lòng thử lại sau ít phút.' });
   }
 
   if (!isSupabaseConfigured()) {
@@ -185,10 +183,10 @@ module.exports = async function handler(req, res) {
     }
   }
 
-  if (typeof rawStartedAt !== 'string' || !rawStartedAt.trim() || Number.isNaN(Date.parse(rawStartedAt.trim()))) {
+  if (!isValidIsoTimestamp(rawStartedAt)) {
     return res.status(400).json({ ok: false, error: 'Trường startedAt phải là chuỗi ISO 8601 hợp lệ.' });
   }
-  if (typeof rawSubmittedAt !== 'string' || !rawSubmittedAt.trim() || Number.isNaN(Date.parse(rawSubmittedAt.trim()))) {
+  if (!isValidIsoTimestamp(rawSubmittedAt)) {
     return res.status(400).json({ ok: false, error: 'Trường submittedAt phải là chuỗi ISO 8601 hợp lệ.' });
   }
 
@@ -226,6 +224,9 @@ module.exports = async function handler(req, res) {
 
   if (!global.quizResultCache) global.quizResultCache = new Map();
   if (!global.quizResultInFlight) global.quizResultInFlight = new Map();
+  if (global.quizResultCache.size > 2000) {
+    global.quizResultCache.clear();
+  }
 
   const cached = global.quizResultCache.get(attemptId);
   if (cached) {
@@ -238,16 +239,21 @@ module.exports = async function handler(req, res) {
       const result = await inFlightPromise;
       return res.status(200).json({ ok: true, ...result, duplicate: true });
     } catch (err) {
-      return res.status(502).json({ ok: false, error: err.message || 'Lỗi xử lý lượt thi đồng thời.' });
+      return res.status(err.statusCode || 502).json({ ok: false, error: err.message || 'Lỗi xử lý lượt thi đồng thời.' });
     }
   }
 
   const executeResultProcess = (async () => {
     const existingRes = await getEduQuizAttempt(attemptId);
     if (!existingRes.ok) {
-      throw new Error(`Không thể kiểm tra dữ liệu bài thi (Mã lỗi: ${existingRes.error}).`);
+      throw new Error('Không thể kiểm tra dữ liệu bài thi.');
     }
     if (existingRes.row) {
+      if (existingRes.row.portal !== 'hoinhap') {
+        const conflictErr = new Error('Mã lượt thi thuộc cổng đào tạo khác.');
+        conflictErr.statusCode = 409;
+        throw conflictErr;
+      }
       const storedResult = formatStoredResult(existingRes.row, unit);
       global.quizResultCache.set(attemptId, storedResult);
       return storedResult;
@@ -278,7 +284,7 @@ module.exports = async function handler(req, res) {
 
     const threshold = getThresholdForUnit(unit);
     const passed = score >= threshold;
-    const DATASET_VERSION = 'a155b467c6990e7b9f51060f9ddad6ffbb196443c61afc2a9b1f830e987cb3c4';
+    const DATASET_VERSION = '1f1864a2580138c0d22dd3677df5f38e3bf904234b1e5fcf7c31bb999203cc73';
     const serverSubmittedAt = new Date().toISOString();
     const originBase = originUrl && originUrl.origin ? originUrl.origin : host ? `https://${host}` : 'https://daotao.banhmimahai.vn';
     const derivedPageUrl = `${originBase}/hoinhap/`;
@@ -309,16 +315,22 @@ module.exports = async function handler(req, res) {
 
     const insertRes = await insertEduQuizAttemptIfAbsent(record);
     if (!insertRes.ok) {
-      throw new Error(`Không thể ghi kết quả thi vào hệ thống (${insertRes.error}).`);
+      throw new Error('Không thể ghi kết quả thi vào hệ thống.');
     }
 
     if (!insertRes.inserted) {
       const refetchRes = await getEduQuizAttempt(attemptId);
-      if (refetchRes.ok && refetchRes.row) {
-        const storedResult = formatStoredResult(refetchRes.row, unit);
-        global.quizResultCache.set(attemptId, storedResult);
-        return storedResult;
+      if (!refetchRes.ok || !refetchRes.row) {
+        throw new Error('Không thể xác minh kết quả lượt thi sau xung đột đồng thời.');
       }
+      if (refetchRes.row.portal !== 'hoinhap') {
+        const conflictErr = new Error('Mã lượt thi thuộc cổng đào tạo khác.');
+        conflictErr.statusCode = 409;
+        throw conflictErr;
+      }
+      const storedResult = formatStoredResult(refetchRes.row, unit);
+      global.quizResultCache.set(attemptId, storedResult);
+      return storedResult;
     }
 
     const newResultData = {
@@ -344,7 +356,7 @@ module.exports = async function handler(req, res) {
     const resultData = await executeResultProcess;
     return res.status(200).json({ ok: true, ...resultData });
   } catch (err) {
-    return res.status(502).json({ ok: false, error: err.message || 'Lỗi lưu kết quả thi.' });
+    return res.status(err.statusCode || 502).json({ ok: false, error: err.message || 'Lỗi lưu kết quả thi.' });
   } finally {
     global.quizResultInFlight.delete(attemptId);
   }

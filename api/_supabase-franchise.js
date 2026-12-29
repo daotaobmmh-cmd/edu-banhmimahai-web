@@ -1,5 +1,13 @@
 const fs = require('fs');
 const path = require('path');
+const {
+  isApprovedEduDomain,
+  isSupabaseConfigured,
+  isValidIsoTimestamp,
+  checkApiRateLimit,
+  checkApprovedRequestOrigin,
+  supabaseEduRequest,
+} = require('./_supabase-edu');
 
 const MIN_CANONICAL_QUESTIONS = 130;
 const DATASET_VERSION = 'franchise-v2.0';
@@ -8,18 +16,11 @@ const SUPABASE_TIMEOUT_MS = 8000;
 let canonicalAnswerKey = null;
 
 function isApprovedDomain(d) {
-  if (!d) return true;
-  return (
-    d === 'daotao.banhmimahai.vn' ||
-    d.endsWith('.banhmimahai.vn') ||
-    d.endsWith('.vercel.app') ||
-    d === 'localhost' ||
-    d === '127.0.0.1'
-  );
+  return isApprovedEduDomain(d);
 }
 
 function normalizeLearnerKey(raw) {
-  if (raw === undefined || raw === null) return null;
+  if (typeof raw !== 'string' && typeof raw !== 'number') return null;
   const cleaned = String(raw)
     .trim()
     .replace(/[\s.\-_\/]/g, '')
@@ -78,66 +79,8 @@ function getCanonicalAnswerKey() {
   }
 }
 
-function isSupabaseConfigured() {
-  return Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY);
-}
-
 async function supabaseRequest(pathAndQuery, options = {}) {
-  const baseUrl = String(process.env.SUPABASE_URL || '').trim().replace(/\/+$/, '');
-  const serviceKey = String(process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
-  if (!baseUrl || !serviceKey) {
-    return { ok: false, status: 0, data: null, error: 'Supabase not configured' };
-  }
-
-  const url = `${baseUrl}/rest/v1/${pathAndQuery}`;
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), SUPABASE_TIMEOUT_MS);
-
-  try {
-    const isLegacyJwt = !serviceKey.startsWith('sb_secret_') && serviceKey.split('.').length === 3;
-    const headers = {
-      apikey: serviceKey,
-      ...(isLegacyJwt ? { Authorization: `Bearer ${serviceKey}` } : {}),
-      'Content-Type': 'application/json',
-      ...(options.headers || {}),
-    };
-    const method = options.method || 'GET';
-    const fetchFn = global.customSupabaseFetch || fetch;
-    const res = await fetchFn(url, {
-      method,
-      headers,
-      body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
-      signal: controller.signal,
-    });
-    clearTimeout(timeoutId);
-
-    const text = await res.text().catch(() => '');
-    let data = null;
-    if (text) {
-      try {
-        data = JSON.parse(text);
-      } catch (e) {
-        data = text;
-      }
-    }
-    if (!res.ok) {
-      const errorMsg =
-        typeof data === 'object' && data && data.message ? data.message : `HTTP ${res.status}`;
-      console.error('[supabase-franchise]', method, pathAndQuery.split('?')[0], 'HTTP', res.status, errorMsg);
-      return {
-        ok: false,
-        status: res.status,
-        data,
-        error: errorMsg,
-      };
-    }
-    return { ok: true, status: res.status, data, error: null };
-  } catch (err) {
-    clearTimeout(timeoutId);
-    const errorMsg = err.message || 'Network error';
-    console.error('[supabase-franchise]', options.method || 'GET', pathAndQuery.split('?')[0], 'ERR', errorMsg);
-    return { ok: false, status: 0, data: null, error: errorMsg };
-  }
+  return supabaseEduRequest(pathAndQuery, options);
 }
 
 async function getLearnerProgress(learnerKey) {
@@ -146,6 +89,26 @@ async function getLearnerProgress(learnerKey) {
   if (!res.ok) return { ok: false, row: null, error: res.error };
   const row = Array.isArray(res.data) && res.data.length > 0 ? res.data[0] : null;
   return { ok: true, row, error: null };
+}
+
+async function insertLearnerProgressIfAbsent(record) {
+  const payload = {
+    dataset_version: DATASET_VERSION,
+    ...record,
+  };
+  const res = await supabaseRequest('franchise_learner_progress?on_conflict=learner_key', {
+    method: 'POST',
+    headers: {
+      Prefer: 'resolution=ignore-duplicates,return=representation',
+    },
+    body: payload,
+  });
+  if (!res.ok) return { ok: false, inserted: false, row: null, error: res.error };
+  const rows = Array.isArray(res.data) ? res.data : [];
+  if (rows.length > 0) {
+    return { ok: true, inserted: true, row: rows[0], error: null };
+  }
+  return { ok: true, inserted: false, row: null, error: null };
 }
 
 async function upsertLearnerProgress(record) {
@@ -163,6 +126,28 @@ async function upsertLearnerProgress(record) {
   if (!res.ok) return { ok: false, row: null, error: res.error };
   const row = Array.isArray(res.data) && res.data.length > 0 ? res.data[0] : null;
   return { ok: true, row, error: null };
+}
+
+async function insertExamAttemptIfAbsent(attemptRecord) {
+  const payload = {
+    dataset_version: DATASET_VERSION,
+    ...attemptRecord,
+  };
+  const res = await supabaseRequest('franchise_exam_attempts?on_conflict=attempt_id', {
+    method: 'POST',
+    headers: {
+      Prefer: 'resolution=ignore-duplicates,return=representation',
+    },
+    body: payload,
+  });
+  if (!res.ok) {
+    return { ok: false, inserted: false, row: null, error: res.error };
+  }
+  const rows = Array.isArray(res.data) ? res.data : [];
+  if (rows.length > 0) {
+    return { ok: true, inserted: true, row: rows[0], error: null };
+  }
+  return { ok: true, inserted: false, row: null, error: null };
 }
 
 async function upsertExamAttempt(attemptRecord) {
@@ -206,8 +191,11 @@ async function markRemediationCertified(attemptId, learnerKey, completedAtISO) {
       },
     }
   );
-  if (!attemptRes.ok) {
-    return { ok: false, error: attemptRes.error };
+  if (!attemptRes.ok || !Array.isArray(attemptRes.data) || attemptRes.data.length === 0) {
+    return {
+      ok: false,
+      error: attemptRes.error || 'Không tìm thấy bản ghi lượt thi để cấp chứng nhận.',
+    };
   }
 
   const progRes = await supabaseRequest(`franchise_learner_progress?learner_key=eq.${encLearner}`, {
@@ -221,11 +209,13 @@ async function markRemediationCertified(attemptId, learnerKey, completedAtISO) {
       active_exam_state: null,
     },
   });
-  if (!progRes.ok) {
-    return { ok: false, error: progRes.error };
+  if (!progRes.ok || !Array.isArray(progRes.data) || progRes.data.length === 0) {
+    return {
+      ok: false,
+      error: progRes.error || 'Không tìm thấy hồ sơ học viên để cập nhật chứng nhận.',
+    };
   }
-  const row = Array.isArray(progRes.data) && progRes.data.length > 0 ? progRes.data[0] : null;
-  return { ok: true, row, error: null };
+  return { ok: true, row: progRes.data[0], error: null };
 }
 
 function formatProgressForClient(row) {
@@ -254,13 +244,18 @@ module.exports = {
   MIN_CANONICAL_QUESTIONS,
   DATASET_VERSION,
   isApprovedDomain,
+  isValidIsoTimestamp,
+  checkApiRateLimit,
+  checkApprovedRequestOrigin,
   normalizeLearnerKey,
   detectPhoneAndCode,
   getCanonicalAnswerKey,
   isSupabaseConfigured,
   supabaseRequest,
   getLearnerProgress,
+  insertLearnerProgressIfAbsent,
   upsertLearnerProgress,
+  insertExamAttemptIfAbsent,
   upsertExamAttempt,
   getExamAttempt,
   markRemediationCertified,

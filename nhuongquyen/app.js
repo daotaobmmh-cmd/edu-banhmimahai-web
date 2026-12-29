@@ -451,6 +451,7 @@ function app() {
                     attemptId: this.testAttemptId,
                     questionIds: this.testQuestions.map(q => q.id),
                     answers: { ...this.testAnswers },
+                    remediationAnswers: {},
                     startedAt: this.testStartedAtISO || new Date().toISOString(),
                     wrongIds: [],
                     remediationMasteredIds: [],
@@ -464,6 +465,7 @@ function app() {
                     attemptId: this.testAttemptId,
                     questionIds: this.testQuestions.map(q => q.id),
                     answers: { ...this.testAnswers },
+                    remediationAnswers: { ...this.remediationAnswers },
                     startedAt: this.testStartedAtISO || new Date().toISOString(),
                     wrongIds: [...this.remediationWrongIds],
                     remediationMasteredIds: [...this.remediationMasteredIds],
@@ -640,6 +642,7 @@ function app() {
 
             const localData = this.loadLocalLearner(norm);
             let serverData = null;
+            let hasAuthoritativeServer = false;
 
             if (typeof fetch === 'function') {
                 const controller = new AbortController();
@@ -651,15 +654,18 @@ function app() {
                     });
                     clearTimeout(timer);
                     if (res.ok) {
-                        const json = await res.json();
-                        if (json && json.ok && json.dbConfigured) {
+                        const json = await res.json().catch(() => null);
+                        if (json && json.ok && json.dbConfigured !== false) {
                             this.syncStatus = 'synced';
+                            hasAuthoritativeServer = true;
                             if (json.found && json.progress) {
                                 serverData = json.progress;
                             }
                         } else {
                             this.syncStatus = 'offline';
                         }
+                    } else {
+                        this.syncStatus = 'offline';
                     }
                 } catch (e) {
                     clearTimeout(timer);
@@ -667,7 +673,7 @@ function app() {
                 }
             }
 
-            this.mergeLearnerState(localData, serverData);
+            this.mergeLearnerState(localData, serverData, hasAuthoritativeServer);
             this.gateLoading = false;
 
             if (this.learnerName && this.learnerName.trim().length > 0) {
@@ -684,7 +690,7 @@ function app() {
             }
         },
 
-        mergeLearnerState(localData, serverData) {
+        mergeLearnerState(localData, serverData, hasAuthoritativeServer = false) {
             const validSet = this.validIdSet;
             const localMastered = localData ? uniqueIds(localData.studyMasteredIds, validSet) : [];
             const serverMastered = serverData ? uniqueIds(serverData.studyMasteredIds, validSet) : [];
@@ -711,9 +717,9 @@ function app() {
             const localChunkWrong = localData ? uniqueIds(localData.chunkWrongIds, validSet) : [];
             this.chunkWrongIds = uniqueIds([...localChunkWrong, ...this.studyRetryQueue], validSet);
 
-            // Certified state wins from either source
+            // Certified state: authoritative server overrides stale/forged localStorage
             const serverCertified = Boolean(serverData && (serverData.phase === 'certified' || serverData.certifiedAt));
-            const localCertified = Boolean(localData && (localData.phase === 'certified' || localData.isCertified));
+            const localCertified = !hasAuthoritativeServer && Boolean(localData && (localData.phase === 'certified' || localData.isCertified));
 
             if (serverCertified || localCertified) {
                 this.isCertified = true;
@@ -747,6 +753,21 @@ function app() {
                 this.testQuestions = this.hydrateQuestionsFromIds(chosenExam.questionIds);
                 this.remediationWrongIds = uniqueIds(chosenExam.wrongIds, validSet);
                 this.remediationMasteredIds = uniqueIds(chosenExam.remediationMasteredIds, validSet);
+                const restoredRemAnswers = {};
+                if (chosenExam.remediationAnswers && typeof chosenExam.remediationAnswers === 'object' && !Array.isArray(chosenExam.remediationAnswers)) {
+                    Object.entries(chosenExam.remediationAnswers).forEach(([qId, ans]) => {
+                        const cleanAns = String(ans || '').trim().toLowerCase();
+                        if (validSet.has(qId) && ['a', 'b', 'c', 'd'].includes(cleanAns)) {
+                            restoredRemAnswers[qId] = cleanAns;
+                        }
+                    });
+                }
+                this.remediationMasteredIds.forEach(qId => {
+                    if (!restoredRemAnswers[qId] && this.questionsById[qId] && this.questionsById[qId].correctAnswer) {
+                        restoredRemAnswers[qId] = this.questionsById[qId].correctAnswer;
+                    }
+                });
+                this.remediationAnswers = restoredRemAnswers;
                 const remMastered = new Set(this.remediationMasteredIds);
                 const rawQ = uniqueIds(chosenExam.remediationQueueIds, validSet).filter(id => !remMastered.has(id));
                 this.remediationQueueIds = rawQ.length > 0
@@ -1138,6 +1159,10 @@ function app() {
                 return;
             }
 
+            if (this.studySyncTimeout) {
+                clearTimeout(this.studySyncTimeout);
+                this.studySyncTimeout = null;
+            }
             this.studyNotice = '';
             this.showUnansweredJump = false;
             this.showConfirmSubmit = false;
@@ -1266,6 +1291,10 @@ function app() {
         async submitTest(auto = false) {
             this.showConfirmSubmit = false;
             this.showUnansweredJump = false;
+            if (this.examSyncTimeout) {
+                clearTimeout(this.examSyncTimeout);
+                this.examSyncTimeout = null;
+            }
             if (this.testTimerInterval) {
                 clearInterval(this.testTimerInterval);
                 this.testTimerInterval = null;
@@ -1323,6 +1352,16 @@ function app() {
             // Wait for server score confirmation when possible
             const serverResult = await this.postQuizResult(payload);
 
+            // Fail-closed: when fetch exists and server failed, do NOT certify locally
+            if (typeof fetch === 'function' && !serverResult) {
+                this.isCertified = false;
+                this.phase = 'exam_ready';
+                this.currentView = 'result';
+                this.saveLocalLearner();
+                this.scrollToTop();
+                return;
+            }
+
             const finalScore = serverResult && typeof serverResult.score === 'number' ? serverResult.score : correct;
             const finalWrongIds = serverResult && Array.isArray(serverResult.wrongIds) ? serverResult.wrongIds : wrongIds;
             const finalPassedFloor = serverResult && typeof serverResult.passedFloor === 'boolean'
@@ -1371,11 +1410,20 @@ function app() {
             this.scrollToTop();
         },
 
-        async postQuizResult(overridePayload = null) {
-            if (this.isSubmittingResult) return null;
-            this.isSubmittingResult = true;
-            this.resultSendingStatus = 'sending';
+        clearPendingQuizIfMatches(attemptId) {
+            try {
+                const pendingStr = this.safeGetStorage('nhuongquyen:pendingQuizResult');
+                if (!pendingStr) return;
+                const parsed = JSON.parse(pendingStr);
+                if (!attemptId || (parsed && parsed.attemptId === attemptId)) {
+                    this.safeRemoveStorage('nhuongquyen:pendingQuizResult');
+                }
+            } catch (e) {
+                this.safeRemoveStorage('nhuongquyen:pendingQuizResult');
+            }
+        },
 
+        async postQuizResult(overridePayload = null) {
             let payload = overridePayload;
             if (!payload) {
                 try {
@@ -1384,38 +1432,104 @@ function app() {
                 } catch (e) {}
             }
             if (!payload || typeof fetch !== 'function') {
-                this.isSubmittingResult = false;
                 return null;
             }
 
-            const controller = new AbortController();
-            const timer = setTimeout(() => controller.abort(), 10000);
-            try {
-                const res = await fetch('/api/franchise-quiz-result/', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload),
-                    signal: controller.signal
-                });
-                clearTimeout(timer);
-                const data = await res.json();
-                if (data && data.ok) {
-                    this.resultSendingStatus = 'success';
-                    this.resultSaved = true;
-                    this.resultAutoRetryAttempt = 0;
-                    this.safeRemoveStorage('nhuongquyen:pendingQuizResult');
-                    return data;
+            while (this._submittingAttemptPromise) {
+                if (this._submittingAttemptId === payload.attemptId) {
+                    return await this._submittingAttemptPromise;
                 }
-                this.resultSendingStatus = 'error';
-                this.resultErrorMessage = (data && data.error) || 'Chưa lưu được kết quả do mạng yếu.';
-                return null;
-            } catch (err) {
-                clearTimeout(timer);
-                this.resultSendingStatus = 'error';
-                this.resultErrorMessage = 'Mạng đang chập chờn, chưa gửi được kết quả.';
-                return null;
+                await this._submittingAttemptPromise.catch(() => null);
+            }
+
+            const isCurrentAttempt = () => !this.testAttemptId || this.testAttemptId === payload.attemptId;
+
+            const runSubmit = (async () => {
+                this.isSubmittingResult = true;
+                this._submittingAttemptId = payload.attemptId;
+                if (isCurrentAttempt()) this.resultSendingStatus = 'sending';
+
+                const controller = new AbortController();
+                const timer = setTimeout(() => controller.abort(), 10000);
+                try {
+                    const res = await fetch('/api/franchise-quiz-result/', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload),
+                        signal: controller.signal
+                    });
+                    clearTimeout(timer);
+                    const data = await res.json().catch(() => null);
+                    const isSyncedOk = Boolean(res.ok && data && data.ok && data.dbSynced !== false);
+
+                    if (isSyncedOk) {
+                        this.clearPendingQuizIfMatches(payload.attemptId);
+                        if (isCurrentAttempt()) {
+                            this.resultSendingStatus = 'success';
+                            this.resultSaved = true;
+                            this.resultAutoRetryAttempt = 0;
+                            if (typeof data.score === 'number') this.resultScore = data.score;
+                            if (typeof data.passedFloor === 'boolean') this.resultPassed = data.passedFloor;
+                            if (data.certified === true && this.currentView === 'result' && !this.isCertified) {
+                                this.isCertified = true;
+                                this.certifiedAt = data.certifiedAt || new Date().toISOString();
+                                this.certificateCode = payload.attemptId;
+                                this.phase = 'certified';
+                                this.saveLocalLearner();
+                                this.scheduleCertLayout();
+                                this.launchConfetti('celebrate');
+                            } else if (
+                                data.passedFloor === true &&
+                                Array.isArray(data.wrongIds) &&
+                                data.wrongIds.length > 0 &&
+                                this.currentView === 'result' &&
+                                !this.isCertified
+                            ) {
+                                this.phase = 'remediation';
+                                this.showRemediationIntro = true;
+                                this.remediationWrongIds = [...data.wrongIds];
+                                this.remediationQueueIds = [...data.wrongIds];
+                                this.remediationMasteredIds = [];
+                                this.remediationAnswers = {};
+                                this.remediationError = '';
+                                this.currentView = 'remediation';
+                                this.loadCurrentRemediationQuestion();
+                                this.saveLocalLearner();
+                                this.syncExamStateToServer(true);
+                                this.launchConfetti('soft');
+                            }
+                        }
+                        return data;
+                    }
+
+                    if (res.status === 400 || res.status === 403 || res.status === 409) {
+                        this.clearPendingQuizIfMatches(payload.attemptId);
+                    }
+                    if (isCurrentAttempt()) {
+                        this.resultSendingStatus = 'error';
+                        this.resultErrorMessage = (data && data.error) || 'Chưa lưu được kết quả do mạng yếu.';
+                    }
+                    return null;
+                } catch (err) {
+                    clearTimeout(timer);
+                    if (isCurrentAttempt()) {
+                        this.resultSendingStatus = 'error';
+                        this.resultErrorMessage = 'Mạng đang chập chờn, chưa gửi được kết quả.';
+                    }
+                    return null;
+                } finally {
+                    this.isSubmittingResult = false;
+                    this._submittingAttemptId = null;
+                }
+            })();
+
+            this._submittingAttemptPromise = runSubmit;
+            try {
+                return await runSubmit;
             } finally {
-                this.isSubmittingResult = false;
+                if (this._submittingAttemptPromise === runSubmit) {
+                    this._submittingAttemptPromise = null;
+                }
             }
         },
 
@@ -1464,6 +1578,7 @@ function app() {
                     this.remediationMasteredIds = [...this.remediationMasteredIds, q.id];
                 }
                 this.remediationNextCooldownMs = 0;
+                this.syncExamStateToServer(false);
             } else {
                 this.startRemediationCooldown(COOLDOWN_MS);
             }
@@ -1513,46 +1628,50 @@ function app() {
                         signal: controller.signal
                     });
                     clearTimeout(timer);
-                    if (res.ok) {
-                        const data = await res.json();
-                        if (data && data.ok && data.certified) {
-                            this.isCertified = true;
-                            this.certifiedAt = data.certifiedAt || new Date().toISOString();
-                            this.certificateCode = data.certificateCode || this.testAttemptId;
-                            this.phase = 'certified';
-                            this.showRemediationIntro = false;
-                            this.currentView = 'result';
-                            this.saveLocalLearner();
-                            this.remediationSubmitting = false;
-                            this.scheduleCertLayout();
-                            this.launchConfetti('celebrate');
-                            this.scrollToTop();
-                            return;
-                        }
-                        if (data && Array.isArray(data.remainingWrongIds) && data.remainingWrongIds.length > 0) {
-                            this.remediationQueueIds = [...data.remainingWrongIds];
-                            this.remediationMasteredIds = this.remediationMasteredIds.filter(
-                                id => !data.remainingWrongIds.includes(id)
-                            );
-                            this.loadCurrentRemediationQuestion();
-                            this.remediationError = 'Vẫn còn câu chưa đúng, anh chị chọn lại nhé.';
+                    const data = await res.json().catch(() => null);
+                    if (res.ok && data && data.ok && data.certified) {
+                        if (data.synced === false) {
+                            this.remediationError = 'Chưa lưu được chứng nhận do mạng yếu. Anh chị bấm thử lại nhé.';
                             this.remediationSubmitting = false;
                             return;
                         }
+                        this.isCertified = true;
+                        this.certifiedAt = data.certifiedAt || new Date().toISOString();
+                        this.certificateCode = data.certificateCode || this.testAttemptId;
+                        this.phase = 'certified';
+                        this.showRemediationIntro = false;
+                        this.currentView = 'result';
+                        this.saveLocalLearner();
+                        this.remediationSubmitting = false;
+                        this.scheduleCertLayout();
+                        this.launchConfetti('celebrate');
+                        this.scrollToTop();
+                        return;
                     }
-                    // Transient error when DB is active -> prompt retry
-                    if (this.syncStatus === 'synced') {
-                        this.remediationError = 'Mạng đang chập chờn, chưa cấp chứng nhận được. Anh chị bấm thử lại nhé.';
+                    if (res.ok && data && Array.isArray(data.remainingWrongIds) && data.remainingWrongIds.length > 0) {
+                        this.remediationQueueIds = [...data.remainingWrongIds];
+                        this.remediationMasteredIds = this.remediationMasteredIds.filter(
+                            id => !data.remainingWrongIds.includes(id)
+                        );
+                        this.loadCurrentRemediationQuestion();
+                        this.remediationError = 'Vẫn còn câu chưa đúng, anh chị chọn lại nhé.';
                         this.remediationSubmitting = false;
                         return;
                     }
+                    if (!res.ok) {
+                        this.remediationError = (data && data.error) || 'Mạng đang chập chờn, chưa cấp chứng nhận được. Anh chị bấm thử lại nhé.';
+                        this.remediationSubmitting = false;
+                        return;
+                    }
+                    // Fail-closed: never issue local-only certification when fetch is active
+                    this.remediationError = 'Mạng đang chập chờn, chưa cấp chứng nhận được. Anh chị bấm thử lại nhé.';
+                    this.remediationSubmitting = false;
+                    return;
                 } catch (e) {
                     clearTimeout(timer);
-                    if (this.syncStatus === 'synced') {
-                        this.remediationError = 'Mạng bị gián đoạn. Anh chị kiểm tra lại sóng rồi bấm thử lại nhé.';
-                        this.remediationSubmitting = false;
-                        return;
-                    }
+                    this.remediationError = 'Mạng bị gián đoạn. Anh chị kiểm tra lại sóng rồi bấm thử lại nhé.';
+                    this.remediationSubmitting = false;
+                    return;
                 }
             }
 

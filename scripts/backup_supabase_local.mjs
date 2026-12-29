@@ -89,11 +89,49 @@ function sha256(buf) {
 
 function escapeCsvCell(val) {
   if (val === null || val === undefined) return '';
-  const str = typeof val === 'object' ? JSON.stringify(val) : String(val);
+  let str = typeof val === 'object' ? JSON.stringify(val) : String(val);
+  if (typeof val === 'string' && /^[=+\-@\t\r]/.test(str)) {
+    str = `'${str}`;
+  }
   if (/[",\r\n]/.test(str)) {
     return `"${str.replace(/"/g, '""')}"`;
   }
   return str;
+}
+
+function countCsvDataRows(csvText) {
+  const clean = csvText.startsWith('\uFEFF') ? csvText.slice(1) : csvText;
+  if (!clean.trim()) return 0;
+  let records = 0;
+  let inQuotes = false;
+  let hasContent = false;
+  for (let i = 0; i < clean.length; i++) {
+    const ch = clean[i];
+    if (inQuotes) {
+      if (ch === '"') {
+        if (clean[i + 1] === '"') {
+          i++;
+        } else {
+          inQuotes = false;
+        }
+      }
+      continue;
+    }
+    if (ch === '"') {
+      inQuotes = true;
+      hasContent = true;
+    } else if (ch === '\n') {
+      if (hasContent) {
+        records++;
+        hasContent = false;
+      }
+    } else if (ch !== '\r') {
+      hasContent = true;
+    }
+  }
+  if (hasContent) records++;
+  // Subtract header row
+  return Math.max(0, records - 1);
 }
 
 function toUtf8BomCsv(rows) {
@@ -121,34 +159,58 @@ function parseContentRangeTotal(headerVal) {
 async function fetchTableAll(baseUrl, serviceKey, table, fetchImpl = fetch) {
   const isLegacyJwt = !serviceKey.startsWith('sb_secret_') && serviceKey.split('.').length === 3;
   const rows = [];
-  let offset = 0;
+  let lastId = 0;
+  let expectedTotal = null;
+  let page = 0;
 
   while (true) {
-    const end = offset + PAGE_SIZE - 1;
-    const res = await fetchImpl(`${baseUrl}/rest/v1/${table}?select=*&order=id.asc`, {
-      method: 'GET',
-      headers: {
-        apikey: serviceKey,
-        ...(isLegacyJwt ? { Authorization: `Bearer ${serviceKey}` } : {}),
-        Range: `${offset}-${end}`,
-        'Range-Unit': 'items',
-        Prefer: 'count=exact',
-      },
-    });
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 15000);
+    let res;
+    try {
+      res = await fetchImpl(
+        `${baseUrl}/rest/v1/${table}?select=*&id=gt.${lastId}&order=id.asc&limit=${PAGE_SIZE}`,
+        {
+          method: 'GET',
+          headers: {
+            apikey: serviceKey,
+            ...(isLegacyJwt ? { Authorization: `Bearer ${serviceKey}` } : {}),
+            ...(page === 0 ? { Prefer: 'count=exact' } : {}),
+          },
+          signal: controller.signal,
+        }
+      );
+    } finally {
+      clearTimeout(timeoutId);
+    }
     if (!res.ok && res.status !== 206) {
       const txt = await res.text().catch(() => '');
       throw new Error(`Backup query failed for ${table}: HTTP ${res.status} ${txt.slice(0, 200)}`);
+    }
+    if (page === 0) {
+      expectedTotal = parseContentRangeTotal(res.headers?.get?.('content-range'));
     }
     const batch = await res.json();
     if (!Array.isArray(batch)) {
       throw new Error(`Unexpected non-array response for ${table}`);
     }
-    rows.push(...batch);
-    const total = parseContentRangeTotal(res.headers?.get?.('content-range'));
-    if (batch.length < PAGE_SIZE || (total !== null && rows.length >= total)) {
+    if (batch.length === 0) {
       break;
     }
-    offset += batch.length;
+    rows.push(...batch);
+    const tailId = Number(batch[batch.length - 1]?.id);
+    if (!Number.isFinite(tailId) || tailId <= lastId) {
+      throw new Error(`Keyset pagination stalled for ${table}: invalid tail id ${tailId}`);
+    }
+    lastId = tailId;
+    page++;
+    if (expectedTotal !== null && rows.length >= expectedTotal) {
+      break;
+    }
+  }
+
+  if (expectedTotal !== null && rows.length < expectedTotal) {
+    throw new Error(`Backup truncated for ${table}: expected ${expectedTotal} rows, got ${rows.length}`);
   }
 
   return rows;
@@ -158,7 +220,7 @@ function pruneOldSnapshots(snapshotsRoot, keepCount) {
   if (!Number.isFinite(keepCount) || keepCount <= 0) return [];
   const entries = fs
     .readdirSync(snapshotsRoot, { withFileTypes: true })
-    .filter((d) => d.isDirectory() && /^\d{8}_\d{6}$/.test(d.name))
+    .filter((d) => d.isDirectory() && /^\d{8}_\d{6}(?:_\d{2})?$/.test(d.name))
     .map((d) => d.name)
     .sort()
     .reverse();
@@ -173,8 +235,15 @@ function pruneOldSnapshots(snapshotsRoot, keepCount) {
 function writeSnapshot(tableDataMap, outBase, supabaseHost, keepCount, sourceMode) {
   const snapshotsRoot = path.join(outBase, 'supabase_snapshots');
   fs.mkdirSync(snapshotsRoot, { recursive: true });
-  const stamp = formatTimestamp();
-  const snapDir = path.join(snapshotsRoot, stamp);
+  const baseStamp = formatTimestamp();
+  let stamp = baseStamp;
+  let snapDir = path.join(snapshotsRoot, stamp);
+  let seq = 1;
+  while (fs.existsSync(snapDir) && seq <= 99) {
+    stamp = `${baseStamp}_${String(seq).padStart(2, '0')}`;
+    snapDir = path.join(snapshotsRoot, stamp);
+    seq++;
+  }
   fs.mkdirSync(snapDir, { recursive: true });
 
   const tablesManifest = {};
@@ -221,7 +290,10 @@ function writeSnapshot(tableDataMap, outBase, supabaseHost, keepCount, sourceMod
     total_rows: totalRows,
     row_counts: Object.fromEntries(TABLES.map((t) => [t, tablesManifest[t].row_count])),
   };
-  fs.writeFileSync(path.join(outBase, 'LATEST.json'), JSON.stringify(latest, null, 2), 'utf8');
+  const latestPath = path.join(outBase, 'LATEST.json');
+  const latestTmp = `${latestPath}.tmp`;
+  fs.writeFileSync(latestTmp, JSON.stringify(latest, null, 2), 'utf8');
+  fs.renameSync(latestTmp, latestPath);
 
   const pruned = pruneOldSnapshots(snapshotsRoot, keepCount);
   return { manifest, latest, pruned };
@@ -236,14 +308,21 @@ function verifySnapshot(snapDir) {
   const errors = [];
   const counts = {};
 
+  const resolvedSnap = path.resolve(snapDir);
+  let sumRows = 0;
+
   for (const table of TABLES) {
     const info = manifest.tables?.[table];
     if (!info) {
       errors.push(`Missing table entry in manifest: ${table}`);
       continue;
     }
-    const jsonPath = path.join(snapDir, info.json_file);
-    const csvPath = path.join(snapDir, info.csv_file);
+    const jsonPath = path.resolve(resolvedSnap, String(info.json_file || ''));
+    const csvPath = path.resolve(resolvedSnap, String(info.csv_file || ''));
+    if (!jsonPath.startsWith(resolvedSnap + path.sep) || !csvPath.startsWith(resolvedSnap + path.sep)) {
+      errors.push(`Path traversal detected in manifest entry: ${table}`);
+      continue;
+    }
     if (!fs.existsSync(jsonPath)) {
       errors.push(`Missing JSON file: ${info.json_file}`);
       continue;
@@ -267,7 +346,17 @@ function verifySnapshot(snapDir) {
     if (!Array.isArray(parsed) || parsed.length !== info.row_count) {
       errors.push(`Row count mismatch on ${table}: manifest=${info.row_count}, actual=${Array.isArray(parsed) ? parsed.length : 'non-array'}`);
     }
+    const csvRows = countCsvDataRows(csvBuf.toString('utf8'));
+    if (csvRows !== info.row_count) {
+      errors.push(`CSV row count mismatch on ${table}: manifest=${info.row_count}, csv=${csvRows}`);
+    }
+    const rowLen = Array.isArray(parsed) ? parsed.length : 0;
+    sumRows += rowLen;
     counts[table] = Array.isArray(parsed) ? parsed.length : -1;
+  }
+
+  if (typeof manifest.total_rows !== 'number' || sumRows !== manifest.total_rows) {
+    errors.push(`manifest.total_rows invalid or mismatch: manifest=${manifest.total_rows}, sum=${sumRows}`);
   }
 
   return { ok: errors.length === 0, snapshot_dir: snapDir, counts, errors };
@@ -276,26 +365,26 @@ function verifySnapshot(snapDir) {
 async function runSelfTest() {
   const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'edu-supa-backup-test-'));
   try {
-    // 1. Multi-page pagination test (> 1000 rows) + sb_secret_ header check
+    // 1. Keyset pagination test with short pages (simulated db-max-rows=500) + CSV formula neutralization + sb_secret_ header check
     const mockRows = Array.from({ length: 1205 }, (_, i) => ({
       id: i + 1,
-      learner_name: `Học viên "Test", #${i + 1}`,
+      learner_name: i === 0 ? '=SUM(A1:A2)' : `Học viên "Test", #${i + 1}`,
       note: 'Có dấu tiếng Việt\nxuống dòng',
       meta: { idx: i + 1 },
     }));
     const seenAuthHeaders = [];
     const mockFetch = async (url, opts) => {
       seenAuthHeaders.push('Authorization' in (opts.headers || {}));
-      const range = String(opts.headers?.Range || '0-999');
-      const [s, e] = range.split('-').map((x) => parseInt(x, 10));
-      const isBig = url.includes('/edu_quiz_attempts?');
+      const parsed = new URL(url);
+      const gtParam = parsed.searchParams.get('id') || 'gt.0';
+      const lastId = parseInt(gtParam.replace(/^gt\./, ''), 10) || 0;
+      const isBig = parsed.pathname.endsWith('/edu_quiz_attempts');
       const source = isBig ? mockRows : [{ id: 1, label: 'ok' }];
-      const slice = source.slice(s, e + 1);
-      const endIdx = s + Math.max(0, slice.length - 1);
+      const slice = source.filter((r) => r.id > lastId).slice(0, 500);
       return {
         ok: true,
         status: slice.length < source.length ? 206 : 200,
-        headers: { get: (k) => (k.toLowerCase() === 'content-range' ? `${s}-${endIdx}/${source.length}` : null) },
+        headers: { get: (k) => (k.toLowerCase() === 'content-range' ? `0-${Math.max(0, slice.length - 1)}/${source.length}` : null) },
         json: async () => slice,
         text: async () => JSON.stringify(slice),
       };
@@ -305,8 +394,27 @@ async function runSelfTest() {
     for (const table of TABLES) {
       dataMap[table] = await fetchTableAll('https://mock.supabase.co', 'sb_secret_test_key_123456', table, mockFetch);
     }
-    assert.equal(dataMap.edu_quiz_attempts.length, 1205, 'Pagination must fetch all 1205 rows');
+    assert.equal(dataMap.edu_quiz_attempts.length, 1205, 'Keyset pagination must fetch all 1205 rows across short 500-row pages');
     assert.equal(seenAuthHeaders.every((v) => v === false), true, 'sb_secret_ must omit Authorization Bearer');
+
+    // Premature truncation MUST throw (fail-closed)
+    let truncThrew = false;
+    try {
+      await fetchTableAll('https://mock.supabase.co', 'sb_secret_test_key_123456', 'edu_quiz_attempts', async (url) => {
+        const gt = parseInt(new URL(url).searchParams.get('id').replace(/^gt\./, ''), 10) || 0;
+        const slice = gt === 0 ? [{ id: 1 }] : [];
+        return {
+          ok: true,
+          status: 200,
+          headers: { get: (k) => (k.toLowerCase() === 'content-range' ? '0-0/50' : null) },
+          json: async () => slice,
+          text: async () => JSON.stringify(slice),
+        };
+      });
+    } catch {
+      truncThrew = true;
+    }
+    assert.equal(truncThrew, true, 'Truncated backup must throw instead of succeeding silently');
 
     const { manifest } = writeSnapshot(dataMap, tmpRoot, 'mock.supabase.co', 2, 'self-test');
     const ver = verifySnapshot(manifest.snapshot_dir);
@@ -317,14 +425,28 @@ async function runSelfTest() {
 
     const csvText = fs.readFileSync(path.join(manifest.snapshot_dir, 'edu_quiz_attempts.csv'), 'utf8');
     assert.ok(csvText.startsWith('\uFEFF'), 'CSV must include UTF-8 BOM');
-    assert.ok(csvText.includes('"Học viên ""Test"", #1"'), 'CSV must RFC-4180 escape quotes and commas');
+    assert.ok(csvText.includes("'=SUM(A1:A2)"), 'CSV must neutralize formula-triggering values');
+    assert.ok(csvText.includes('"Học viên ""Test"", #2"'), 'CSV must RFC-4180 escape quotes and commas');
 
-    // 2. Tamper detection MUST fail verify
+    // 2. Tamper detection & path traversal guard MUST fail verify
     fs.appendFileSync(path.join(manifest.snapshot_dir, 'edu_prompt_feedbacks.json'), ' ');
     const badVer = verifySnapshot(manifest.snapshot_dir);
     assert.equal(badVer.ok, false, 'Tampered snapshot must fail SHA-256 verification');
 
-    console.log(JSON.stringify({ ok: true, selfTest: 'backup_supabase_local', paginatedRows: 1205, tamperDetected: true }, null, 2));
+    const travManifest = JSON.parse(JSON.stringify(manifest));
+    travManifest.tables.edu_prompt_feedbacks.json_file = '..\\LATEST.json';
+    const travDir = fs.mkdtempSync(path.join(tmpRoot, 'trav-'));
+    fs.writeFileSync(path.join(travDir, 'manifest.json'), JSON.stringify(travManifest));
+    assert.equal(verifySnapshot(travDir).ok, false, 'Path traversal in manifest must fail verify');
+
+    // 3. Same-second collision avoidance + keepCount=0 disables pruning
+    const second = writeSnapshot(dataMap, tmpRoot, 'mock.supabase.co', 0, 'self-test');
+    assert.notEqual(second.manifest.snapshot_dir, manifest.snapshot_dir, 'Back-to-back snapshots must not collide');
+    assert.equal(second.pruned.length, 0, 'keepCount=0 must disable pruning');
+    const allDirs = fs.readdirSync(path.join(tmpRoot, 'supabase_snapshots')).filter((d) => /^\d{8}_\d{6}(?:_\d{2})?$/.test(d));
+    assert.equal(allDirs.length, 2, 'Both snapshots must be retained when keepCount=0');
+
+    console.log(JSON.stringify({ ok: true, selfTest: 'backup_supabase_local', paginatedRows: 1205, shortPageSafe: true, truncationFailClosed: true, formulaNeutralized: true, traversalBlocked: true, tamperDetected: true, collisionSafe: true, keepZeroOk: true }, null, 2));
   } finally {
     fs.rmSync(tmpRoot, { recursive: true, force: true });
   }
@@ -345,7 +467,8 @@ async function main() {
   }
 
   const outBase = String(args['out-dir'] || process.env.EDU_BACKUP_DIR || DEFAULT_BACKUP_BASE);
-  const keepCount = parseInt(String(args.keep || '30'), 10) || 30;
+  const parsedKeep = args.keep !== undefined ? parseInt(String(args.keep), 10) : 30;
+  const keepCount = Number.isFinite(parsedKeep) && parsedKeep >= 0 ? parsedKeep : 30;
 
   if (args['from-json-dir']) {
     const srcDir = String(args['from-json-dir']);
@@ -360,7 +483,12 @@ async function main() {
         console.error(`ERR: Missing table JSON file in ${srcDir}: ${table}.json`);
         process.exit(1);
       }
-      tableDataMap[table] = JSON.parse(fs.readFileSync(fp, 'utf8'));
+      const parsed = JSON.parse(fs.readFileSync(fp, 'utf8'));
+      if (!Array.isArray(parsed)) {
+        console.error(`ERR: Expected JSON array in ${srcDir}\\${table}.json`);
+        process.exit(1);
+      }
+      tableDataMap[table] = parsed;
     }
     const host = String(args.host || 'gbvetyusaaxrvyzzbygj.supabase.co');
     const result = writeSnapshot(tableDataMap, outBase, host, keepCount, 'from-json-dir');

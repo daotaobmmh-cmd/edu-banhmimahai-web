@@ -728,10 +728,20 @@ function app() {
             await this.postQuizResult(initialPayload);
         },
 
-        async postQuizResult(overridePayload = null) {
-            if (this.isSubmittingResult) return;
-            this.isSubmittingResult = true;
+        clearPendingQuizIfMatches(attemptId) {
+            try {
+                const raw = localStorage.getItem('kynangsale:pendingQuizResult');
+                if (!raw) return;
+                const parsed = JSON.parse(raw);
+                if (!attemptId || (parsed && parsed.attemptId === attemptId)) {
+                    localStorage.removeItem('kynangsale:pendingQuizResult');
+                }
+            } catch (e) {
+                try { localStorage.removeItem('kynangsale:pendingQuizResult'); } catch (_) {}
+            }
+        },
 
+        async postQuizResult(overridePayload = null) {
             let payload = overridePayload;
             if (!payload) {
                 try {
@@ -741,46 +751,80 @@ function app() {
             }
 
             if (!payload) {
-                this.isSubmittingResult = false;
                 return;
             }
 
-            try {
-                localStorage.setItem('kynangsale:pendingQuizResult', JSON.stringify(payload));
-            } catch (e) {}
-
-            try {
-                const controller = new AbortController();
-                const timer = setTimeout(() => controller.abort(), 10000);
-                const res = await fetch('/api/kynangsale-quiz-result/', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload),
-                    signal: controller.signal
-                });
-                clearTimeout(timer);
-                const data = await res.json();
-                if (data.ok) {
-                    if (typeof data.score === 'number') this.resultScore = data.score;
-                    if (typeof data.passed === 'boolean') this.resultPassed = data.passed;
-                    if (typeof data.threshold === 'number') this.resultThreshold = data.threshold;
-                    this.resultSendingStatus = 'success';
-                    this.resultSaved = true;
-                    this.resultAutoRetryAttempt = 0;
-                    try {
-                        localStorage.removeItem('kynangsale:pendingQuizResult');
-                    } catch (e) {}
-                } else {
-                    this.resultSendingStatus = 'error';
-                    this.resultErrorMessage = data.error || 'Không thể lưu kết quả thi.';
-                    this.scheduleClientAutoRetry(payload);
+            while (this._submittingAttemptPromise) {
+                if (this._submittingAttemptId === payload.attemptId) {
+                    return await this._submittingAttemptPromise;
                 }
-            } catch (err) {
-                this.resultSendingStatus = 'error';
-                this.resultErrorMessage = 'Không thể kết nối đến máy chủ.';
-                this.scheduleClientAutoRetry(payload);
+                await this._submittingAttemptPromise.catch(() => null);
+            }
+
+            const isCurrentAttempt = () => !this.testAttemptId || this.testAttemptId === payload.attemptId;
+
+            const runSubmit = (async () => {
+                this.isSubmittingResult = true;
+                this._submittingAttemptId = payload.attemptId;
+                if (isCurrentAttempt()) {
+                    try {
+                        localStorage.setItem('kynangsale:pendingQuizResult', JSON.stringify(payload));
+                    } catch (e) {}
+                }
+
+                try {
+                    const controller = new AbortController();
+                    const timer = setTimeout(() => controller.abort(), 10000);
+                    const res = await fetch('/api/kynangsale-quiz-result/', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload),
+                        signal: controller.signal
+                    });
+                    clearTimeout(timer);
+                    const data = await res.json().catch(() => ({}));
+                    if (res.ok && data && data.ok && data.dbSynced !== false) {
+                        this.clearPendingQuizIfMatches(payload.attemptId);
+                        if (isCurrentAttempt()) {
+                            if (typeof data.score === 'number') this.resultScore = data.score;
+                            if (typeof data.passed === 'boolean') this.resultPassed = data.passed;
+                            if (typeof data.threshold === 'number') this.resultThreshold = data.threshold;
+                            this.resultSendingStatus = 'success';
+                            this.resultSaved = true;
+                            this.resultAutoRetryAttempt = 0;
+                        }
+                    } else if (res.status === 400 || res.status === 403 || res.status === 409) {
+                        this.clearPendingQuizIfMatches(payload.attemptId);
+                        if (isCurrentAttempt()) {
+                            this.resultSendingStatus = 'error';
+                            this.resultErrorMessage = (data && data.error) || 'Dữ liệu bài thi không hợp lệ.';
+                        }
+                    } else {
+                        if (isCurrentAttempt()) {
+                            this.resultSendingStatus = 'error';
+                            this.resultErrorMessage = (data && data.error) || 'Không thể lưu kết quả thi.';
+                        }
+                        this.scheduleClientAutoRetry(payload);
+                    }
+                } catch (err) {
+                    if (isCurrentAttempt()) {
+                        this.resultSendingStatus = 'error';
+                        this.resultErrorMessage = 'Không thể kết nối đến máy chủ.';
+                    }
+                    this.scheduleClientAutoRetry(payload);
+                } finally {
+                    this.isSubmittingResult = false;
+                    this._submittingAttemptId = null;
+                }
+            })();
+
+            this._submittingAttemptPromise = runSubmit;
+            try {
+                return await runSubmit;
             } finally {
-                this.isSubmittingResult = false;
+                if (this._submittingAttemptPromise === runSubmit) {
+                    this._submittingAttemptPromise = null;
+                }
             }
         },
 
@@ -791,9 +835,14 @@ function app() {
             const backoffMs = Math.min(5000 * Math.pow(2, this.resultAutoRetryAttempt - 1), 20000);
             setTimeout(() => {
                 const rawPending = localStorage.getItem('kynangsale:pendingQuizResult');
-                if (rawPending && this.resultSendingStatus === 'error') {
-                    this.postQuizResult(payload).catch(() => {});
+                if (!rawPending || this.resultSendingStatus !== 'error') return;
+                try {
+                    const parsed = JSON.parse(rawPending);
+                    if (!parsed || parsed.attemptId !== payload.attemptId) return;
+                } catch (e) {
+                    return;
                 }
+                this.postQuizResult(payload).catch(() => {});
             }, backoffMs);
         },
 

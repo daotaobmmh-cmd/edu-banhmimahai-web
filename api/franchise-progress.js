@@ -1,6 +1,8 @@
 const {
   DATASET_VERSION,
-  isApprovedDomain,
+  isValidIsoTimestamp,
+  checkApiRateLimit,
+  checkApprovedRequestOrigin,
   normalizeLearnerKey,
   detectPhoneAndCode,
   getCanonicalAnswerKey,
@@ -12,41 +14,7 @@ const {
   formatProgressForClient,
 } = require('./_supabase-franchise');
 
-const RATE_LIMIT_MAX = 120;
-const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
-const rateBuckets = new Map();
-
-function getClientIp(req) {
-  const xff = (req.headers && req.headers['x-forwarded-for']) || '';
-  if (typeof xff === 'string' && xff.trim()) {
-    return xff.split(',')[0].trim();
-  }
-  const realIp = (req.headers && req.headers['x-real-ip']) || '';
-  if (typeof realIp === 'string' && realIp.trim()) {
-    return realIp.trim();
-  }
-  return (req.socket && req.socket.remoteAddress) || 'unknown';
-}
-
-function checkRateLimit(key) {
-  const now = Date.now();
-  const prev = rateBuckets.get(key) || [];
-  const fresh = prev.filter((ts) => now - ts < RATE_LIMIT_WINDOW_MS);
-  if (fresh.length >= RATE_LIMIT_MAX) {
-    rateBuckets.set(key, fresh);
-    return false;
-  }
-  fresh.push(now);
-  rateBuckets.set(key, fresh);
-  if (rateBuckets.size > 5000) {
-    for (const [k, arr] of rateBuckets.entries()) {
-      const alive = arr.filter((ts) => now - ts < RATE_LIMIT_WINDOW_MS);
-      if (alive.length === 0) rateBuckets.delete(k);
-      else rateBuckets.set(k, alive);
-    }
-  }
-  return true;
-}
+const ATTEMPT_ID_REGEX = /^[a-zA-Z0-9_-]{16,100}$/;
 
 function sanitizeIdList(arr, answerKeyMap) {
   if (!Array.isArray(arr)) return [];
@@ -76,7 +44,8 @@ function sanitizeRetryQueue(arr, answerKeyMap) {
 function sanitizeActiveExamState(raw, answerKeyMap) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const phase = raw.phase === 'remediation' ? 'remediation' : 'exam';
-  const attemptId = String(raw.attemptId || '').trim().slice(0, 100);
+  const rawAttemptId = String(raw.attemptId || '').trim();
+  const attemptId = ATTEMPT_ID_REGEX.test(rawAttemptId) ? rawAttemptId : '';
   const questionIds = sanitizeIdList(raw.questionIds, answerKeyMap).slice(0, 30);
   const wrongIds = sanitizeIdList(raw.wrongIds, answerKeyMap).slice(0, 30);
   const remediationMasteredIds = sanitizeIdList(raw.remediationMasteredIds, answerKeyMap).slice(0, 30);
@@ -93,21 +62,30 @@ function sanitizeActiveExamState(raw, answerKeyMap) {
     }
   }
 
-  const startedAt =
-    typeof raw.startedAt === 'string' && !isNaN(Date.parse(raw.startedAt))
-      ? raw.startedAt.trim()
-      : null;
+  const remediationAnswers = {};
+  if (raw.remediationAnswers && typeof raw.remediationAnswers === 'object' && !Array.isArray(raw.remediationAnswers)) {
+    for (const [k, v] of Object.entries(raw.remediationAnswers)) {
+      const qId = String(k || '').trim();
+      const val = String(v || '').trim().toLowerCase();
+      if (answerKeyMap.has(qId) && ['a', 'b', 'c', 'd'].includes(val)) {
+        remediationAnswers[qId] = val;
+      }
+    }
+  }
+
+  const startedAt = isValidIsoTimestamp(raw.startedAt) ? raw.startedAt.trim() : null;
 
   return {
     phase,
     attemptId,
     questionIds,
     answers,
+    remediationAnswers,
     startedAt,
     wrongIds,
     remediationMasteredIds,
     remediationQueueIds,
-    score: typeof raw.score === 'number' && raw.score >= 0 && raw.score <= 30 ? raw.score : null,
+    score: Number.isInteger(raw.score) && raw.score >= 0 && raw.score <= 30 ? raw.score : null,
   };
 }
 
@@ -125,26 +103,17 @@ function parseQueryCode(req) {
 }
 
 module.exports = async function handler(req, res) {
-  const host = (req.headers && (req.headers['x-forwarded-host'] || req.headers.host) || '').toLowerCase().split(':')[0];
-  const originHeader = (req.headers && (req.headers.origin || req.headers.referer)) || '';
-  let originUrl = null;
-  let originHost = '';
-
-  if (originHeader) {
-    try {
-      originUrl = new URL(originHeader);
-      originHost = originUrl.hostname.toLowerCase();
-    } catch (e) {
-      return res.status(403).json({ ok: false, error: 'Invalid Origin format.' });
-    }
+  const originCheck = checkApprovedRequestOrigin(req);
+  if (!originCheck.ok) {
+    return res.status(originCheck.status).json({ ok: false, error: originCheck.error });
   }
-
-  if (!isApprovedDomain(host) || (originHost && !isApprovedDomain(originHost))) {
-    return res.status(403).json({ ok: false, error: 'Forbidden. Origin mismatch or unauthorized host.' });
-  }
+  const { originUrl } = originCheck;
 
   if (req.method === 'OPTIONS') {
-    if (originUrl) res.setHeader('Access-Control-Allow-Origin', originUrl.origin);
+    if (originUrl) {
+      res.setHeader('Access-Control-Allow-Origin', originUrl.origin);
+      res.setHeader('Vary', 'Origin');
+    }
     res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
     res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
     return res.status(204).end();
@@ -154,12 +123,17 @@ module.exports = async function handler(req, res) {
     return res.status(405).json({ ok: false, error: 'Method Not Allowed' });
   }
 
-  const clientIp = getClientIp(req);
-  if (!checkRateLimit(clientIp)) {
+  if (!checkApiRateLimit(req, 'franchise-progress', 120)) {
     return res.status(429).json({ ok: false, error: 'Quá nhiều yêu cầu, vui lòng thử lại sau ít phút.' });
   }
 
-  const dbConfigured = isSupabaseConfigured();
+  if (!isSupabaseConfigured()) {
+    return res.status(503).json({
+      ok: false,
+      dbConfigured: false,
+      error: 'Hệ thống lưu trữ chưa được cấu hình.',
+    });
+  }
 
   // ===== GET ?code=<raw> =====
   if (req.method === 'GET') {
@@ -167,10 +141,6 @@ module.exports = async function handler(req, res) {
     const learnerKey = normalizeLearnerKey(rawCode);
     if (!learnerKey) {
       return res.status(400).json({ ok: false, error: 'Mã đối tác hoặc số điện thoại không hợp lệ (4–24 ký tự chữ/số).' });
-    }
-
-    if (!dbConfigured) {
-      return res.status(200).json({ ok: true, dbConfigured: false, found: false, progress: null });
     }
 
     const fetched = await getLearnerProgress(learnerKey);
@@ -208,35 +178,19 @@ module.exports = async function handler(req, res) {
     const incomingRetry = sanitizeRetryQueue(body.studyRetryQueue, answerKeyMap);
     const incomingChunk =
       typeof body.studyChunkIndex === 'number' && Number.isFinite(body.studyChunkIndex)
-        ? Math.max(0, Math.floor(body.studyChunkIndex))
+        ? Math.min(10000, Math.max(0, Math.floor(body.studyChunkIndex)))
         : 0;
 
-    if (!dbConfigured) {
-      const studyComplete = incomingMastered.length >= answerKeyMap.size;
-      return res.status(200).json({
-        ok: true,
-        dbConfigured: false,
+    const existingRes = await getLearnerProgress(learnerKey);
+    if (!existingRes.ok) {
+      return res.status(502).json({
+        ok: false,
+        dbConfigured: true,
         synced: false,
-        progress: {
-          learnerKey,
-          partnerCode,
-          phone,
-          learnerName: incomingName,
-          storeAddress: incomingAddress,
-          datasetVersion: DATASET_VERSION,
-          phase: studyComplete ? 'exam_ready' : 'study',
-          studyMasteredIds: incomingMastered,
-          studyRetryQueue: incomingRetry,
-          studyChunkIndex: incomingChunk,
-          activeExamState: null,
-          certifiedAt: null,
-          certificateCode: '',
-        },
+        error: 'Không thể đọc tiến độ hiện tại từ cơ sở dữ liệu.',
       });
     }
-
-    const existingRes = await getLearnerProgress(learnerKey);
-    const existing = existingRes.ok ? existingRes.row : null;
+    const existing = existingRes.row;
 
     const existingMastered = existing ? sanitizeIdList(existing.study_mastered_ids, answerKeyMap) : [];
     const mergedSet = new Set([...existingMastered, ...incomingMastered]);
@@ -245,10 +199,10 @@ module.exports = async function handler(req, res) {
 
     const existingPhase = existing ? existing.phase : 'study';
     let nextPhase = 'study';
-    if (existingPhase === 'certified') {
-      nextPhase = 'certified';
+    if (['certified', 'remediation', 'exam', 'exam_ready'].includes(existingPhase)) {
+      nextPhase = existingPhase;
     } else if (studyComplete) {
-      nextPhase = existingPhase === 'exam' || existingPhase === 'remediation' ? existingPhase : 'exam_ready';
+      nextPhase = 'exam_ready';
     }
 
     const nextChunk = existing
@@ -286,13 +240,56 @@ module.exports = async function handler(req, res) {
       return res.status(400).json({ ok: false, error: 'Dữ liệu bài thi không hợp lệ.' });
     }
 
-    if (!dbConfigured) {
-      return res.status(200).json({ ok: true, dbConfigured: false, synced: false });
+    const existingRes = await getLearnerProgress(learnerKey);
+    if (!existingRes.ok) {
+      return res.status(502).json({
+        ok: false,
+        dbConfigured: true,
+        synced: false,
+        error: 'Không thể đọc trạng thái bài thi từ cơ sở dữ liệu.',
+      });
+    }
+    const existing = existingRes.row;
+    const existingPhase = existing ? existing.phase : 'study';
+    const existingMastered = existing ? sanitizeIdList(existing.study_mastered_ids, answerKeyMap) : [];
+    const studyUnlocked =
+      existing &&
+      (existingMastered.length >= answerKeyMap.size ||
+        ['exam_ready', 'exam', 'remediation', 'certified'].includes(existingPhase));
+
+    if (!studyUnlocked) {
+      return res.status(403).json({
+        ok: false,
+        error: 'Vui lòng hoàn thành ôn tập trước khi thi.',
+      });
     }
 
-    const existingRes = await getLearnerProgress(learnerKey);
-    const existing = existingRes.ok ? existingRes.row : null;
-    const existingPhase = existing ? existing.phase : 'study';
+    if (existingPhase !== 'certified' && activeExamState.phase === 'remediation') {
+      const serverExam = existing.active_exam_state;
+      if (
+        existingPhase !== 'remediation' ||
+        !serverExam ||
+        !activeExamState.attemptId ||
+        serverExam.attemptId !== activeExamState.attemptId
+      ) {
+        return res.status(403).json({
+          ok: false,
+          error: 'Trạng thái sửa lỗi không khớp lượt thi hiện tại.',
+        });
+      }
+      activeExamState.wrongIds = sanitizeIdList(serverExam.wrongIds, answerKeyMap).slice(0, 30);
+    }
+
+    if (existingPhase === 'remediation' && activeExamState.phase === 'exam') {
+      const serverExam = existing.active_exam_state;
+      if (!activeExamState.attemptId || (serverExam && serverExam.attemptId === activeExamState.attemptId)) {
+        return res.status(409).json({
+          ok: false,
+          error: 'Bài thi này đã chuyển sang bước ôn sửa lỗi.',
+        });
+      }
+    }
+
     const nextPhase = existingPhase === 'certified' ? 'certified' : activeExamState.phase;
 
     const record = {
@@ -323,8 +320,7 @@ module.exports = async function handler(req, res) {
 
   if (action === 'complete_remediation') {
     const attemptId = String(body.attemptId || '').trim();
-    const attemptIdRegex = /^[a-zA-Z0-9_-]{16,100}$/;
-    if (!attemptId || !attemptIdRegex.test(attemptId)) {
+    if (!attemptId || !ATTEMPT_ID_REGEX.test(attemptId)) {
       return res.status(400).json({ ok: false, error: 'Mã lượt thi không hợp lệ.' });
     }
 
@@ -333,29 +329,70 @@ module.exports = async function handler(req, res) {
         ? body.remediationAnswers
         : {};
 
-    let targetWrongIds = [];
-    let matchedAttempt = null;
-
-    if (dbConfigured) {
-      const attRes = await getExamAttempt(attemptId);
-      if (attRes.ok && attRes.row) {
-        matchedAttempt = attRes.row;
-        if (matchedAttempt.learner_key !== learnerKey) {
-          return res.status(403).json({ ok: false, error: 'Lượt thi không thuộc mã đối tác này.' });
-        }
-        if (!matchedAttempt.passed_floor) {
-          return res.status(400).json({ ok: false, error: 'Bài thi chưa đạt ngưỡng sàn 20/30 để sửa lỗi nhận chứng nhận.' });
-        }
-        targetWrongIds = sanitizeIdList(matchedAttempt.wrong_ids, answerKeyMap);
-      } else {
-        return res.status(400).json({ ok: false, error: 'Không tìm thấy lượt thi hợp lệ trên hệ thống.' });
-      }
-    } else {
-      targetWrongIds = sanitizeIdList(body.wrongIds, answerKeyMap);
-      if (targetWrongIds.length === 0 || targetWrongIds.length > 10) {
-        return res.status(400).json({ ok: false, error: 'Danh sách câu sai cần sửa không hợp lệ (1–10 câu).' });
-      }
+    const attRes = await getExamAttempt(attemptId);
+    if (!attRes.ok) {
+      return res.status(502).json({
+        ok: false,
+        dbConfigured: true,
+        synced: false,
+        error: 'Không thể kiểm tra lượt thi lúc này, vui lòng thử lại.',
+      });
     }
+    if (!attRes.row) {
+      return res.status(400).json({ ok: false, error: 'Không tìm thấy lượt thi hợp lệ trên hệ thống.' });
+    }
+    const matchedAttempt = attRes.row;
+    if (matchedAttempt.learner_key !== learnerKey) {
+      return res.status(403).json({ ok: false, error: 'Lượt thi không thuộc mã đối tác này.' });
+    }
+    if (!matchedAttempt.passed_floor) {
+      return res.status(400).json({ ok: false, error: 'Bài thi chưa đạt ngưỡng sàn 20/30 để sửa lỗi nhận chứng nhận.' });
+    }
+
+    if (matchedAttempt.certified) {
+      const existingCertAt =
+        matchedAttempt.remediation_completed_at || matchedAttempt.submitted_at || new Date().toISOString();
+      const progCheck = await getLearnerProgress(learnerKey);
+      if (!progCheck.ok) {
+        return res.status(502).json({
+          ok: false,
+          certified: false,
+          dbConfigured: true,
+          synced: false,
+          error: 'Không thể xác minh trạng thái chứng nhận hiện tại.',
+        });
+      }
+      if (progCheck.row && progCheck.row.phase === 'certified') {
+        return res.status(200).json({
+          ok: true,
+          certified: true,
+          certifiedAt: progCheck.row.certified_at || existingCertAt,
+          certificateCode: progCheck.row.certificate_code || attemptId,
+          dbConfigured: true,
+          synced: true,
+        });
+      }
+      const healRes = await markRemediationCertified(attemptId, learnerKey, existingCertAt);
+      if (!healRes.ok) {
+        return res.status(502).json({
+          ok: false,
+          certified: false,
+          dbConfigured: true,
+          synced: false,
+          error: 'Chưa thể ghi nhận chứng nhận lúc này, vui lòng thử lại.',
+        });
+      }
+      return res.status(200).json({
+        ok: true,
+        certified: true,
+        certifiedAt: existingCertAt,
+        certificateCode: attemptId,
+        dbConfigured: true,
+        synced: true,
+      });
+    }
+
+    const targetWrongIds = sanitizeIdList(matchedAttempt.wrong_ids, answerKeyMap);
 
     const remainingWrongIds = [];
     for (const qId of targetWrongIds) {
@@ -371,16 +408,21 @@ module.exports = async function handler(req, res) {
         ok: true,
         certified: false,
         remainingWrongIds,
-        dbConfigured,
+        dbConfigured: true,
         synced: false,
       });
     }
 
     const certifiedAt = new Date().toISOString();
-    let synced = false;
-    if (dbConfigured && matchedAttempt) {
-      const markRes = await markRemediationCertified(attemptId, learnerKey, certifiedAt);
-      synced = markRes.ok;
+    const markRes = await markRemediationCertified(attemptId, learnerKey, certifiedAt);
+    if (!markRes.ok) {
+      return res.status(502).json({
+        ok: false,
+        certified: false,
+        dbConfigured: true,
+        synced: false,
+        error: 'Chưa thể ghi nhận chứng nhận lúc này, vui lòng thử lại.',
+      });
     }
 
     return res.status(200).json({
@@ -388,8 +430,8 @@ module.exports = async function handler(req, res) {
       certified: true,
       certifiedAt,
       certificateCode: attemptId,
-      dbConfigured,
-      synced,
+      dbConfigured: true,
+      synced: true,
     });
   }
 

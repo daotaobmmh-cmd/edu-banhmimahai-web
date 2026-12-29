@@ -1,14 +1,179 @@
 const SUPABASE_TIMEOUT_MS = 8000;
+const ISO_TIMESTAMP_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})$/;
+const apiRateBuckets = new Map();
 
 function isApprovedEduDomain(d) {
-  if (!d) return true;
+  if (!d) return false;
+  const host = String(d).toLowerCase().split(':')[0].trim();
+  if (!host) return false;
   return (
-    d === 'daotao.banhmimahai.vn' ||
-    d.endsWith('.banhmimahai.vn') ||
-    d.endsWith('.vercel.app') ||
-    d === 'localhost' ||
-    d === '127.0.0.1'
+    host === 'daotao.banhmimahai.vn' ||
+    host.endsWith('.banhmimahai.vn') ||
+    host === 'edu-banhmimahai-web.vercel.app' ||
+    (host.startsWith('edu-banhmimahai-') && host.endsWith('-nguyenlong5238-s-projects.vercel.app')) ||
+    host === 'localhost' ||
+    host === '127.0.0.1'
   );
+}
+
+function isValidHttpsEduUrl(urlStr) {
+  if (!urlStr) return null;
+  try {
+    const parsed = new URL(String(urlStr).trim());
+    if (parsed.protocol !== 'https:') return null;
+    const hn = parsed.hostname.toLowerCase();
+    if (hn === 'localhost' || hn === '127.0.0.1') return null;
+    return isApprovedEduDomain(hn) ? parsed.href : null;
+  } catch {
+    return null;
+  }
+}
+
+function isValidIsoTimestamp(str) {
+  if (typeof str !== 'string') return false;
+  const trimmed = str.trim();
+  const m = trimmed.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})$/);
+  if (!m) return false;
+  const y = Number(m[1]);
+  const mo = Number(m[2]);
+  const d = Number(m[3]);
+  const hh = Number(m[4]);
+  const mm = Number(m[5]);
+  const ss = Number(m[6]);
+  if (mo < 1 || mo > 12 || d < 1 || d > 31 || hh > 23 || mm > 59 || ss > 59) return false;
+  const cal = new Date(Date.UTC(y, mo - 1, d));
+  if (cal.getUTCFullYear() !== y || cal.getUTCMonth() !== mo - 1 || cal.getUTCDate() !== d) return false;
+  return !Number.isNaN(Date.parse(trimmed));
+}
+
+function getTrustedClientIp(req) {
+  const headers = (req && req.headers) || {};
+  const vff = String(headers['x-vercel-forwarded-for'] || '').trim();
+  if (vff) {
+    const parts = vff.split(',').map((s) => s.trim()).filter(Boolean);
+    if (parts.length > 0) return parts[parts.length - 1];
+  }
+  const xff = String(headers['x-forwarded-for'] || '').trim();
+  if (xff) {
+    const parts = xff.split(',').map((s) => s.trim()).filter(Boolean);
+    if (parts.length > 0) return parts[parts.length - 1];
+  }
+  const realIp = String(headers['x-real-ip'] || '').trim();
+  if (realIp) return realIp;
+  return (req && req.socket && req.socket.remoteAddress) || 'unknown';
+}
+
+function checkApiRateLimit(req, bucketName, maxReq = 120, windowMs = 10 * 60 * 1000) {
+  const now = Date.now();
+  const key = `${bucketName}:${getTrustedClientIp(req)}`;
+  const prev = apiRateBuckets.get(key) || [];
+  const fresh = prev.filter((ts) => now - ts < windowMs);
+  if (fresh.length >= maxReq) {
+    apiRateBuckets.set(key, fresh);
+    return false;
+  }
+  fresh.push(now);
+  apiRateBuckets.set(key, fresh);
+  if (apiRateBuckets.size > 5000) {
+    for (const [k, arr] of apiRateBuckets.entries()) {
+      const alive = arr.filter((ts) => now - ts < windowMs);
+      if (alive.length === 0) apiRateBuckets.delete(k);
+      else apiRateBuckets.set(k, alive);
+    }
+    if (apiRateBuckets.size > 5000) {
+      for (const k of apiRateBuckets.keys()) {
+        apiRateBuckets.delete(k);
+        if (apiRateBuckets.size <= 4000) break;
+      }
+    }
+  }
+  return true;
+}
+
+function checkApprovedRequestOrigin(req, { requireOriginForPost = true } = {}) {
+  const headers = (req && req.headers) || {};
+  const hostHdr = String(headers.host || '').toLowerCase().split(',')[0].trim();
+  const xfhHdr = String(headers['x-forwarded-host'] || '').toLowerCase().split(',')[0].trim();
+  const rawHost = xfhHdr || hostHdr;
+
+  if (
+    !rawHost ||
+    (hostHdr && !isApprovedEduDomain(hostHdr.split(':')[0])) ||
+    (xfhHdr && !isApprovedEduDomain(xfhHdr.split(':')[0]))
+  ) {
+    return {
+      ok: false,
+      status: 403,
+      error: 'Forbidden. Origin mismatch or unauthorized host.',
+      host: rawHost,
+      hostNoPort: rawHost.split(':')[0],
+      isLocal: false,
+      originUrl: null,
+    };
+  }
+
+  const hostNoPort = rawHost.split(':')[0];
+  const hostHdrNoPort = hostHdr.split(':')[0];
+  const rawIsLocal = hostNoPort === 'localhost' || hostNoPort === '127.0.0.1';
+  const hdrIsLocal = hostHdrNoPort === 'localhost' || hostHdrNoPort === '127.0.0.1';
+  const isLocal = rawIsLocal && hdrIsLocal;
+
+  const originHeader = String(headers.origin || headers.referer || '').trim();
+  if (!isLocal && requireOriginForPost && req.method === 'POST' && !originHeader) {
+    return {
+      ok: false,
+      status: 403,
+      error: 'Forbidden. Missing Origin or Referer.',
+      host: rawHost,
+      hostNoPort,
+      isLocal,
+      originUrl: null,
+    };
+  }
+
+  let originUrl = null;
+  if (originHeader) {
+    try {
+      originUrl = new URL(originHeader);
+    } catch {
+      return {
+        ok: false,
+        status: 403,
+        error: 'Invalid Origin format.',
+        host: rawHost,
+        hostNoPort,
+        isLocal,
+        originUrl: null,
+      };
+    }
+
+    const originHostname = originUrl.hostname.toLowerCase();
+    const originHost = originUrl.host.toLowerCase();
+    if (!isApprovedEduDomain(originHostname)) {
+      return {
+        ok: false,
+        status: 403,
+        error: 'Forbidden. Origin mismatch or unauthorized host.',
+        host: rawHost,
+        hostNoPort,
+        isLocal,
+        originUrl: null,
+      };
+    }
+    if (!isLocal && (originUrl.protocol !== 'https:' || originHost !== rawHost)) {
+      return {
+        ok: false,
+        status: 403,
+        error: 'Forbidden. Origin mismatch or unauthorized host.',
+        host: rawHost,
+        hostNoPort,
+        isLocal,
+        originUrl: null,
+      };
+    }
+  }
+
+  return { ok: true, status: 200, error: null, host: rawHost, hostNoPort, isLocal, originUrl };
 }
 
 function isSupabaseConfigured() {
@@ -155,6 +320,7 @@ async function upsertEduQuizAttempt(record) {
 async function insertEduQuestionFeedback(record) {
   const res = await supabaseEduRequest('edu_question_feedbacks', {
     method: 'POST',
+    maxRetries: 0,
     headers: {
       Prefer: 'return=representation',
     },
@@ -168,6 +334,7 @@ async function insertEduQuestionFeedback(record) {
 async function insertEduPromptFeedback(record) {
   const res = await supabaseEduRequest('edu_prompt_feedbacks', {
     method: 'POST',
+    maxRetries: 0,
     headers: {
       Prefer: 'return=representation',
     },
@@ -181,6 +348,11 @@ async function insertEduPromptFeedback(record) {
 module.exports = {
   SUPABASE_TIMEOUT_MS,
   isApprovedEduDomain,
+  isValidHttpsEduUrl,
+  isValidIsoTimestamp,
+  getTrustedClientIp,
+  checkApiRateLimit,
+  checkApprovedRequestOrigin,
   isSupabaseConfigured,
   buildSupabaseHeaders,
   supabaseEduRequest,
